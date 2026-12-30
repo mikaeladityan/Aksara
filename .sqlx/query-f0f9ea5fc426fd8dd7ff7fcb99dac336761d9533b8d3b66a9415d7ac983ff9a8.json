@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_positions (id, name, rank, is_cross_division)\n         SELECT $1, $2, COALESCE(max(rank), 0) + 1, $3 FROM admin_positions",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f0f9ea5fc426fd8dd7ff7fcb99dac336761d9533b8d3b66a9415d7ac983ff9a8"
+}

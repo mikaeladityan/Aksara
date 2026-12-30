@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_accounts (id, role_id, email, name, password_hash,\n                                     password_reset_required)\n         VALUES ($1, $2, $3, $4, $5, true)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "554f40aecc4d0a43970423ebf314521bd87ac34c7166d9c7123c9ac5e8b1b362"
+}

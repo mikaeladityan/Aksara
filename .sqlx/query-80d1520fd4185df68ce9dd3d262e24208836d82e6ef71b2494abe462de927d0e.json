@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO outbox_jobs (id, queue, payload)\n         SELECT id, $2, payload FROM UNNEST($1::uuid[], $3::jsonb[]) AS job (id, payload)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Text",
+        "JsonbArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "80d1520fd4185df68ce9dd3d262e24208836d82e6ef71b2494abe462de927d0e"
+}

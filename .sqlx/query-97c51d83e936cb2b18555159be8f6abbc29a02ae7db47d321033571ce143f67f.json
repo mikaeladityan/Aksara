@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_accounts SET password_reset_required = false\n          WHERE id = $1 AND password_reset_required",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "97c51d83e936cb2b18555159be8f6abbc29a02ae7db47d321033571ce143f67f"
+}

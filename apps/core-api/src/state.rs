@@ -1,0 +1,71 @@
+use std::sync::Arc;
+
+use axum::extract::FromRef;
+use platform::{
+    auth::{SecretSealer, TokenCodec},
+    rate_limit::{RateLimitStore, RedisRateLimitStore},
+};
+use redis::aio::ConnectionManager;
+use sqlx::PgPool;
+
+use crate::{
+    app::ReadinessCache,
+    config::Config,
+    modules::admin::{accounts::AdminAccountsService, auth::AdminAuthService},
+};
+
+#[derive(Clone, FromRef)]
+pub struct AppState {
+    pub(crate) db: PgPool,
+    pub(crate) config: Arc<Config>,
+    pub(crate) redis: ConnectionManager,
+    pub(crate) tokens: TokenCodec,
+    pub(crate) mfa_sealer: SecretSealer,
+    pub(crate) admin_auth: AdminAuthService,
+    pub(crate) admin_accounts: AdminAccountsService,
+    pub(crate) readiness: ReadinessCache,
+}
+
+impl AppState {
+    /// The only place that constructs services. Order follows the module dependency DAG (A03, A06).
+    /// `redis` is the queue connection; services that enqueue directly build `JobQueue`s from it.
+    pub fn new(db: PgPool, redis: ConnectionManager, config: Config) -> anyhow::Result<Self> {
+        let tokens = TokenCodec::new(&config.token_key)?;
+        let mfa_sealer = config.mfa_sealer()?;
+        let limiter: Arc<dyn RateLimitStore> = Arc::new(RedisRateLimitStore::new(redis.clone()));
+        Ok(Self {
+            admin_auth: AdminAuthService::new(
+                db.clone(),
+                Arc::clone(&limiter),
+                tokens.clone(),
+                mfa_sealer.clone(),
+            ),
+            admin_accounts: AdminAccountsService::new(db.clone(), limiter),
+            db,
+            config: Arc::new(config),
+            redis,
+            tokens,
+            mfa_sealer,
+            readiness: ReadinessCache::default(),
+        })
+    }
+
+    /// Replaces the rate limit store of every limited service. For integration tests that need a
+    /// store that fails or counters that no other test shares.
+    #[must_use]
+    pub fn with_login_limiter(mut self, limiter: Arc<dyn RateLimitStore>) -> Self {
+        self.admin_auth = AdminAuthService::new(
+            self.db.clone(),
+            Arc::clone(&limiter),
+            self.tokens.clone(),
+            self.mfa_sealer.clone(),
+        );
+        self.admin_accounts = AdminAccountsService::new(self.db.clone(), limiter);
+        self
+    }
+
+    /// Token codec, exposed for integration tests that mint tokens.
+    pub fn tokens(&self) -> &TokenCodec {
+        &self.tokens
+    }
+}

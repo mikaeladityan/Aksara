@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_mfa_credentials SET secret_encrypted = $2, key_id = $3 WHERE account_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8fbfbe013ab50484384cf884abac1929b01244093f8ad742db17f6bf53677311"
+}

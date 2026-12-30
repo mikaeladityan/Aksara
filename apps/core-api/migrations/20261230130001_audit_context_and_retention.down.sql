@@ -1,0 +1,9 @@
+DROP FUNCTION purge_audit_logs(INT);
+DROP INDEX audit_logs_tenant_idx;
+DROP INDEX audit_logs_created_idx;
+ALTER TABLE audit_logs
+    DROP CONSTRAINT audit_logs_request_id_ck,
+    DROP COLUMN request_id,
+    DROP COLUMN tenant_id,
+    DROP COLUMN actor_type;
+DROP TYPE audit_actor_type;

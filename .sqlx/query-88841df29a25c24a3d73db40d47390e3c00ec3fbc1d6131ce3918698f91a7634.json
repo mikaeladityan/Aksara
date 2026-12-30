@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT count(*) AS \"count!\" FROM admin_accounts a\n             JOIN admin_roles r ON r.id = a.role_id\n             JOIN admin_positions p ON p.id = r.position_id\n            WHERE a.status = 'active' AND NOT a.password_reset_required AND p.is_system",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "88841df29a25c24a3d73db40d47390e3c00ec3fbc1d6131ce3918698f91a7634"
+}

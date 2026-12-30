@@ -1,0 +1,84 @@
+{
+    "$schema": "https://antigravity.google/schema/settings.json",
+    "guidelines": [
+        "GEMINI.md",
+        "AGENTS.md",
+        "CLAUDE.md"
+    ],
+    "skills": {
+        "paths": [
+            ".agents/skills"
+        ]
+    },
+    "agent": {
+        "name": "Antigravity",
+        "defaultModel": "Gemini 3.1 Pro (High)",
+        "defaultPackageManager": "bun",
+        "capabilities": [
+            "guidelines",
+            "skills"
+        ]
+    },
+    "permissions": {
+        "allow": [
+            "command(bun run check*)",
+            "command(bun turbo run check*)",
+            "command(bun turbo run test*)",
+            "command(bun turbo run build*)",
+            "command(bun test scripts*)",
+            "command(bun audit)",
+            "command(cargo fmt *)",
+            "command(cargo clippy *)",
+            "command(cargo test *)",
+            "command(cargo check *)",
+            "command(cargo deny check*)",
+            "command(git status*)",
+            "command(git diff *)",
+            "command(git log *)",
+            "command(git show *)",
+            "command(git ls-files*)",
+            "command(git rev-parse *)"
+        ],
+        "ask": [
+            "command(*bun install*)",
+            "command(*bun add*)",
+            "command(*npm install*)",
+            "command(*pnpm install*)",
+            "command(*yarn add*)",
+            "command(*cargo add*)",
+            "command(*cargo install*)",
+            "command(*sqlx database drop*)",
+            "command(*sqlx migrate revert*)",
+            "command(*brew services stop*)",
+            "command(*dropdb*)",
+            "command(*git pull*)",
+            "command(*git push*)",
+            "command(*rm *)",
+            "command(*rmdir*)",
+            "command(*git rm*)",
+            "command(*createdb*)",
+            "command(*git merge*)",
+            "command(*git worktree add*)",
+            "command(*git worktree remove*)",
+            "command(*gh pr*)"
+        ],
+        "deny": [
+            "command(*git push* -f*)",
+            "command(*git push* -uf*)",
+            "command(*git push*--force*)",
+            "command(*git push*+*)",
+            "command(*hooksPath*)",
+            "command(*rm -r* apps*)",
+            "command(*rm -r* packages*)",
+            "command(*rm -r* crates*)",
+            "command(*rm -r* docs*)",
+            "command(*rm -r* .agents*)",
+            "command(*rm -r* .sqlx*)",
+            "command(*rm -R* apps*)",
+            "command(*git clean -*f*)",
+            "command(*git reset --hard*)",
+            "command(*git checkout -- .*)",
+            "command(*git restore .*)"
+        ]
+    }
+}

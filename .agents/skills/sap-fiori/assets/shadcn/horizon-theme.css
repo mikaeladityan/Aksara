@@ -1,0 +1,216 @@
+/*
+ * horizon-theme.css: the SAP Horizon look for shadcn/ui on Tailwind CSS 4 (part of the sap-fiori skill kit).
+ * Use it only when the app should look like Fiori: a new app, or the user asked for the Fiori look. An app with
+ * its own brand keeps its own theme and uses fiori-shadcn.css alone.
+ *
+ * It maps shadcn's theme variables to the official Horizon tokens in fiori-horizon.css, so every shadcn component
+ * follows Morning, Evening, and the high-contrast themes, and it adjusts a few components to Horizon through their
+ * data-slot attributes (button types, fields, focus ring, selected rows, overlays). Token values come from
+ * fiori-horizon.css (generated); never put hex values here.
+ *
+ * Main CSS (src/index.css), in this order. Remove shadcn's "@custom-variant dark" line and its font import. Its
+ * :root and .dark variable blocks may stay (html:root below wins for every variable it maps); keep the variables
+ * the project added there.
+ *   @import "tailwindcss";
+ *   @import "tw-animate-css";                    (keep the project's existing imports)
+ *   @import "./fiori/fiori-horizon.css";
+ *   @import "./fiori/fiori-horizon-hc.css";      (high contrast, and data-theme="auto")
+ *   @import "./fiori/horizon-theme.css";
+ *   @import "./fiori/fiori-shadcn.css";
+ * Theme: <html data-theme="morning|evening|auto|hcb|hcw">; "auto" follows the OS dark mode and Increase Contrast.
+ * With next-themes, let the CSS do the system part (next-themes' own "system" resolves to light or dark only):
+ *   <ThemeProvider attribute="data-theme" themes={["auto", "morning", "evening", "hcw", "hcb"]} defaultTheme="auto"
+ *     enableSystem={false}>   (resolvedTheme is then "auto", not "light" or "dark")
+ * Reference: references/stack-mapping.md.
+ */
+
+/* Tailwind's dark: variant follows the Horizon theme attribute (Evening, High Contrast Black, and "auto" in OS dark
+   mode), so dark: utilities inside shadcn components stay in step with the tokens. */
+@custom-variant dark {
+  &:where([data-theme="evening"], [data-theme="evening"] *, [data-theme="hcb"], [data-theme="hcb"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="auto"], [data-theme="auto"] *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--sapFontFamily);
+  --font-heading: var(--sapFontFamily);
+}
+
+/* html:root outranks a leftover :root or .dark block from shadcn's generated CSS. */
+html:root {
+  /* Status colors for fiori-shadcn.css (text-positive and the other Tailwind colors it defines). */
+  --fiori-positive: var(--sapPositiveTextColor);
+  --fiori-critical: var(--sapCriticalTextColor);
+  --fiori-negative: var(--sapNegativeTextColor);
+  --fiori-information: var(--sapInformativeTextColor);
+  --fiori-positive-element: var(--sapPositiveElementColor);
+  --fiori-critical-element: var(--sapCriticalElementColor);
+  --fiori-negative-element: var(--sapNegativeElementColor);
+  --fiori-information-element: var(--sapInformativeElementColor);
+  /* How far status text moves toward the row's text color on a hovered or selected table row (below). */
+  --fiori-status-push: 25%;
+  /* shadcn Chart series: Horizon's ordered chart colors. */
+  --chart-1: var(--sapChart_OrderedColor_1);
+  --chart-2: var(--sapChart_OrderedColor_2);
+  --chart-3: var(--sapChart_OrderedColor_3);
+  --chart-4: var(--sapChart_OrderedColor_4);
+  --chart-5: var(--sapChart_OrderedColor_5);
+  --background: var(--sapBackgroundColor);
+  --foreground: var(--sapTextColor);
+  --card: var(--sapGroup_ContentBackground);
+  --card-foreground: var(--sapTextColor);
+  --popover: var(--sapGroup_ContentBackground);
+  --popover-foreground: var(--sapTextColor);
+  --primary: var(--sapButton_Emphasized_Background);
+  --primary-foreground: var(--sapButton_Emphasized_TextColor);
+  --secondary: var(--sapButton_Background);
+  --secondary-foreground: var(--sapButton_TextColor);
+  --muted: var(--sapList_Hover_Background);
+  --muted-foreground: var(--sapContent_LabelColor);
+  --accent: var(--sapList_Hover_Background);
+  --accent-foreground: var(--sapTextColor);
+  --destructive: var(--sapNegativeTextColor);
+  --destructive-foreground: var(--sapContent_ContrastTextColor);
+  --border: var(--sapList_BorderColor);
+  --input: var(--sapField_BorderColor);
+  --ring: var(--sapContent_FocusColor);
+  --radius: var(--sapButton_BorderCornerRadius);
+  --sidebar: var(--sapGroup_ContentBackground);
+  --sidebar-foreground: var(--sapTextColor);
+  --sidebar-primary: var(--sapButton_Emphasized_Background);
+  --sidebar-primary-foreground: var(--sapButton_Emphasized_TextColor);
+  --sidebar-accent: var(--sapList_Hover_Background);
+  --sidebar-accent-foreground: var(--sapTextColor);
+  --sidebar-border: var(--sapList_BorderColor);
+  --sidebar-ring: var(--sapContent_FocusColor);
+  font-family: var(--sapFontFamily);
+}
+html:root:is([data-theme="hcw"], [data-theme="hcb"]) { --fiori-status-push: 100%; }
+@media (prefers-contrast: more) { html:root[data-theme="auto"] { --fiori-status-push: 100%; } }
+
+/* Horizon component looks, keyed on shadcn's data-slot and data-variant attributes. In the utilities layer with two
+   attribute selectors, so they win over the component's single-class utilities but a page can still restyle one
+   element with an important (!) utility. */
+@layer utilities {
+  /* Buttons. A shadcn Button is a button or link with data-variant and data-size (data-slot changes when a trigger
+     wraps it with asChild). Variant -> Fiori type: default = Emphasized, outline = Standard (Ghost in header and
+     footer toolbars), ghost = Transparent, link = Link. data-button="accept|reject" gives the semantic pair. */
+  :is(button, a)[data-size][data-variant] { border-width: var(--sapButton_BorderWidth); }
+  :is(button, a)[data-size][data-variant="default"] {
+    background-color: var(--sapButton_Emphasized_Background); border-color: var(--sapButton_Emphasized_BorderColor);
+    color: var(--sapButton_Emphasized_TextColor); font-weight: var(--sapButton_Emphasized_FontWeight);
+  }
+  :is(button, a)[data-size][data-variant="outline"], :is(button, a)[data-size][data-variant="secondary"] {
+    background-color: var(--sapButton_Background); border-color: var(--sapButton_BorderColor);
+    color: var(--sapButton_TextColor);
+  }
+  :is(button, a)[data-size][data-variant="ghost"] {
+    background-color: var(--sapButton_Lite_Background); border-color: transparent; color: var(--sapButton_Lite_TextColor);
+  }
+  :is(button, a)[data-size][data-variant="link"] { color: var(--sapLinkColor); }
+  :is(button, a)[data-size][data-variant="destructive"], :is(button, a)[data-size][data-button="reject"] {
+    background-color: var(--sapButton_Reject_Background); border-color: var(--sapButton_Reject_BorderColor);
+    color: var(--sapButton_Reject_TextColor);
+  }
+  :is(button, a)[data-size][data-button="accept"] {
+    background-color: var(--sapButton_Accept_Background); border-color: var(--sapButton_Accept_BorderColor);
+    color: var(--sapButton_Accept_TextColor);
+  }
+  @media (hover: hover) {
+    :is(button, a)[data-size][data-variant="default"]:hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--sapButton_Emphasized_Hover_Background); border-color: var(--sapButton_Emphasized_Hover_BorderColor);
+    }
+    :is(button, a)[data-size]:is([data-variant="outline"], [data-variant="secondary"]):hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--sapButton_Hover_Background); border-color: var(--sapButton_Hover_BorderColor);
+      color: var(--sapButton_Hover_TextColor);
+    }
+    :is(button, a)[data-size][data-variant="ghost"]:hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--sapButton_Lite_Hover_Background); color: var(--sapButton_Lite_Hover_TextColor);
+    }
+    :is(button, a)[data-size]:is([data-variant="destructive"], [data-button="reject"]):hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--sapButton_Reject_Hover_Background); border-color: var(--sapButton_Reject_Hover_BorderColor);
+      color: var(--sapButton_Reject_Hover_TextColor);
+    }
+    :is(button, a)[data-size][data-button="accept"]:hover:not(:disabled, [aria-disabled="true"]) {
+      background-color: var(--sapButton_Accept_Hover_Background); border-color: var(--sapButton_Accept_Hover_BorderColor);
+      color: var(--sapButton_Accept_Hover_TextColor);
+    }
+  }
+
+  /* Fields: Horizon field background, a 3:1 boundary (WCAG 1.4.11), the field corner radius, value states. */
+  [data-slot="input"][class], [data-slot="textarea"][class], [data-slot="select-trigger"][class], [data-slot="input-group"][class] {
+    background-color: var(--sapField_Background); border-color: var(--sapField_BorderColor);
+    border-radius: var(--sapField_BorderCornerRadius); color: var(--sapField_TextColor);
+  }
+  [data-slot="input-group"] [data-slot="input-group-control"][class] { background-color: transparent; }
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group-control"])::placeholder { color: var(--sapField_PlaceholderTextColor); }
+  @media (hover: hover) {
+    :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"])[class]:hover:not(:disabled, [aria-invalid="true"]) {
+      border-color: var(--sapField_Hover_BorderColor);
+    }
+  }
+  :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[aria-invalid="true"],
+  [data-slot="input-group"][class]:has([aria-invalid="true"]) {
+    border-color: var(--sapField_InvalidColor); border-width: 0.125rem;
+  }
+
+  /* Focus: Horizon's solid 2px ring in the focus color instead of shadcn's translucent ring. Inside a scrolling list,
+     draw your own inset ring (outline-offset: -2px) so the container does not clip it. */
+  html [data-slot]:focus-visible {
+    --tw-ring-color: transparent;
+    outline: var(--sapContent_FocusWidth) var(--sapContent_FocusStyle) var(--sapContent_FocusColor);
+    outline-offset: 0.0625rem;
+  }
+  /* An InputGroup's focused control already draws the outline; no second ring on the wrapper. */
+  html [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) { --tw-ring-color: transparent; }
+
+  /* Checkbox and radio: the field background and boundary while unchecked. */
+  :is([data-slot="checkbox"], [data-slot="radio-group-item"])[class]:not([data-state="checked"]) {
+    background-color: var(--sapField_Background); border-color: var(--sapField_BorderColor);
+  }
+
+  /* Tables: Horizon hover and selection colors. */
+  @media (hover: hover) {
+    [data-slot="table-row"][class]:hover { background-color: var(--sapList_Hover_Background); }
+    [data-slot="table-row"]:is([data-state="selected"], [aria-selected="true"])[class]:hover {
+      background-color: var(--sapList_Hover_SelectionBackground);
+    }
+  }
+  [data-slot="table-row"][data-state="selected"], [data-slot="table-row"][aria-selected="true"] {
+    background-color: var(--sapList_SelectionBackgroundColor);
+    box-shadow: inset 0 -0.0625rem 0 var(--sapList_SelectionBorderColor);
+  }
+  /* Status text keeps 4.5:1 on a hovered or selected row (WCAG 1.4.3): Morning's critical text on the hover color is
+     4.37:1, and the high-contrast hover and selection fills are saturated. The status colors move toward the row's
+     text color: a quarter of the way in Morning and Evening, all the way in high contrast (the icon and the text
+     keep the meaning). The --fiori-* variables are redefined on the row, because they are computed on :root. */
+  [data-slot="table-row"]:is([data-state="selected"], [aria-selected="true"]) {
+    --fiori-positive: color-mix(in srgb, var(--sapPositiveTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+    --fiori-critical: color-mix(in srgb, var(--sapCriticalTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+    --fiori-negative: color-mix(in srgb, var(--sapNegativeTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+    --fiori-information: color-mix(in srgb, var(--sapInformativeTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+  }
+  @media (hover: hover) {
+    [data-slot="table-row"]:hover {
+      --fiori-positive: color-mix(in srgb, var(--sapPositiveTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+      --fiori-critical: color-mix(in srgb, var(--sapCriticalTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+      --fiori-negative: color-mix(in srgb, var(--sapNegativeTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+      --fiori-information: color-mix(in srgb, var(--sapInformativeTextColor), var(--sapList_TextColor) var(--fiori-status-push));
+    }
+  }
+  [data-slot="table-head"][class] { color: var(--sapList_HeaderTextColor); }
+
+  /* Overlays: Horizon elevation and corner radius (popovers and menus level 2, dialogs level 3). */
+  :is([data-slot="popover-content"], [data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="tooltip-content"])[class] {
+    box-shadow: var(--sapContent_Shadow2); border-radius: var(--sapPopover_BorderCornerRadius);
+  }
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[class] {
+    box-shadow: var(--sapContent_Shadow3); border-radius: var(--sapElement_BorderCornerRadius);
+  }
+}

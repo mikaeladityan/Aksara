@@ -1,0 +1,79 @@
+/* A few tokens of docs/DESIGN.md, enough for the example. The product imports packages/ui/src/styles.css. */
+@import "tailwindcss";
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  --background: #f6f8f7;
+  --foreground: #10213a;
+  --card: #ffffff;
+  --primary: #1b3358;
+  --primary-foreground: #ffffff;
+  --muted: #e9efed;
+  --muted-foreground: #52617a;
+  --border: #d3deda;
+  --input: #7e948b;
+  --ring: #2f7d67;
+  --destructive: #c0392b;
+  --info: #2a5c8f;
+  --overlay: #10213a66;
+  color-scheme: light;
+}
+.dark {
+  --background: #0b1626;
+  --foreground: #e6eef0;
+  --card: #122135;
+  --primary: #8db1de;
+  --primary-foreground: #0b1626;
+  --muted: #1a2c42;
+  --muted-foreground: #a3b4c4;
+  --border: #263c55;
+  --input: #5c7793;
+  --ring: #5db89a;
+  --destructive: #f07167;
+  --info: #8db8e3;
+  --overlay: #000000a6;
+  color-scheme: dark;
+}
+/* "Ikuti sistem" has no class on <html>: the browser decides before the first paint, so nothing flashes. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --background: #0b1626;
+    --foreground: #e6eef0;
+    --card: #122135;
+    --primary: #8db1de;
+    --primary-foreground: #0b1626;
+    --muted: #1a2c42;
+    --muted-foreground: #a3b4c4;
+    --border: #263c55;
+    --input: #5c7793;
+    --ring: #5db89a;
+    --destructive: #f07167;
+    --info: #8db8e3;
+    --overlay: #000000a6;
+    color-scheme: dark;
+  }
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-info: var(--info);
+  --color-overlay: var(--overlay);
+}

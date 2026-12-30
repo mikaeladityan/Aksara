@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT failed_login_count, locked_until::text AS locked_until\n           FROM admin_accounts WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "failed_login_count",
+        "type_info": "Int2",
+        "origin": {
+          "Table": {
+            "table": "admin_accounts",
+            "name": "failed_login_count"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "locked_until",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "bafd57459f54b2121ea83b09605f4fc3d0830ee5f16061dc2bde26aa395f3c80"
+}

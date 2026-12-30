@@ -1,0 +1,31 @@
+{
+  "version": "1.3.0",
+  "areas": [
+    "code",
+    "test",
+    "security",
+    "review",
+    "process",
+    "shell",
+    "tooling",
+    "docs",
+    "backend",
+    "frontend",
+    "database"
+  ],
+  "trigger": "installed",
+  "targets": [
+    "AGENTS.md"
+  ],
+  "foldThreshold": 15,
+  "fold": "ask",
+  "citationRoots": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".agents",
+    ".claude",
+    "docs"
+  ],
+  "dir": "docs/lessons"
+}

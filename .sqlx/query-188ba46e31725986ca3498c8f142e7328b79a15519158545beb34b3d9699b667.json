@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT permission_key FROM admin_role_permissions\n          WHERE role_id = $1 ORDER BY permission_key",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "permission_key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "admin_role_permissions",
+            "name": "permission_key"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "188ba46e31725986ca3498c8f142e7328b79a15519158545beb34b3d9699b667"
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": ["CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG", "SQLX_OFFLINE"],
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["build/**"] },
+    "@aksara/api-client#build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/core-api/openapi.json"],
+      "outputs": ["src/schema.d.ts", "src/operations.ts"]
+    },
+    "@aksara/api-client#check": { "dependsOn": ["build"] },
+    "check": { "dependsOn": ["^build"] },
+    "lint": {},
+    "test": { "dependsOn": ["^build"] },
+    "openapi": { "outputs": ["openapi.json"] },
+    "dev": { "cache": false, "persistent": true },
+    "worker": { "cache": false, "persistent": true }
+  }
+}

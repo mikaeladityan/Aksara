@@ -1,0 +1,15 @@
+{
+  "task": "Choose a mobile object, cancel a dirty draft and validate mobile filters",
+  "steps": [
+    {"wants": "Select all visible phone objects", "do": [{"click": "#all"}], "expect": [{"count": {"of": "#order-cells [data-select]:checked", "is": 8}}, {"count": {"of": "#rows tr", "is": 0}}]},
+    {"wants": "Clear selection and select only the second record", "do": [{"click": "#all"}, {"click": "li[data-id='4500012310'] input"}], "expect": [{"count": {"of": "#order-cells [data-select]:checked", "is": 1}}, {"visible": "#order-cells"}]},
+    {"wants": "Enter detail via the phone link", "do": [{"click": "li[data-id='4500012310'] > a[data-open]"}], "expect": [{"text": "Purchase Order 4500012310"}, {"text": "7,420,000 IDR"}]},
+    {"wants": "Return with the same object selected", "do": [{"click": "#back"}], "expect": [{"focus": "li[data-id='4500012310'] > a[data-open]"}, {"count": {"of": "li[data-id='4500012310'] input:checked", "is": 1}}]},
+    {"wants": "Enter a draft", "do": [{"click": "#create"}, {"select": {"in": "#supplier", "option": "Aroma Nusantara"}}, {"click": "#cancel-create"}], "expect": [{"text": "Discard Changes?"}]},
+    {"wants": "Keep editing", "do": [{"click": "text=Keep Editing"}], "expect": [{"visible": "#create-dialog"}, {"value": {"of": "#supplier", "is": "Aroma Nusantara"}}]},
+    {"wants": "Discard draft", "do": [{"click": "#cancel-create"}, {"click": "text=Discard"}], "expect": [{"hidden": "#create-dialog"}]},
+    {"wants": "Open phone filters", "do": [{"click": "[data-open-filters]"}, {"type": {"into": "#dlg-from", "text": "2026-12-20"}}, {"type": {"into": "#dlg-to", "text": "2026-12-01"}}, {"click": "#filters-dialog button[type=submit]"}], "expect": [{"text": "Choose an end date on or after the start date."}, {"visible": "#filters-dialog"}]},
+    {"wants": "Correct date range", "do": [{"type": {"into": "#dlg-to", "text": "2026-12-30", "clear": true}}, {"click": "#filters-dialog button[type=submit]"}], "expect": [{"hidden": "#filters-dialog"}, {"text": "No purchase orders match these filters"}, {"hidden": "#mobile-orders"}]},
+    {"wants": "Restore the mobile list with a fresh selection", "do": [{"click": "#clear"}], "expect": [{"focus": "#all"}, {"count": {"of": "#order-cells [data-select]:checked", "is": 0}}, {"count": {"of": "#order-cells li", "is": 8}}]}
+  ]
+}

@@ -1,0 +1,120 @@
+[workspace]
+resolver = "3"
+members = ["apps/core-api", "crates/platform"]
+
+[workspace.package]
+edition = "2024"
+# No rust-version: resolver 3 then picks dependency versions for the installed stable rustc.
+# rust-toolchain.toml follows `stable`, so dependencies stay on their newest releases.
+
+[workspace.dependencies]
+anyhow = "1"
+argon2 = "0.6"                    # admin password hash (S25, C01)
+apalis = { version = "1", features = ["retry", "tracing", "timeout", "limit", "catch-panic"] }
+apalis-cron = { version = "1.2", default-features = false, features = ["jiff"] } # jiff: chrono is unmaintained (RUSTSEC-2026-0543, 0555)
+apalis-redis = "1"
+axum = { version = "0.8", features = ["macros", "multipart"] }
+base64 = "0.22"
+dotenvy = "0.15"
+futures = "0.3"                   # dev only: join_all in concurrency tests (T07)
+jiff-cron = "0.3"                 # TimeZone::UTC for apalis-cron; apalis-cron does not re-export jiff
+platform = { path = "crates/platform" }
+pasetors = { version = "0.8", default-features = false, features = ["std", "v4"] }   # PASETO v4.local access token (docs/modules/admin-auth)
+redis = { version = "1.7", features = ["tokio-comp", "connection-manager"] }
+rpassword = "7"                  # create-admin: read the password without echo (S03)
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+subtle = "2"                      # constant-time compare of the BFF secret (S25)
+sqlx = { version = "0.9", default-features = false, features = [
+    "runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "uuid", "time", "json",
+] }
+thiserror = "2"
+time = { version = "0.3", features = ["serde", "formatting", "parsing"] }
+tokio = { version = "1", features = ["full"] }
+totp-rs = { version = "6", default-features = false, features = ["otpauth"] }   # TOTP of RFC 6238 and the otpauth link (ADR 0014)
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors", "limit", "catch-panic"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+url = "2"                         # UAT seed: read the raw DATABASE_URL host and path (BR18); already in the tree through sqlx
+utoipa = { version = "6", features = ["axum_extras", "uuid", "time"] }
+utoipa-axum = "0.3"
+uuid = { version = "1", features = ["v7", "serde"] }
+validator = { version = "0.21", features = ["derive"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"                                   # G02
+unused_must_use = "deny"                                 # G06
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+correctness = { level = "deny", priority = -1 }
+suspicious = { level = "deny", priority = -1 }
+# G01 — no panics outside tests
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+exit = "deny"
+indexing_slicing = "deny"                                # `items[5]` panics; use get, first, or a pattern
+string_slice = "deny"                                    # `&s[..3]` panics inside a character
+# G06 — `.ok();` drops an error without a word. `let _ =` stays a review check: it is normal in tests
+unused_result_ok = "deny"
+# C01, C05, H03 — the lists stand in clippy.toml
+disallowed_methods = "deny"
+disallowed_types = "deny"
+# G03 — tracing only
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+# G04 — no lossy casts
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+cast_lossless = "warn"
+# G05 — suppressions need a reason
+allow_attributes_without_reason = "deny"
+# G10 — explicit imports
+wildcard_imports = "deny"
+enum_glob_use = "deny"
+# G11 — small functions (thresholds in clippy.toml)
+too_many_lines = "warn"
+too_many_arguments = "warn"
+# C02 — no lock guard across await
+await_holding_lock = "deny"
+# Hygiene
+unused_async = "warn"
+manual_let_else = "warn"
+implicit_clone = "warn"
+inefficient_to_string = "warn"
+mem_forget = "deny"
+
+# Debug info is most of target/. Keep line tables for our backtraces; drop it for dependencies.
+# CI sets CARGO_PROFILE_DEV_DEBUG=0 and CARGO_PROFILE_TEST_DEBUG=0 on top of this.
+[profile.release]
+overflow-checks = true    # S12: a sum that is too large stops the request; without this it wraps to a wrong number
+debug = "line-tables-only" # a backtrace names files and lines
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.sqlx-macros]
+opt-level = 3   # faster compile-time checks of query! macros
+
+# Argon2id at the production parameters (19 MiB, t=2) takes 0.7 s per hash unoptimized and 0.06 s
+# at opt-level 3 (measured 2026-10-25). The auth tests run hundreds of hashes behind an 8-slot
+# cap, so the debug build spent 7 of the 9.5 CI minutes in them. Optimizing only these three
+# crates keeps the test parameters equal to production.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+[profile.dev.package.password-hash]
+opt-level = 3

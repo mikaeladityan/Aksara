@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM idempotency_keys\n               WHERE (actor_id, key) IN (\n                   SELECT actor_id, key FROM idempotency_keys\n                   WHERE created_at < now() - interval '24 hours'\n                   LIMIT $1\n               )",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "00f116c973547a14e1221ea248de9f7f610e072c3413270f21a73420ab49713a"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_positions p\n            SET rank = o.rank::int4, version = p.version + 1, updated_at = now()\n           FROM unnest($1::uuid[]) WITH ORDINALITY AS o(id, rank)\n          WHERE p.id = o.id AND p.rank IS DISTINCT FROM o.rank::int4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "579c3e80a4b6ab50a2581323d26da078ee7a8c1517365d8d8227323b7e4fdf2d"
+}

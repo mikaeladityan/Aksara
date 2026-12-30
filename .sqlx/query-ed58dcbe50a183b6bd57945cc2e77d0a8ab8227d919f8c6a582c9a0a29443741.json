@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_role_permissions (role_id, permission_key)\n         SELECT $1, k FROM unnest($2::text[]) AS k\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ed58dcbe50a183b6bd57945cc2e77d0a8ab8227d919f8c6a582c9a0a29443741"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "core-api",
+  "private": true,
+  "scripts": {
+    "dev": "cargo run --bin core-api",
+    "worker": "cargo run --bin worker",
+    "build": "cargo build --release --bin core-api --bin worker --bin migrate",
+    "migrate": "cargo run --bin migrate",
+    "create-admin": "cargo run --bin create_admin --",
+    "uat-seed-admin": "cargo run --bin uat_seed_admin",
+    "openapi": "cargo run -q --bin openapi",
+    "test": "cargo test -p core-api -p platform",
+    "lint": "cargo clippy --workspace --all-targets -- -D warnings"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_accounts\n            SET name = COALESCE($2, name), email = COALESCE($3, email),\n                version = version + 1, updated_at = now()\n          WHERE id = $1 AND version = $4",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "12305d59d7536be93cc5a7215b8695a25aa7bc4a0e6961da1dee08a513b9827c"
+}

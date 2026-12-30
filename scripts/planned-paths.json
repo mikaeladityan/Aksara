@@ -1,0 +1,9 @@
+{
+  "paths": [
+    "apps/core-api/tests/fixtures/two_tenants.sql",
+    "apps/exam-api",
+    "apps/exam-web",
+    "apps/portal-web",
+    "packages/ui/src/components/print"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.is_system FROM admin_accounts a\n           JOIN admin_roles r ON r.id = a.role_id\n           JOIN admin_positions p ON p.id = r.position_id\n          WHERE a.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_system",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "is_system"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "653b5f2ee439d234bc257d4cb176fcb84a752322effae441e36af64553aea5ae"
+}

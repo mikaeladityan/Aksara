@@ -1,0 +1,13 @@
+{
+  "task": "Recover create and delete failures",
+  "steps": [
+    {"wants": "Fill order", "do": [{"click": "#create"}, {"select": {"in": "#supplier", "option": "Aroma Nusantara"}}, {"type": {"into": "#order-date", "text": "2026-12-01"}}, {"type": {"into": "#amount", "text": "125,000"}}, {"eval": "window.purchaseOrderDemoNextResponse='reject'"}, {"click": "#create-form button[type=submit]"}], "expect": [{"text": "Create Failed"}, {"text": "The order service is unavailable. Try again."}]},
+    {"wants": "Keep draft on rejection", "do": [{"click": "text=Close"}], "expect": [{"visible": "#create-dialog"}, {"value": {"of": "#supplier", "is": "Aroma Nusantara"}}, {"value": {"of": "#amount", "is": "125,000"}}]},
+    {"wants": "Reconcile lost response", "do": [{"eval": "window.purchaseOrderDemoNextResponse='lost'"}, {"click": "#create-form button[type=submit]"}], "expect": [{"text": "Check Order Status"}]},
+    {"wants": "Check original operation", "do": [{"click": "text=Check Status"}], "expect": [{"text": "Purchase Order 4500012312"}, {"text": "125,000 IDR"}]},
+    {"wants": "Return and select order", "do": [{"click": "#back"}, {"click": "tr[data-id='4500012312'] input"}, {"eval": "window.purchaseOrderDemoNextResponse='reject'"}, {"click": "#delete"}, {"click": "text=Delete"}], "expect": [{"text": "Delete Failed"}]},
+    {"wants": "Keep selection on rejection", "do": [{"click": "text=Close"}], "expect": [{"text": "4500012312"}, {"value": {"of": "tr[data-id='4500012312'] input", "is": "checked"}}]},
+    {"wants": "Reconcile lost deletion", "do": [{"eval": "window.purchaseOrderDemoNextResponse='lost'"}, {"click": "#delete"}, {"click": "text=Delete"}], "expect": [{"text": "Check Order Status"}]},
+    {"wants": "Check deletion status", "do": [{"click": "text=Check Status"}], "expect": [{"gone": "4500012312"}, {"count": {"of": "#rows tr", "is": 8}}]}
+  ]
+}

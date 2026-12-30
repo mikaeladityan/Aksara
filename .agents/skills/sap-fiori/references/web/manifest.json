@@ -1,0 +1,59 @@
+{
+  "edition": "1.154",
+  "media": [
+    {
+      "file": "media/analytical-list-page.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/analytical-list-page/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/analytical-list-page/media_1bce9986520016e88c27baa7a42d785b45086b71a.png?width=1600&format=png&optimize=medium",
+      "sha256": "2bbad7db8263f8fd786e0a2b13430df2ad46e7e9b8448b0603fa11269e7d3982"
+    },
+    {
+      "file": "media/dynamic-page-layout.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/page-layouts/dynamic-page-layout/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/page-layouts/dynamic-page-layout/media_1940b506ed5a37e52805a5201e4bc39923e392cda.png?width=1600&format=png&optimize=medium",
+      "sha256": "69e73f7613897ae85baa8eda408a0cb40b54e0efb4e6e6518feecd4c222ea69a"
+    },
+    {
+      "file": "media/flexible-column-layout.jpg",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/page-layouts/flexible-column-layout/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/page-layouts/flexible-column-layout/media_1be0116a17f6906d6b170b0f48ddd63da33da9aac.jpg?width=1600&format=jpg&optimize=medium",
+      "sha256": "a675ed448767e773e451d94a266a775ad7a7727f6987ba0bb6919f79e85f9c80"
+    },
+    {
+      "file": "media/initial-page-floorplan.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/initial-page-floorplan/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/initial-page-floorplan/media_1c24b9881a2fb6ef7a56e348a9954eadb038b73b4.png?width=1600&format=png&optimize=medium",
+      "sha256": "61290f60bb68d09e7786fd52df85130709bf946e5dc0929fc9a9853bd63c4d17"
+    },
+    {
+      "file": "media/list-report-floorplan-sap-fiori-element.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/list-report-floorplan-sap-fiori-element/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/list-report-floorplan-sap-fiori-element/media_12649b9cd3718a7157b46d310a88ef5b5f029019f.png?width=1600&format=png&optimize=medium",
+      "sha256": "6af1f3b5470f9479afe4f32f73b5ea0d2e2dc6daffe442c30c331ce6c3ee9f43"
+    },
+    {
+      "file": "media/object-page.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/object-page/media_15f578a0c33aa6dda2b04ee87e20811a0a2c98a57.png?width=1600&format=png&optimize=medium",
+      "sha256": "b3113cea92a81698f4e30ef493a85c2909fec0f17693f6f8db6f91f417ff6b82"
+    },
+    {
+      "file": "media/overview-page.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/overview-page/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/overview-page/media_10987990b7b041e44a914b702aa39e51da4b32342.png?width=1600&format=png&optimize=medium",
+      "sha256": "983ed4e1221a4fa93ceea868166e4441652bc2876c296c1df77e225211e30d9a"
+    },
+    {
+      "file": "media/wizard.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/wizard/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/ui-elements/wizard/media_1dbf1c997b206d1453cc9a04b32c515252d4439a4.png?width=1600&format=png&optimize=medium",
+      "sha256": "3a116761ea4a8300ca5a6bd8acbd17449797c8c7325079adf3cb9e4f8a7be072"
+    },
+    {
+      "file": "media/work-list.png",
+      "article": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/work-list/usage",
+      "source": "https://www.sap.com/design-system/fiori-design-web/v1-154/page-types/floorplans/work-list/media_1da586d19728bbc318a095878202d146cb1bf1aa0.png?width=1600&format=png&optimize=medium",
+      "sha256": "96c57c512e76d404b210d1153496555408caac045a79700d3215f1d42fc4714c"
+    }
+  ]
+}

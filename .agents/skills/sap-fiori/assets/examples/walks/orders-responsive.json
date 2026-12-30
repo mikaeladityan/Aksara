@@ -1,0 +1,80 @@
+{
+  "task": "Keep a purchase order, query and unsaved form across desktop, tablet and phone layouts",
+  "steps": [
+    {
+      "wants": "Filter by supplier and open the second result",
+      "do": [{"type": {"into": "#q", "text": "Sumber Makmur"}}, {"click": "tr[data-id='4500012308'] a[data-open]"}],
+      "expect": [{"text": "Purchase Order 4500012308"}, {"text": "12,900,000 IDR"}]
+    },
+    {
+      "wants": "Review the same order at tablet width",
+      "do": [{"resize": 768}],
+      "expect": [{"text": "Purchase Order 4500012308"}, {"text": "12,900,000 IDR"}, {"focus": "#detail-title"}]
+    },
+    {
+      "wants": "Return to the filtered list on a phone",
+      "do": [{"resize": 390}, {"click": "#back"}],
+      "expect": [{"count": {"of": "#order-cells > li", "is": 2}}, {"hidden": "#table"}, {"focus": "li[data-id='4500012308'] a[data-open]"}, {"visible": "[data-open-filters='Filters']"}, {"hidden": "#q"}]
+    },
+    {
+      "wants": "Select a phone object without opening it",
+      "do": [{"click": "li[data-id='4500012308'] input"}],
+      "expect": [{"visible": "#order-cells"}, {"count": {"of": "#order-cells [data-select]:checked", "is": 1}}]
+    },
+    {
+      "wants": "Keep selection and focus when changing to desktop rows",
+      "do": [{"resize": 1024}],
+      "expect": [{"focus": "tr[data-id='4500012308'] input"}, {"visible": "#table"}, {"count": {"of": "#order-cells > li", "is": 0}}, {"count": {"of": "tr[data-id='4500012308'] input:checked", "is": 1}}]
+    },
+    {
+      "wants": "Restore focus to the same tablet object and retain selection",
+      "do": [{"resize": 768}],
+      "expect": [{"focus": "li[data-id='4500012308'] input"}, {"count": {"of": "#rows tr", "is": 0}}, {"count": {"of": "li[data-id='4500012308'] input:checked", "is": 1}}]
+    },
+    {
+      "wants": "Open the tablet object, with its checkbox outside the link",
+      "do": [{"click": "li[data-id='4500012308'] > a[data-open]"}],
+      "expect": [{"text": "Purchase Order 4500012308"}, {"focus": "#detail-title"}]
+    },
+    {
+      "wants": "Return to the same selected object at phone width",
+      "do": [{"click": "#back"}, {"resize": 390}],
+      "expect": [{"focus": "li[data-id='4500012308'] a"}, {"count": {"of": "li[data-id='4500012308'] input:checked", "is": 1}}]
+    },
+    {
+      "wants": "Check the query in the phone filter dialog",
+      "do": [{"click": "[data-open-filters='Filters']"}],
+      "expect": [{"value": {"of": "#dlg-q", "is": "Sumber Makmur"}}]
+    },
+    {
+      "wants": "Cancel and check the compact side of the breakpoint",
+      "do": [{"click": "#filters-cancel"}, {"resize": 599}],
+      "expect": [{"visible": "[data-open-filters='Filters']"}, {"hidden": "#q"}]
+    },
+    {
+      "wants": "Keep the same trigger when the phone becomes a tablet",
+      "do": [{"resize": 600}],
+      "expect": [{"focus": "#filters-trigger"}, {"hidden": "#q"}]
+    },
+    {
+      "wants": "Inspect the tablet filter dialog",
+      "do": [{"resize": 1023}, {"click": "#filters-trigger"}],
+      "expect": [{"visible": "#filters-dialog"}, {"value": {"of": "#dlg-q", "is": "Sumber Makmur"}}]
+    },
+    {
+      "wants": "Return to desktop filtering without losing focus",
+      "do": [{"click": "#filters-cancel"}, {"resize": 1024}],
+      "expect": [{"focus": "#q"}, {"hidden": "[data-open-filters='Filters']"}, {"visible": "#q"}, {"value": {"of": "#q", "is": "Sumber Makmur"}}]
+    },
+    {
+      "wants": "Start an unsaved order and narrow the window",
+      "do": [{"click": "#create"}, {"select": {"in": "#supplier", "option": "Sumber Makmur"}}, {"type": {"into": "#amount", "text": "125000"}}, {"resize": 390}],
+      "expect": [{"visible": "#create-dialog"}, {"value": {"of": "#supplier", "is": "Sumber Makmur"}}, {"value": {"of": "#amount", "is": "125000"}}, {"focus": "#amount"}]
+    },
+    {
+      "wants": "Resume the draft on desktop",
+      "do": [{"resize": 1280}],
+      "expect": [{"visible": "#create-dialog"}, {"value": {"of": "#supplier", "is": "Sumber Makmur"}}, {"value": {"of": "#amount", "is": "125000"}}, {"focus": "#amount"}]
+    }
+  ]
+}

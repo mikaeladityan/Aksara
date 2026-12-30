@@ -1,0 +1,126 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT r.id, r.division_id, r.version,\n                  p.id AS position_id, p.name AS position_name, p.rank AS position_rank,\n                  p.is_cross_division, p.is_system,\n                  (SELECT count(*) FROM admin_role_permissions k\n                    WHERE k.role_id = r.id AND k.permission_key = ANY($1)) AS \"permission_count!\",\n                  (SELECT count(*) FROM admin_accounts a WHERE a.role_id = r.id) AS \"account_count!\"\n             FROM admin_roles r\n             JOIN admin_positions p ON p.id = r.position_id\n            ORDER BY p.rank NULLS FIRST, p.name, r.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "admin_roles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "division_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "admin_roles",
+            "name": "division_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_roles",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "position_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "position_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "position_rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_cross_division",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "is_cross_division"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "is_system",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "admin_positions",
+            "name": "is_system"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "permission_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "account_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "TextArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "f27c93cecc48bef7cdc3d201938f9ca119c2e81bc323c725bb6c434d62eaba8b"
+}

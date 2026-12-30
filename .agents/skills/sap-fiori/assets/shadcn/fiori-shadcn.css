@@ -1,0 +1,152 @@
+/*
+ * fiori-shadcn.css: the Fiori layer for shadcn/ui on Tailwind CSS 4 (part of the sap-fiori skill kit).
+ * Brand-neutral: it works with the project's own theme and with horizon-theme.css. It adds
+ *   1. status text colors as Tailwind colors (text-positive, text-critical, text-negative, text-information),
+ *      from the --fiori-* variables: horizon-theme.css sets them from the Horizon tokens, a project with its own
+ *      theme sets them in its token file (unlayered or in @layer base; stack-mapping.md §2 gives Horizon's values);
+ *   2. the skill's touch standard on coarse pointers: 44px targets and 16px input text (no iOS zoom on focus);
+ *   3. the responsive table pop-in (opt-in with data-fiori-popin on <Table>);
+ *   4. the sticky offsets the Fiori page components set (WCAG 2.4.11);
+ *   5. dialog sizing (opt-in with data-fiori-dialog on <DialogContent>): full screen on phones, bounded elsewhere.
+ * Import it in the app's main CSS after "tailwindcss" and after the theme. It holds no raw color values.
+ * Reference: references/stack-mapping.md.
+ */
+
+/* ---- 1. Status text colors (object status, value-state messages, message popover icons) ---- */
+@theme inline {
+  --color-positive: var(--fiori-positive);
+  --color-critical: var(--fiori-critical);
+  --color-negative: var(--fiori-negative);
+  --color-information: var(--fiori-information);
+  --color-positive-element: var(--fiori-positive-element);
+  --color-critical-element: var(--fiori-critical-element);
+  --color-negative-element: var(--fiori-negative-element);
+  --color-information-element: var(--fiori-information-element);
+}
+/* This file defines none of the --fiori-* variables, so a project's own values win in any layer. horizon-theme.css
+   sets them from the Horizon tokens. A project with its own theme defines the eight variables in its token file
+   (where its other colors live, so a palette lint that bans raw colors elsewhere stays green), light and dark;
+   references/stack-mapping.md §2 gives Horizon's values. Text colors need 4.5:1 on the backgrounds they sit on; the
+   element colors are for icons and borders only. Undefined, the text keeps its normal color (the icon and the text
+   still carry the meaning). No raw color value in this file. */
+
+/* Focus ring at full strength: shadcn draws it at 50% (and 20% on invalid fields). That only removes the
+   transparency: --ring itself must reach 3:1 against the page and the card (WCAG 1.4.11; shadcn's generated light
+   --ring gives 2.58:1, see stack-mapping.md §2). An InputGroup draws the ring on its wrapper, not on the focused
+   control. horizon-theme.css replaces the ring with Horizon's outline. */
+@layer utilities {
+  [data-slot]:focus-visible { --tw-ring-color: var(--ring); }
+  [data-slot][aria-invalid="true"]:focus-visible { --tw-ring-color: var(--destructive); }
+  [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) { --tw-ring-color: var(--ring); }
+  [data-slot="input-group"]:has([aria-invalid="true"]):has(:focus-visible) { --tw-ring-color: var(--destructive); }
+}
+
+/* An invalid field keeps a solid boundary in the theme's destructive color: shadcn's dark mode draws it at 50%
+   opacity, which falls below 3:1 (WCAG 1.4.11). */
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"])[aria-invalid="true"],
+[data-slot="input-group"]:has([aria-invalid="true"]) { border-color: var(--destructive); }
+
+/* The message button takes the color of its most severe message (Fiori: Negative, Critical, Success, Neutral). */
+[data-fiori="message-button"][data-severity="error"] { color: var(--fiori-negative); }
+[data-fiori="message-button"][data-severity="warning"] { color: var(--fiori-critical); }
+[data-fiori="message-button"][data-severity="success"] { color: var(--fiori-positive); }
+[data-fiori="message-button"][data-severity="information"] { color: var(--fiori-information); }
+
+/* ---- 2. Touch (coarse pointer): 44px targets (Apple HIG, Fiori cozy) and 16px input text ----
+   Unlayered on purpose: it must win over size utilities such as h-8 and md:text-sm. It changes nothing on desktop.
+   A shadcn Button is matched by data-variant + data-size, because a trigger with asChild replaces its data-slot.
+   Sizes never go below the CSS pixels the standard names, also with a root font size under 16px (rem still grows
+   with the user's text size). */
+@media (pointer: coarse) {
+  :where(button[data-size][data-variant], a[data-size][data-variant], [data-slot="button"], [data-slot="select-trigger"], [data-slot="input"], [data-slot="input-group"],
+    [data-slot="tabs-trigger"], [data-slot="toggle"], [data-slot="combobox-trigger"], [data-slot="popover-trigger"],
+    [data-slot="dropdown-menu-trigger"], [data-slot="breadcrumb-link"], [data-slot="input-group-control"], [data-fiori-target]) {
+    min-height: max(2.75rem, 44px);
+  }
+  /* An InputGroup grows around its 44px control: the control is the target, not the wrapper's padding. */
+  :where([data-slot="input-group"]) { height: auto; }
+  :where(button[data-size^="icon"], a[data-size^="icon"], [data-fiori-target="square"]) { min-width: max(2.75rem, 44px); }
+  :where([data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"],
+    [data-slot="dropdown-menu-radio-item"], [data-slot="command-item"], [data-slot="combobox-item"]) {
+    min-height: max(2.75rem, 44px);
+  }
+  :where([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group-control"],
+    [data-slot="combobox-input"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select) {
+    font-size: max(1rem, 16px);
+  }
+  /* Small controls get an invisible hit area of 46px, so a neighbour's 1px border never takes it below 44px; the
+     visible box keeps its size. The inset also resets shadcn's inset-inline, which shifts the area sideways in RTL. */
+  :where([data-slot="checkbox"], [data-slot="radio-group-item"], [data-slot="switch"]) { position: relative; }
+  :where([data-slot="checkbox"], [data-slot="radio-group-item"], [data-slot="switch"])::after {
+    content: ""; position: absolute; z-index: 1; inset: 50% auto auto 50%; width: max(100%, 2.875rem, 46px);
+    height: max(100%, 2.875rem, 46px); transform: translate(-50%, -50%);
+  }
+  /* In a table the hit area needs room inside the cell: the table's scroll container would clip it and the next cell
+     would cover it (shadcn removes the cell's end padding next to a checkbox). */
+  :where(td, th):has([data-slot="checkbox"]) { padding-inline: max(0.875rem, 14px); }
+  :where([data-slot="table-head"]) { height: max(2.75rem, 44px); }
+}
+
+/* ---- 3. Responsive table pop-in (SAP Block layout), opt-in: <Table data-fiori-popin> ----
+   Below 600px of the table's own width, each row becomes a block: the selection checkbox (cell with
+   data-fiori-select) on the left, the identifier (first data cell) on top, every other cell with its column label
+   (data-label) above the value, the navigation cell (data-fiori-nav) on the right. The header row keeps Select All
+   and the identifier column; the other column names stay available to screen readers, and controls in those
+   headers (sort buttons) leave the tab order: sort from the block toolbar instead (stack-mapping.md §8). Values are
+   start-aligned under their labels, like UI5's pop-in; right alignment is a rule for columns. */
+[data-slot="table-container"]:has(> table[data-fiori-popin]) { container-type: inline-size; }
+@container (max-width: 599px) {
+  table[data-fiori-popin], table[data-fiori-popin] > tbody { display: block; width: 100%; }
+  table[data-fiori-popin] > thead { display: block; }
+  table[data-fiori-popin] tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.75rem;
+    align-items: start; padding: 0.5rem 1rem; }
+  table[data-fiori-popin] > thead > tr { align-items: center; }
+  table[data-fiori-popin] :is(td, th) { display: block; height: auto; padding: 0.125rem 0; grid-column: 2;
+    text-align: start; white-space: normal; }
+  table[data-fiori-popin] > thead th:not(:first-child):not([data-fiori-select] + th) { position: absolute; width: 1px;
+    height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table[data-fiori-popin] > thead th:not(:first-child):not([data-fiori-select] + th) :is(button, a, input, select, [tabindex]) {
+    visibility: hidden; }
+  table[data-fiori-popin] :is(td, th)[data-fiori-select] { grid-column: 1; grid-row: 1 / span 20; align-self: start; width: auto; }
+  table[data-fiori-popin] td[data-fiori-nav] { grid-column: 3; grid-row: 1 / span 20; align-self: center; }
+  table[data-fiori-popin] td[data-label]::before { content: attr(data-label); display: block;
+    color: var(--muted-foreground); font-weight: 400; }
+  table[data-fiori-popin] td[data-label] + td[data-label] { padding-top: 0.375rem; }
+  /* Touch: room above and below each row's checkbox for its 44px hit area. */
+  @media (pointer: coarse) { table[data-fiori-popin] tr { padding-block: max(0.875rem, 14px); } }
+}
+
+/* ---- 4. Sticky offsets (WCAG 2.4.11) ----
+   FioriPage measures its sticky header (below the app shell's --fiori-shell-h) and footer and sets
+   --fiori-sticky-top/-bottom on the page and scroll-padding on the scroll container. A block with a sticky toolbar
+   sets --fiori-toolbar-h. A header taller than 60% of the room left in the scroll container scrolls with the page:
+   relative, not static, so the collapse button stays inside it. */
+[data-fiori="page"] { --fiori-sticky-top: 0px; --fiori-sticky-bottom: 0px; }
+[data-fiori="block"][data-sticky-toolbar] :focus { scroll-margin-top: calc(var(--fiori-toolbar-h, 0px) + 0.5rem); }
+[data-fiori="block"][data-sticky-toolbar] > [data-fiori="block-toolbar"] { position: sticky; top: var(--fiori-sticky-top); z-index: 10; }
+[data-fiori="page-header"][data-scrolls] { position: relative !important; top: auto !important; }
+
+/* ---- 5. Dialog size, opt-in: <DialogContent data-fiori-dialog> (SAP Dialog, sizes S, M and L) ----
+   Children: DialogHeader, one body element with data-fiori-dialog-body (the fields), DialogFooter; a <form> around
+   body and footer gets className="contents". The body scrolls; the title and the footer actions stay in view.
+   Phones (below 600px): full screen, actions at the bottom. Larger: at most the screen height minus 4rem at the top
+   and bottom (1rem on short screens, such as a phone in landscape). Not for message boxes (AlertDialog). */
+[data-slot="dialog-content"][data-fiori-dialog] { display: flex; flex-direction: column; max-height: calc(100dvh - 2rem); overflow: hidden; }
+[data-slot="dialog-content"][data-fiori-dialog] :is([data-slot="dialog-header"], [data-slot="dialog-footer"]) { flex-shrink: 0; }
+/* The body's negative margin and padding leave room for the focus ring of fields at its edges, which it would clip. */
+[data-slot="dialog-content"][data-fiori-dialog] [data-fiori-dialog-body] { flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain; margin: -0.25rem; padding: 0.25rem; }
+@media (min-width: 600px) and (min-height: 480px) {
+  [data-slot="dialog-content"][data-fiori-dialog] { max-height: calc(100dvh - 8rem); }
+}
+/* The filter dialog of FioriPageHeader closes with its footer button: shadcn's own X (a direct child of the content)
+   is not shown, whether or not the project's DialogContent has the showCloseButton prop. */
+[data-slot="dialog-content"][data-fiori="filter-dialog"] > [data-slot="dialog-close"] { display: none; }
+@media (width < 600px) {
+  /* The side insets are physical (left and right), in LTR and RTL. */
+  [data-slot="dialog-content"][data-fiori-dialog] { inset: 0; translate: none; width: 100%; max-width: none; height: 100dvh;
+    max-height: none; border-radius: 0; padding-top: max(1rem, env(safe-area-inset-top));
+    padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
+  [data-slot="dialog-content"][data-fiori-dialog] [data-slot="dialog-footer"] { margin-top: auto; border-radius: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+}

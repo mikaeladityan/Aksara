@@ -1,0 +1,46 @@
+[package]
+name = "core-api"
+version = "0.1.0"
+edition.workspace = true
+default-run = "core-api"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apalis.workspace = true
+apalis-cron.workspace = true
+apalis-redis.workspace = true
+axum.workspace = true
+base64.workspace = true
+dotenvy.workspace = true
+jiff-cron.workspace = true
+pasetors.workspace = true
+platform.workspace = true
+redis.workspace = true
+rpassword.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio.workspace = true
+totp-rs.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+utoipa.workspace = true
+utoipa-axum.workspace = true
+uuid.workspace = true
+validator.workspace = true
+
+[dev-dependencies]
+argon2.workspace = true
+futures.workspace = true
+platform = { workspace = true, features = ["test-support"] }
+tower.workspace = true

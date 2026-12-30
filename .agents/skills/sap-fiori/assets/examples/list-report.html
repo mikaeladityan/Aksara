@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Purchase Orders</title>
+<!-- Kit example: list report. Build one file: node ../../scripts/inline-kit.mjs list-report.html --out orders.html
+     Purchase-order workflow. Changes last until the page reloads. -->
+<link rel="stylesheet" href="../fiori-horizon.css">
+<link rel="stylesheet" href="../fiori-horizon-hc.css">
+<link rel="stylesheet" href="../fiori-components.css">
+<script src="../fiori-kit.js"></script>
+<style>
+  [hidden] { display: none !important; }
+  #list:has(#header-content[hidden]) #filter-summary { display: block; }
+  #list:has(#header-content[hidden]) .fk-page__title-bar { padding-block-end: .5rem; }
+  #detail dl { margin-block-end: 0; }
+  #detail dd { margin-inline: 0; }
+  #detail .fk-page__breadcrumbs { padding-block-start: .75rem; }
+  #back { display: inline-flex; align-items: center; min-height: var(--fk-target-min); }
+  #order-cells { list-style: none; margin: 0; padding: 0; }
+  #mobile-select, .order-cell { display: flex; align-items: center; padding-inline: .5rem; border-block-start: 1px solid var(--sapList_BorderColor); }
+  #mobile-select { color: var(--sapContent_LabelColor); }
+  #mobile-select .fk-check, .order-cell .fk-check { justify-content: center; min-width: 2.75rem; min-height: 2.75rem; }
+  #mobile-select .fk-check { padding-inline-start: .8125rem; gap: .8125rem; }
+  .order-cell:has(:checked) { background: var(--sapList_SelectionBackgroundColor); }
+  .order-cell a {
+    display: grid; flex: 1; min-width: 0; min-height: 2.75rem; grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem .5rem; align-items: center; padding: .75rem .5rem .75rem .25rem;
+    overflow-wrap: anywhere; color: var(--sapTextColor); text-decoration: none;
+  }
+  .order-cell a:hover { background: var(--sapList_Hover_Background); }
+  .order-cell a:focus-visible { outline: var(--fk-focus-ring); outline-offset: -2px; }
+  .order-cell .fk-icon--mirror { grid-area: 1 / 2 / 3 / 3; color: var(--sapContent_LabelColor); }
+  .order-cell .fk-object-identifier, .order-meta { gap: .25rem; }
+  .order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+  .order-cell .fk-object-status { min-width: 0; }
+  @media (min-width: 600px) {
+    #mobile-select, .order-cell { padding-inline: 1rem; }
+    .order-cell a { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; column-gap: 1rem; }
+    .order-meta { flex-direction: column; align-items: end; text-align: end; }
+    .order-cell .fk-icon--mirror { grid-area: 1 / 3; }
+  }
+  @media (pointer: coarse) {
+    .fk-input[type="date"]::-webkit-calendar-picker-indicator {
+      box-sizing: border-box; width: 2.75rem; height: 2.75rem; padding: .8125rem;
+      background-size: 1.125rem; background-position: center; margin-inline-end: -.625rem;
+    }
+  }
+</style>
+</head>
+<body>
+<header class="fk-shellbar" role="banner">
+  <p class="fk-shellbar__title">Procurement</p>
+  <div class="fk-shellbar__actions">
+    <span class="fk-avatar" style="width:2rem;height:2rem" role="img" aria-label="Signed in as Dewi Lestari">DL</span>
+  </div>
+</header>
+
+<div class="fk-page" id="list" data-header="expanded">
+  <section class="fk-page__header" aria-label="Page header">
+    <div class="fk-page__title-bar">
+      <div class="fk-page__heading">
+        <h1 class="fk-page__title" data-level="1">Purchase Orders</h1>
+      </div>
+      <div class="fk-page__actions">
+        <!-- Phone and tablet use the same trigger and dialog. -->
+        <button type="button" class="fk-btn fk-btn--ghost" id="filters-trigger" hidden data-open-filters="Filters" aria-haspopup="dialog">Filters</button>
+        <button type="button" class="fk-btn fk-btn--ghost fk-btn--icon" id="share" aria-label="Share" title="Share">
+          <svg class="fk-icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-share"></use></svg></button>
+      </div>
+      <p class="fk-page__filter-summary" id="filter-summary">No filters active</p>
+    </div>
+    <div class="fk-page__header-content" id="header-content" data-level="3">
+      <form class="fk-filterbar" role="search" aria-label="Filter purchase orders" onsubmit="return false">
+        <div class="fk-filterbar__field fk-filterbar__field--search">
+          <label class="fk-label fk-sr-only" for="q">Search</label>
+          <span class="fk-search"><svg class="fk-icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-search"></use></svg>
+            <input class="fk-input" id="q" type="search" placeholder="Search by order or supplier" enterkeyhint="search"></span>
+        </div>
+        <div class="fk-filterbar__field">
+          <label class="fk-label" for="status">Status</label>
+          <span class="fk-select-wrap"><select class="fk-select" id="status">
+            <option value="">All</option><option>Approved</option><option>Pending Approval</option><option>Rejected</option></select></span>
+        </div>
+        <div class="fk-filterbar__field">
+          <label class="fk-label" for="from">Order Date From</label>
+          <input class="fk-input" id="from" type="date">
+        </div>
+        <div class="fk-filterbar__field">
+          <label class="fk-label" for="to">Order Date To</label>
+          <input class="fk-input" id="to" type="date" aria-describedby="to-error">
+          <span id="to-error" class="fk-value-state-message" hidden></span>
+        </div>
+        <div class="fk-filterbar__actions">
+          <button type="button" class="fk-btn fk-btn--transparent" data-open-filters="Adapt Filters" aria-haspopup="dialog">Adapt Filters</button>
+        </div>
+      </form>
+    </div>
+    <div class="fk-page__toggle">
+      <button type="button" class="fk-btn fk-btn--icon" data-fk-header-toggle aria-controls="header-content">
+        <svg class="fk-icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-slim-arrow-up"></use></svg></button>
+    </div>
+  </section>
+
+  <main class="fk-page__content">
+    <section id="order-results" class="fk-block fk-block--flush" aria-labelledby="table-title" data-level="2">
+      <div class="fk-toolbar" data-fk-overflow>
+        <h2 class="fk-toolbar__title fk-title-5" id="table-title">Purchase Orders (8)</h2>
+        <button type="button" class="fk-btn fk-btn--emphasized" data-level="2" id="create">Create</button>
+        <button type="button" class="fk-btn fk-btn--transparent" id="delete" disabled>Delete</button>
+        <span class="fk-toolbar__separator" aria-hidden="true"></span>
+        <button type="button" class="fk-btn fk-btn--transparent fk-btn--icon" id="export" aria-label="Export to Spreadsheet" title="Export to Spreadsheet">
+          <svg class="fk-icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-excel-attachment"></use></svg></button>
+      </div>
+      <div id="mobile-orders" hidden>
+        <div id="mobile-select"></div>
+        <ul id="order-cells" aria-labelledby="table-title"></ul>
+      </div>
+      <div class="fk-table-wrap" id="desktop-orders">
+        <table class="fk-table" id="table" aria-labelledby="table-title">
+          <thead><tr>
+            <th class="fk-table__select" scope="col" id="desktop-select"><label class="fk-check"><input type="checkbox" id="all" aria-label="Select all purchase orders"><span id="all-text" hidden>Select all</span></label></th>
+            <th scope="col">Purchase Order</th>
+            <th scope="col">Supplier</th>
+            <th scope="col" class="fk-cell--end">Order Date</th>
+            <th scope="col" class="fk-cell--end">Net Amount</th>
+            <th scope="col">Status</th>
+            <th class="fk-table__nav" scope="col"><span class="fk-sr-only">Details</span></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="fk-illustrated-message" id="empty" hidden>
+        <svg class="fk-icon fk-illustrated-message__icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-search"></use></svg>
+        <h3 class="fk-illustrated-message__title">No purchase orders match these filters</h3>
+        <p class="fk-illustrated-message__text">Change or clear the filters to see more purchase orders.</p>
+        <div class="fk-illustrated-message__actions"><button type="button" class="fk-btn" id="clear">Clear Filters</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<main id="detail" class="fk-page" hidden>
+  <header class="fk-page__header">
+    <nav class="fk-page__breadcrumbs" aria-label="Breadcrumb"><a href="#" id="back">Purchase Orders</a></nav>
+    <div class="fk-page__title-bar"><h1 class="fk-page__title" id="detail-title" data-level="1" tabindex="-1"></h1></div>
+  </header>
+  <div class="fk-page__content">
+    <section class="fk-block fk-form" aria-labelledby="detail-heading" id="detail-fields" data-level="2">
+      <h2 class="fk-section__title fk-title-5" id="detail-heading">Order Details</h2>
+      <dl class="fk-form__groups">
+        <div><dt class="fk-label">Supplier</dt><dd class="fk-form__value" id="detail-supplier"></dd></div>
+        <div><dt class="fk-label">Order Date</dt><dd class="fk-form__value" id="detail-date"></dd></div>
+        <div><dt class="fk-label">Net Amount</dt><dd class="fk-form__value fk-object-number" id="detail-amount"></dd></div>
+        <div><dt class="fk-label">Status</dt><dd class="fk-form__value" id="detail-status"></dd></div>
+      </dl>
+    </section>
+    <p class="fk-text" id="missing" hidden>This purchase order is unavailable. Return to Purchase Orders to find another order.</p>
+  </div>
+</main>
+
+<dialog class="fk-dialog" id="create-dialog" aria-labelledby="create-title">
+  <form id="create-form" novalidate>
+    <header class="fk-dialog__header"><h2 class="fk-title-5" id="create-title">Create Purchase Order</h2></header>
+    <div class="fk-dialog__content">
+      <div class="fk-form__field">
+        <label for="supplier" class="fk-label fk-label--required">Supplier</label>
+        <span class="fk-select-wrap"><select class="fk-select" required id="supplier" aria-describedby="supplier-error">
+          <option value="">Select a supplier</option>
+        </select></span>
+        <span class="fk-value-state-message" id="supplier-error" hidden></span>
+      </div>
+      <div class="fk-form__field">
+        <label for="order-date" class="fk-label fk-label--required">Order Date</label>
+        <input class="fk-input" required id="order-date" type="date" aria-describedby="order-date-error">
+        <span class="fk-value-state-message" id="order-date-error" hidden></span>
+      </div>
+      <div class="fk-form__field">
+        <label for="amount" class="fk-label fk-label--required">Net Amount (IDR)</label>
+        <input class="fk-input" required id="amount" inputmode="numeric" aria-describedby="amount-error">
+        <span class="fk-value-state-message" id="amount-error" hidden></span>
+      </div>
+      <p class="fk-text fk-text--secondary">New orders start with the status Pending Approval.</p>
+    </div>
+    <footer class="fk-dialog__footer">
+      <button class="fk-btn fk-btn--emphasized" type="submit">Create</button>
+      <button class="fk-btn fk-btn--transparent" type="button" id="cancel-create">Cancel</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- The filter dialog fills a phone window and opens as a modal on tablet and desktop. -->
+<dialog class="fk-dialog" id="filters-dialog" aria-labelledby="filters-title">
+  <form method="dialog">
+    <header class="fk-dialog__header"><h2 class="fk-title-5" id="filters-title">Adapt Filters</h2></header>
+    <div class="fk-dialog__content">
+      <div class="fk-form__field">
+        <label class="fk-label" for="dlg-q">Search</label>
+        <input class="fk-input" id="dlg-q" type="search" placeholder="Search by order or supplier" enterkeyhint="search">
+      </div>
+      <div class="fk-form__field">
+        <label class="fk-label" for="dlg-status">Status</label>
+        <span class="fk-select-wrap"><select class="fk-select" id="dlg-status">
+          <option value="">All</option><option>Approved</option><option>Pending Approval</option><option>Rejected</option></select></span>
+      </div>
+      <div class="fk-form__field">
+        <label class="fk-label" for="dlg-from">Order Date From</label>
+        <input class="fk-input" id="dlg-from" type="date">
+      </div>
+      <div class="fk-form__field">
+        <label class="fk-label" for="dlg-to">Order Date To</label>
+        <input class="fk-input" id="dlg-to" type="date" aria-describedby="dlg-to-error">
+          <span id="dlg-to-error" class="fk-value-state-message" hidden></span>
+      </div>
+    </div>
+    <footer class="fk-dialog__footer">
+      <button type="submit" class="fk-btn fk-btn--emphasized" value="go">Go</button>
+      <button type="button" class="fk-btn fk-btn--transparent" id="filters-cancel">Cancel</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- icons used from script: fk-icon-status-positive fk-icon-status-critical fk-icon-status-negative -->
+<script>
+const orders = [
+  { id: "4500012311", supplier: "Sumber Makmur", date: "2026-11-21", amount: 18250000, status: "Approved" },
+  { id: "4500012310", supplier: "Aroma Nusantara", date: "2026-11-20", amount: 7420000, status: "Pending Approval" },
+  { id: "4500012309", supplier: "Kemasan Prima", date: "2026-11-18", amount: 3150000, status: "Rejected" },
+  { id: "4500012308", supplier: "Sumber Makmur", date: "2026-11-17", amount: 12900000, status: "Approved" },
+  { id: "4500012307", supplier: "Botol Jaya", date: "2026-11-15", amount: 5675000, status: "Pending Approval" },
+  { id: "4500012306", supplier: "Aroma Nusantara", date: "2026-11-14", amount: 9980000, status: "Approved" },
+  { id: "4500012305", supplier: "Label Kreatif", date: "2026-11-12", amount: 1240000, status: "Approved" },
+  { id: "4500012304", supplier: "Botol Jaya", date: "2026-11-10", amount: 6300000, status: "Pending Approval" },
+];
+const STATE = { "Approved": ["positive", "status-positive"], "Pending Approval": ["critical", "status-critical"], "Rejected": ["negative", "status-negative"] };
+const lang = document.documentElement.lang;
+// Order dates are calendar dates without a time: format them in UTC so viewers west of UTC do not see the day before.
+const fmtDate = new Intl.DateTimeFormat(lang, { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+const fmtNum = new Intl.NumberFormat(lang, { maximumFractionDigits: 0 });
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const plural = (n, one, many) => (n === 1 ? one : many);
+
+const filters = { q: "", status: "", from: "", to: "" };
+const selected = new Set();
+let shown = [];
+const compact = matchMedia("(width < 1024px)");
+const results = $("order-results");
+
+function visibleOrders() {
+  const q = filters.q.trim().toLowerCase();
+  return orders.filter((o) => (!q || o.id.includes(q) || o.supplier.toLowerCase().includes(q))
+    && (!filters.status || o.status === filters.status)
+    && (!filters.from || o.date >= filters.from) // ISO dates compare correctly as text
+    && (!filters.to || o.date <= filters.to));
+}
+function activeFilters() {
+  const names = [];
+  if (filters.q.trim()) names.push("Search");
+  if (filters.status) names.push("Status");
+  if (filters.from || filters.to) names.push("Order Date");
+  return names;
+}
+
+function render() {
+  shown = visibleOrders();
+  const mobile = compact.matches;
+  const allSlot = $(mobile ? "mobile-select" : "desktop-select");
+  if (!allSlot.contains($("all"))) allSlot.append($("all").parentElement);
+  $("all-text").hidden = !mobile;
+  $("mobile-orders").hidden = !mobile || !shown.length;
+  $("desktop-orders").hidden = mobile || !shown.length;
+  // Keep one set of record controls in the DOM. A resize only changes the presentation.
+  $(mobile ? "rows" : "order-cells").replaceChildren();
+  $(mobile ? "order-cells" : "rows").innerHTML = shown.map((o, i) => {
+    const [state, icon] = STATE[o.status];
+    const checkbox = `<label class="fk-check"><input type="checkbox" data-select aria-label="Select purchase order ${esc(o.id)}"></label>`;
+    const status = `<span class="fk-object-status fk-object-status--${state}"><svg class="fk-icon" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-${icon}"></use></svg>${esc(o.status)}</span>`;
+    const chevron = '<svg class="fk-icon fk-icon--mirror" aria-hidden="true"><use href="../fiori-icons.svg#fk-icon-slim-arrow-right"></use></svg>';
+    const href = "#po-" + esc(o.routeKey || o.id);
+    const date = fmtDate.format(new Date(o.date));
+    const amount = fmtNum.format(o.amount);
+    if (mobile) return `<li class="order-cell" data-id="${esc(o.id)}">
+      ${checkbox}
+      <a href="${href}" data-open>
+        <span class="fk-object-identifier">
+          <strong class="fk-object-identifier__title"><span class="fk-sr-only">Purchase order </span>${esc(o.id)}</strong>
+          <span class="fk-object-identifier__text">${esc(o.supplier)}</span>
+        </span>
+        <span class="order-meta"><span ${i === 0 ? 'data-level="4"' : ""}>${amount} IDR</span>${status}</span>
+        ${chevron}
+      </a>
+    </li>`;
+    return `<tr class="fk-row--nav" data-id="${esc(o.id)}">
+      <td class="fk-table__select">${checkbox}</td>
+      <td><span class="fk-object-identifier"><span class="fk-object-identifier__title">${esc(o.id)}</span></span></td>
+      <td data-label="Supplier">${esc(o.supplier)}</td>
+      <td class="fk-cell--end" data-label="Order Date" ${i === 0 ? 'data-level="4"' : ""}>${date}</td>
+      <td class="fk-cell--end" data-label="Net Amount"><span class="fk-object-number">${amount}<span class="fk-object-number__unit">IDR</span></span></td>
+      <td data-label="Status">${status}</td>
+      <td class="fk-table__nav"><a href="${href}" data-open aria-label="Show purchase order ${esc(o.id)}">${chevron}</a></td>
+    </tr>`;
+  }).join("");
+  const n = shown.length;
+  const hasOrders = orders.length > 0;
+  $("empty").querySelector("h3").textContent = hasOrders ? "No purchase orders match these filters" : "No purchase orders yet";
+  $("empty").querySelector("p").textContent = hasOrders ? "Change or clear the filters to see more purchase orders." : "Choose Create to add a purchase order.";
+  $("clear").hidden = !hasOrders;
+  $("export").disabled = !n;
+  $("table-title").textContent = n ? `Purchase Orders (${fmtNum.format(n)})` : "Purchase Orders"; // no count at zero
+  $("empty").hidden = n > 0;
+  const active = activeFilters();
+  $("filter-summary").textContent = active.length ? `${active.length} ${plural(active.length, "filter", "filters")} active: ${active.join(", ")}` : "No filters active";
+  document.querySelectorAll("[data-open-filters]").forEach((b) => (b.textContent = b.dataset.openFilters + (active.length ? ` (${active.length})` : "")));
+  syncSelection();
+}
+
+function syncSelection() {
+  const boxes = [...results.querySelectorAll("input[data-select]")];
+  boxes.forEach((b) => {
+    const record = b.closest("[data-id]");
+    b.checked = selected.has(record.dataset.id);
+    if (record.matches("tr")) record.setAttribute("aria-selected", String(b.checked));
+  });
+  const n = boxes.filter((b) => b.checked).length;
+  $("all").checked = n > 0 && n === boxes.length;
+  $("all").indeterminate = n > 0 && n < boxes.length;
+  $("delete").disabled = n === 0; // selection-dependent action
+}
+results.addEventListener("change", (e) => {
+  if (e.target.id === "all") shown.forEach((o) => (e.target.checked ? selected.add(o.id) : selected.delete(o.id)));
+  else if (e.target.matches("[data-select]")) {
+    const id = e.target.closest("[data-id]").dataset.id;
+    if (e.target.checked) selected.add(id); else selected.delete(id);
+  }
+  syncSelection();
+});
+
+// Filters: the filter bar applies as you type; the dialog applies on Go. A new result starts with nothing selected.
+const bar = { q: $("q"), status: $("status"), from: $("from"), to: $("to") };
+const dlg = { q: $("dlg-q"), status: $("dlg-status"), from: $("dlg-from"), to: $("dlg-to") };
+let announceTimer;
+function setFilters(next) {
+  Object.assign(filters, next);
+  for (const k in bar) if (bar[k].value !== filters[k]) bar[k].value = filters[k];
+  rangeValid(bar);
+  selected.clear();
+  render();
+  clearTimeout(announceTimer); // result count for screen readers, once typing pauses
+  announceTimer = setTimeout(() => FioriKit.announce(shown.length ? `${shown.length} ${plural(shown.length, "purchase order", "purchase orders")}` : "No purchase orders match these filters"), 600);
+}
+function rangeValid(fields, submit) {
+  const bad = fields.from.value && fields.to.value && fields.from.value > fields.to.value;
+  showError(fields.to, bad ? "Choose an end date on or after the start date." : "");
+  if (bad && submit) fields.to.focus();
+  return !bad;
+}
+const readFilters = (fields) => Object.fromEntries(Object.entries(fields).map(([k, el]) => [k, el.value]));
+for (const k in bar) bar[k].addEventListener(k === "q" ? "input" : "change", () => {
+  if (rangeValid(bar)) setFilters(readFilters(bar));
+});
+$("clear").addEventListener("click", () => { setFilters({ q: "", status: "", from: "", to: "" }); $("all").focus(); });
+
+const dialog = $("filters-dialog");
+const trigger = $("filters-trigger");
+const filterBar = $("header-content");
+const toggle = document.querySelector("[data-fk-header-toggle]");
+
+function focusFilterControl() {
+  const desktop = filterBar.getClientRects().length ? $("q") : toggle;
+  (compact.matches ? trigger : desktop).focus();
+}
+function syncFilterLayout() {
+  const active = document.activeElement;
+  const moving = active === trigger || active === toggle || filterBar.contains(active);
+  trigger.hidden = !compact.matches;
+  filterBar.hidden = toggle.parentElement.hidden = compact.matches;
+  if (moving) focusFilterControl();
+}
+compact.addEventListener("change", () => {
+  const active = document.activeElement;
+  const id = active.closest("[data-id]")?.dataset.id;
+  const control = active.matches("[data-select]") ? "[data-select]" : "[data-open]";
+  syncFilterLayout();
+  render();
+  if (active === $("all")) $("all").focus();
+  if (id) results.querySelector(`[data-id="${CSS.escape(id)}"] ${control}`)?.focus();
+});
+syncFilterLayout();
+
+document.querySelectorAll("[data-open-filters]").forEach((b) => b.addEventListener("click", () => {
+  for (const k in dlg) dlg[k].value = filters[k];
+  rangeValid(dlg);
+  dialog.returnValue = "";
+  dialog.showModal();
+}));
+$("filters-cancel").addEventListener("click", () => dialog.close("cancel"));
+dialog.querySelector("form").addEventListener("submit", (e) => { if (!rangeValid(dlg, true)) e.preventDefault(); });
+for (const field of [dlg.from, dlg.to]) field.addEventListener("change", () => rangeValid(dlg));
+dialog.addEventListener("close", () => {
+  if (document.activeElement === document.body) focusFilterControl();
+  if (dialog.returnValue === "go") setFilters({ q: dlg.q.value, status: dlg.status.value, from: dlg.from.value, to: dlg.to.value });
+});
+
+// The list stays mounted so its applied filters, selection and header state survive a detail visit.
+let lastOrder = null, listScroll = 0, returnToCreate = false;
+function route() {
+  const active = location.hash.startsWith("#po-");
+  $("list").hidden = active;
+  $("detail").hidden = !active;
+  if (active) {
+    const id = location.hash.slice(4);
+    const order = orders.find((o) => (o.routeKey || o.id) === id);
+    lastOrder = order?.id || id;
+    $("detail-title").textContent = order ? `Purchase Order ${order.id}` : "Purchase Order Unavailable";
+    $("detail-fields").hidden = !order;
+    $("missing").hidden = !!order;
+    if (order) {
+      $("detail-supplier").textContent = order.supplier;
+      $("detail-date").textContent = fmtDate.format(new Date(order.date));
+      $("detail-amount").textContent = fmtNum.format(order.amount) + " IDR";
+      $("detail-status").textContent = order.status;
+      $("detail-status").className = "fk-form__value fk-object-status fk-object-status--" + STATE[order.status][0];
+    }
+    document.title = $("detail-title").textContent;
+    window.scrollTo(0, 0);
+    $("detail-title").focus({ preventScroll: true });
+  } else {
+    document.title = "Purchase Orders";
+    if (lastOrder) {
+      const link = !returnToCreate && [...results.querySelectorAll("[data-open]")].find((a) => a.closest("[data-id]").dataset.id === lastOrder);
+      const button = $("create").getClientRects().length ? $("create") : document.querySelector("[data-open-filters]");
+      (link || button).focus({ preventScroll: true });
+      window.scrollTo(0, listScroll);
+      if (link) link.scrollIntoView({ block: "nearest" });
+    }
+    lastOrder = null;
+    returnToCreate = false;
+  }
+}
+function openOrder(id) {
+  listScroll = window.scrollY;
+  const order = orders.find((o) => o.id === id);
+  history.pushState({ fromOrderList: true }, "", "#po-" + (order?.routeKey || id));
+  route();
+}
+window.addEventListener("hashchange", route);
+$("back").addEventListener("click", (e) => {
+  e.preventDefault();
+  if (history.state?.fromOrderList) history.back();
+  else { history.replaceState(null, "", location.href.split("#")[0]); route(); }
+});
+
+const createForm = $("create-form"), createDialog = $("create-dialog");
+const inputs = [$("supplier"), $("order-date"), $("amount")];
+const suppliers = [...new Set(orders.map((o) => o.supplier))].sort();
+for (const supplier of suppliers) $("supplier").add(new Option(supplier, supplier));
+let nextId = Math.max(...orders.map(o => Number(o.id))) + 1;
+// In-memory service for the fixture. The operation ledger lasts as long as the data.
+const operations = new Map();
+const waitForReply = () => new Promise((resolve) => setTimeout(resolve, 120));
+async function writeOrders(key, change) {
+  if (operations.has(key)) return operations.get(key);
+  await waitForReply();
+  // Verification can inject one response without changing the normal user flow.
+  const response = window.purchaseOrderDemoNextResponse;
+  delete window.purchaseOrderDemoNextResponse;
+  if (response === "reject") throw new Error("The order service is unavailable. Try again.");
+  const result = change();
+  operations.set(key, result);
+  if (response === "lost") throw new Error("unknown");
+  return result;
+}
+async function submitChange(container, action, key, change) {
+  if (container.getAttribute("aria-busy") === "true") return null;
+  FioriKit.busy(container, true);
+  try {
+    return await writeOrders(key, change);
+  } catch (error) {
+    if (error.message === "unknown") {
+      await FioriKit.confirm({ state: "information", title: "Check Order Status",
+        text: "The service did not confirm the change. Check its status before continuing.",
+        confirmText: "Check Status", cancelText: false });
+      // Closing this notice also looks up the original operation. Never submit it again.
+      await waitForReply();
+      if (operations.has(key)) return operations.get(key);
+    }
+    await FioriKit.confirm({ state: "error", title: action + " Failed",
+      text: error.message, confirmText: "Close", cancelText: false });
+    return null;
+  } finally {
+    FioriKit.busy(container, false);
+  }
+}
+function showError(input, message) {
+  const error = $(input.id + "-error");
+  error.textContent = message;
+  error.hidden = !message;
+  input.setAttribute("aria-invalid", String(!!message));
+  input.closest(".fk-form__field")?.classList.toggle("fk-field--error", !!message);
+}
+// The fixture's en UI displays IDR as whole amounts, with optional comma grouping.
+function amountValue() {
+  const raw = $("amount").value.trim();
+  if (!/^(?:\d+|[1-9]\d{0,2}(?:,\d{3})+)$/.test(raw)) return null;
+  const value = Number(raw.replaceAll(",", ""));
+  return Number.isSafeInteger(value) ? value : null;
+}
+function validate(input) {
+  let error = "";
+  if (!input.value.trim()) error = `${input.labels[0].textContent} is a required field (*).`;
+  else if (input === $("amount") && amountValue() === null) error = "Enter a whole IDR amount, for example 125,000.";
+  else if (!input.validity.valid) error = "Enter a valid order date.";
+  showError(input, error);
+  return !error;
+}
+for (const field of inputs) {
+  field.addEventListener("blur", () => { if (field.value) validate(field); });
+  field.addEventListener("input", () => { if (field.getAttribute("aria-invalid") === "true") validate(field); });
+}
+$("create").addEventListener("click", () => {
+  createForm.reset();
+  inputs.forEach((el) => showError(el, ""));
+  createDialog.showModal();
+  $("supplier").focus();
+});
+async function cancelCreate() {
+  if (createForm.getAttribute("aria-busy") === "true") return;
+  if (inputs.some((el) => el.value) && !(await FioriKit.confirm({
+    title: "Discard Changes?", text: "Your purchase order has not been created.",
+    confirmText: "Discard", cancelText: "Keep Editing"
+  }))) return;
+  createDialog.close();
+}
+createDialog.addEventListener("cancel", (e) => { e.preventDefault(); cancelCreate(); });
+$("cancel-create").addEventListener("click", cancelCreate);
+window.addEventListener("beforeunload", (e) => {
+  if (createDialog.open && inputs.some((el) => el.value)) { e.preventDefault(); e.returnValue = ""; }
+});
+createForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const invalid = inputs.filter((el) => !validate(el));
+  if (invalid.length) { invalid[0].focus(); return; }
+  const key = crypto.randomUUID();
+  const values = { supplier: $("supplier").value, date: $("order-date").value,
+    amount: amountValue(), status: "Pending Approval" };
+  const order = await submitChange(createForm, "Create", key, () => {
+    const id = String(nextId++);
+    const created = { ...values, id, routeKey: id + "-" + key };
+    orders.unshift(created);
+    return created;
+  });
+  if (!order) return;
+  createDialog.close();
+  render();
+  returnToCreate = true;
+  openOrder(order.id);
+  FioriKit.toast(`Purchase order ${order.id} created`);
+});
+// Row navigation: the chevron link is the keyboard path; a click anywhere else on the row does the same.
+results.addEventListener("click", (e) => {
+  const link = e.target.closest("a[data-open]");
+  if (link && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+  if (link) { e.preventDefault(); openOrder(link.closest("[data-id]").dataset.id); return; }
+  if (e.target.closest("label, input, a, button")) return;
+  const row = e.target.closest("tr[data-id]");
+  if (row) openOrder(row.dataset.id);
+});
+
+$("delete").addEventListener("click", async () => {
+  const ids = shown.filter((o) => selected.has(o.id)).map((o) => o.id);
+  if (!ids.length) return;
+  const what = ids.length === 1 ? `purchase order ${ids[0]}` : `${ids.length} purchase orders`;
+  const ok = await FioriKit.confirm({ title: "Delete", text: `Delete ${what}?`, confirmText: "Delete", cancelText: "Cancel" });
+  if (!ok) return;
+  const at = shown.findIndex((o) => selected.has(o.id));
+  const deleted = await submitChange($("list"), "Delete", crypto.randomUUID(), () => {
+    if (!ids.every((id) => orders.some((o) => o.id === id))) throw new Error("The selection has changed. Select the orders again.");
+    for (const id of ids) orders.splice(orders.findIndex((o) => o.id === id), 1);
+    return ids;
+  });
+  if (!deleted) return;
+  for (const id of deleted) selected.delete(id);
+  render();
+  FioriKit.toast(ids.length === 1 ? `Purchase order ${ids[0]} deleted` : `${ids.length} purchase orders deleted`);
+  // Delete is disabled now: continue at the row that took the deleted row's place.
+  const boxes = results.querySelectorAll("input[data-select]");
+  (boxes[Math.min(at, boxes.length - 1)] || $("create")).focus();
+});
+
+// Export the rows shown as CSV, which spreadsheet apps open. Text that starts like a formula is kept as text.
+$("export").addEventListener("click", () => {
+  const cell = (v) => {
+    if (typeof v === "number") return String(v);
+    let s = /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [["Purchase Order", "Supplier", "Order Date", "Net Amount (IDR)", "Status"], ...shown.map((o) => [o.id, o.supplier, o.date, o.amount, o.status])];
+  const blob = new Blob(["﻿" + lines.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "purchase-orders.csv" });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("share").addEventListener("click", async () => {
+  try {
+    if (navigator.share) { await navigator.share({ title: document.title, url: location.href }); return; }
+    await navigator.clipboard.writeText(location.href);
+    FioriKit.toast("Link copied");
+  } catch (err) {
+    if (err && err.name === "AbortError") return; // the share sheet was closed
+    FioriKit.confirm({ state: "error", title: "Share", text: "The link couldn't be copied. Copy it from the address bar.", confirmText: "Close", cancelText: false });
+  }
+});
+
+render();
+route();
+</script>
+</body>
+</html>

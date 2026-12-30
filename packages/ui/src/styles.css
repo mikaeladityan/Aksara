@@ -1,0 +1,204 @@
+/* The token values of docs/DESIGN.md. The consuming app imports this file and adds its own @source. */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not(.light), :root:not(.light) *) {
+      @slot;
+    }
+  }
+}
+
+/* The state attributes of Bits UI, under the names that the shadcn-svelte primitives use. */
+@custom-variant data-open (&:where([data-state="open"]));
+@custom-variant data-closed (&:where([data-state="closed"]));
+@custom-variant data-checked (&:where([data-state="checked"]));
+@custom-variant data-unchecked (&:where([data-state="unchecked"]));
+@custom-variant data-active (&:where([data-state="active"]));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+
+:root {
+  --background: #f6f8f7;
+  --foreground: #10213a;
+  --card: #ffffff;
+  --card-foreground: #10213a;
+  --popover: #ffffff;
+  --popover-foreground: #10213a;
+  --primary: #1b3358;
+  --primary-foreground: #ffffff;
+  --secondary: #d5e8e1;
+  --secondary-foreground: #10213a;
+  --muted: #e9efed;
+  --muted-foreground: #52617a;
+  --accent: #d5e8e1;
+  --accent-foreground: #17473a;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --border: #d3deda;
+  --input: #7e948b;
+  --ring: #2f7d67;
+  --overlay: #10213a66;
+  --sidebar: #10213a;
+  --sidebar-foreground: #edf4f2;
+  --sidebar-accent: #5db89a;
+  --success: #167249;
+  --success-foreground: #ffffff;
+  --warning: #8a5900;
+  --warning-foreground: #ffffff;
+  --info: #2a5c8f;
+  --info-foreground: #ffffff;
+  /* The green of the logo mark: the same in all themes. */
+  --brand: #1fa97f;
+  /* A scanner needs dark modules on a light ground: the same in all themes. */
+  --qr-background: #ffffff;
+  --qr-foreground: #000000;
+  --radius: 6px;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0b1626;
+  --foreground: #e6eef0;
+  --card: #122135;
+  --card-foreground: #e6eef0;
+  --popover: #122135;
+  --popover-foreground: #e6eef0;
+  --primary: #8db1de;
+  --primary-foreground: #0b1626;
+  --secondary: #1d3f38;
+  --secondary-foreground: #e6eef0;
+  --muted: #1a2c42;
+  --muted-foreground: #a3b4c4;
+  --accent: #1d3f38;
+  --accent-foreground: #bfe3d6;
+  --destructive: #f07167;
+  --destructive-foreground: #0b1626;
+  --border: #263c55;
+  --input: #5c7793;
+  --ring: #5db89a;
+  --overlay: #000000a6;
+  --sidebar: #081120;
+  --sidebar-foreground: #edf4f2;
+  --sidebar-accent: #5db89a;
+  --success: #4cc38a;
+  --success-foreground: #0b1626;
+  --warning: #e0a83a;
+  --warning-foreground: #0b1626;
+  --info: #8db8e3;
+  --info-foreground: #0b1626;
+  color-scheme: dark;
+}
+
+/* "Ikuti sistem" has no class on <html>: the browser decides before the first paint, so nothing flashes. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --background: #0b1626;
+    --foreground: #e6eef0;
+    --card: #122135;
+    --card-foreground: #e6eef0;
+    --popover: #122135;
+    --popover-foreground: #e6eef0;
+    --primary: #8db1de;
+    --primary-foreground: #0b1626;
+    --secondary: #1d3f38;
+    --secondary-foreground: #e6eef0;
+    --muted: #1a2c42;
+    --muted-foreground: #a3b4c4;
+    --accent: #1d3f38;
+    --accent-foreground: #bfe3d6;
+    --destructive: #f07167;
+    --destructive-foreground: #0b1626;
+    --border: #263c55;
+    --input: #5c7793;
+    --ring: #5db89a;
+    --overlay: #000000a6;
+    --sidebar: #081120;
+    --sidebar-foreground: #edf4f2;
+    --sidebar-accent: #5db89a;
+    --success: #4cc38a;
+    --success-foreground: #0b1626;
+    --warning: #e0a83a;
+    --warning-foreground: #0b1626;
+    --info: #8db8e3;
+    --info-foreground: #0b1626;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-brand: var(--brand);
+  --color-qr-background: var(--qr-background);
+  --color-qr-foreground: var(--qr-foreground);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+
+  --shadow-card: 0 1px 2px rgb(16 33 58 / 0.06);
+  --shadow-elevated: 0 8px 24px rgb(16 33 58 / 0.16);
+
+  /* The app serves the Poppins files and their @font-face. */
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::after,
+  ::before {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

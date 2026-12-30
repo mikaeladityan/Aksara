@@ -1,0 +1,4746 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Aksara Core API",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/admin/accounts": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "List Accounts with Role, Position, and Division names, status, lock, last login, and live session count.",
+        "operationId": "admin_list_accounts",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "3 to 100 characters with a run of 3 letters or digits (BR12a), matched on name and email.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AdminAccountState"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Default `name`.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AdminAccountSort"
+            }
+          },
+          {
+            "name": "dir",
+            "in": "query",
+            "description": "Default `asc`.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AdminSortDir"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "1 to 100, default 20.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The list query ran longer than the list statement timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:read"
+      },
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Create an Account with a first password (BR1).",
+        "operationId": "admin_create_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, `permission_not_held`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_taken` or `inactive`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "One Account.",
+        "operationId": "admin_get_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:read"
+      },
+      "patch": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Edit name and email.",
+        "operationId": "admin_update_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_taken`, `own_account`, or `stale_version`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/mfa-reset": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Remove the MFA of another Account and end its sessions. The next sign-in enrolls again.",
+        "operationId": "admin_reset_account_mfa",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, `permission_not_held`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account`, or `invalid_state` when the Account has no MFA",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/password-reset": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Set a temporary password, set the reset flag, and revoke every session, with a reason (BR3).\nRate limited (BR14).",
+        "operationId": "admin_reset_account_password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the per-IP reset limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account` or `last_super_admin`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-actor or per-IP reset limit (BR14)",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the reset fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Set a suspended Account back to active, with a reason.",
+        "operationId": "admin_reactivate_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`invalid_state`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/role": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Move an Account onto another Role, with a reason.",
+        "operationId": "admin_move_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminMoveAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, `permission_not_held`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account`, `inactive`, `last_super_admin`, or `stale_version`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/sessions/revoke": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "End every session of an Account, with a reason.",
+        "operationId": "admin_revoke_account_sessions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/suspend": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Suspend an Account and revoke its sessions, with a reason.",
+        "operationId": "admin_suspend_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account`, `last_super_admin`, or `invalid_state`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/accounts/{id}/unlock": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Clear the login lockout, with a reason.",
+        "operationId": "admin_unlock_account",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Account id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_accounts:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`own_account`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_accounts:write"
+      }
+    },
+    "/admin/auth/login": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Check the password. An `Account` with MFA gets a challenge, not a session. Public: no `AdminSession`\nextractor (S01). The BFF sends its secret and the client IP.",
+        "operationId": "login",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the per-IP login limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: unknown email, wrong password, locked, or suspended",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-IP limit",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; login fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/admin/auth/logout": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Revoke the current session.",
+        "operationId": "logout",
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/auth/mfa": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Finish a sign-in with a code. Public: the challenge token proves the password step (S01).",
+        "operationId": "verify_mfa",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the per-IP limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyMfaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaLoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_code`: wrong or used code. `challenge_expired`: start the sign-in again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The per-IP limit, or the account is locked after repeated failures",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the sign-in fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/admin/divisions": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Create a Division, at the top or below a parent.",
+        "operationId": "admin_create_division",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateDivisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDivisionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown parent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`name_taken`, `inactive`, `limit_reached`, or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/divisions/{id}": {
+      "delete": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Delete a Division without a sub-Division and without a Role.",
+        "operationId": "admin_delete_division",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Division id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_use` or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      },
+      "patch": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Rename or move a Division.",
+        "operationId": "admin_update_division",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Division id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateDivisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDivisionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown Division or parent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`stale_version`, `division_cycle`, `name_taken`, `inactive`, `limit_reached`, or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/divisions/{id}/hide": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Hide a Division, with a reason.",
+        "operationId": "admin_hide_division",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Division id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDivisionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`has_children`, `has_accounts`, `invalid_state`, or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/divisions/{id}/show": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Show a hidden Division again, with a reason.",
+        "operationId": "admin_show_division",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Division id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDivisionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`inactive` (the parent is hidden), `invalid_state`, or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/me": {
+      "get": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "The signed-in Internal Admin: name, email, Division, Position, and permission keys.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/mfa/confirm": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Turn MFA on with the first code. Returns the recovery codes once and ends every other session.",
+        "operationId": "confirm_mfa",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the per-IP limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`mfa_not_started` or `mfa_already_enrolled`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong code is on `code`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The per-IP limit, or the account is locked after repeated failures",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/mfa/enrollment": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Make a TOTP secret for the signed-in `Account`. A second call replaces an unconfirmed secret.",
+        "operationId": "enroll_mfa",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnrollmentResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`mfa_already_enrolled`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The account is locked after repeated failures",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/mfa/recovery-codes": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Replace the recovery codes of the signed-in `Account`. The old ones stop working.",
+        "operationId": "renew_recovery_codes",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the per-IP limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`password_change_required` or `mfa_enrollment_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A wrong code is on `code`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The per-IP limit, or the account is locked after repeated failures",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/password": {
+      "post": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Change the password of the signed-in `Account`. Revokes every other session.",
+        "operationId": "change_password",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the admin BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF. Every attempt counts in the per-IP login bucket.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field errors; a wrong current password is on `current_password`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The per-IP limit, or the account is locked after repeated failures",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the change fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/sessions": {
+      "get": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Active sessions of the signed-in `Account`, at most 10.",
+        "operationId": "list_sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/me/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "admin-auth"
+        ],
+        "summary": "Revoke one session of the signed-in `Account`. A session of another `Account` is 404 (S05).",
+        "operationId": "revoke_session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Session id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/admin/organization": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Every Division with its Roles and their Account counts.",
+        "operationId": "admin_get_organization",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrganization"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "`timeout`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:read"
+      }
+    },
+    "/admin/permissions": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "The registry: every key, grouped by module prefix.",
+        "operationId": "admin_list_permissions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPermissionRegistry"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:read"
+      }
+    },
+    "/admin/positions": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Every Position by rank, the system one last, with the number of Roles.",
+        "operationId": "admin_list_positions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPositionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:read"
+      },
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Create a Position at the last rank.",
+        "operationId": "admin_create_position",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreatePositionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPositionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`name_taken` or `limit_reached`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/positions/order": {
+      "put": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Rank the normal Positions in the order of the list.",
+        "operationId": "admin_set_position_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminPositionOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPositionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`order_stale`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/positions/{id}": {
+      "delete": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Delete a Position that no Role uses and close the gap of its rank.",
+        "operationId": "admin_delete_position",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Position id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_use` or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      },
+      "patch": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Edit the name and \"Lintas divisi\" of a Position.",
+        "operationId": "admin_update_position",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Position id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdatePositionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPositionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`name_taken`, `system_record`, or `stale_version`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/roles": {
+      "post": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Create the Role of a Division and a Position. It starts with no key (OR5).",
+        "operationId": "admin_create_role",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoleDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown Division or Position",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`role_exists`, `inactive`, `limit_reached`, or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/roles/options": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Roles of active Divisions as choices for a form: id, label \"<Division> · <Position>\", and the path\nof the parent Divisions as hint.",
+        "operationId": "admin_role_options",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "3 to 100 characters with a run of 3 letters or digits.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "At most 20 ids, separated by commas: the labels of choices that a URL holds. Not together with `q`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No key of the actor opens this choice, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 300 requests in one minute",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The query ran longer than the list statement timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-reference": "role"
+      }
+    },
+    "/admin/roles/{id}": {
+      "get": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "One Role with its Division, its Position, its keys, and the number of Accounts on it.",
+        "operationId": "admin_get_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Role id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoleDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:read`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:read"
+      },
+      "delete": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Delete a Role that no Account holds (OR4).",
+        "operationId": "admin_delete_role",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Role id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, `permission_not_held` for a key of the Role, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`in_use` or `system_record`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/admin/roles/{id}/permissions": {
+      "put": {
+        "tags": [
+          "admin-accounts"
+        ],
+        "summary": "Replace the key set of a Role, with a reason (OR6).",
+        "operationId": "admin_set_role_permissions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Role id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSetPermissionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRoleDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing `admin_org:write`, `permission_not_held`, or `password_change_required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`system_record`, or `stale_version` when `version` is not the stored one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Field errors, `unknown_key`, or `missing_prerequisite`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "admin_org:write"
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Liveness probe. Public: no `Actor` extractor (S01).",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "The API process is up",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Readiness probe for the load balancer and the deploy. Public: no `Actor` extractor (S01).\nExpose it only to the load balancer and the deploy, not to the internet (deploy docs).\nEach check has its own timeout, so one hung dependency cannot hold the probe.",
+        "operationId": "health_ready",
+        "responses": {
+          "200": {
+            "description": "Database and Redis answer",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A dependency does not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminAccountDto": {
+        "type": "object",
+        "description": "One Account with its Role, Position, Division, and live session count.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "status",
+          "version",
+          "locked",
+          "password_reset_required",
+          "mfa_enrolled",
+          "role",
+          "division",
+          "position",
+          "all_permissions",
+          "created_at",
+          "live_session_count"
+        ],
+        "properties": {
+          "all_permissions": {
+            "type": "boolean",
+            "description": "True when the Role is a system Role, which holds every key: a change to this Account needs a Super Admin\nactor (BR8)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "division": {
+            "$ref": "#/components/schemas/AdminOrgRef"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_login_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "live_session_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "True while a login lockout is active."
+          },
+          "mfa_enrolled": {
+            "type": "boolean",
+            "description": "True when the Account has confirmed its authenticator app."
+          },
+          "name": {
+            "type": "string"
+          },
+          "password_reset_required": {
+            "type": "boolean",
+            "description": "True until the Account changes the operator password (BR2)."
+          },
+          "position": {
+            "$ref": "#/components/schemas/AdminOrgRef"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AdminRoleRef"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AdminAccountState"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Starts at 1 and adds 1 on every change of name, email, Role, or status. A save names the one it\nread (BR24)."
+          }
+        }
+      },
+      "AdminAccountList": {
+        "type": "object",
+        "description": "A page of Accounts.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAccountDto"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Opaque cursor of the next page; absent on the last page."
+          }
+        }
+      },
+      "AdminAccountSort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "email",
+          "created_at"
+        ]
+      },
+      "AdminAccountState": {
+        "type": "string",
+        "description": "Lifecycle of an `Account`.",
+        "enum": [
+          "active",
+          "suspended"
+        ]
+      },
+      "AdminChartDivision": {
+        "type": "object",
+        "description": "One Division with its Roles.",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "is_system",
+          "version",
+          "roles"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_system": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent for a top Division."
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChartRole"
+            },
+            "description": "By rank, a system Role first."
+          },
+          "status": {
+            "$ref": "#/components/schemas/AdminDivisionState",
+            "description": "`inactive` is a hidden Division."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminChartRole": {
+        "type": "object",
+        "description": "One Role of the chart.",
+        "required": [
+          "id",
+          "position",
+          "permission_count",
+          "account_count",
+          "version"
+        ],
+        "properties": {
+          "account_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permission_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Keys stored for the Role. A system Role stores none and holds every key."
+          },
+          "position": {
+            "$ref": "#/components/schemas/AdminRolePosition"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminCreateAccountRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/accounts` (BR1).",
+        "required": [
+          "name",
+          "email",
+          "password",
+          "role_id"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "description": "First password, 12 to 128 characters, no composition rule. The Account must change it."
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminCreateDivisionRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/divisions`.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters after the trim."
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent or null for a top Division."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminCreatePositionRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/positions`. The new Position gets the last rank.",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "is_cross_division": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters after the trim."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminCreateRoleRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/roles` (OR5). The pair never changes after the create.",
+        "required": [
+          "division_id",
+          "position_id"
+        ],
+        "properties": {
+          "division_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "position_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminDivisionDto": {
+        "type": "object",
+        "description": "One Division.",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "is_system",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_system": {
+            "type": "boolean",
+            "description": "The system Division never changes."
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent for a top Division."
+          },
+          "status": {
+            "$ref": "#/components/schemas/AdminDivisionState",
+            "description": "`inactive` is a hidden Division."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Starts at 1 and adds 1 on every change (OR9)."
+          }
+        }
+      },
+      "AdminDivisionState": {
+        "type": "string",
+        "description": "A Division is active, or hidden (`inactive`).",
+        "enum": [
+          "active",
+          "inactive"
+        ]
+      },
+      "AdminMeDto": {
+        "type": "object",
+        "description": "The signed-in Internal Admin and its permissions.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "division",
+          "position",
+          "role",
+          "permissions",
+          "references",
+          "password_reset_required",
+          "mfa_enrolled",
+          "all_permissions"
+        ],
+        "properties": {
+          "all_permissions": {
+            "type": "boolean",
+            "description": "True for a system Role, which grants every key. The UI uses it to offer the Super Admin controls (AC7)."
+          },
+          "division": {
+            "$ref": "#/components/schemas/NamedRef"
+          },
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mfa_enrolled": {
+            "type": "boolean",
+            "description": "False until the Account confirms its authenticator app (BR26)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "password_reset_required": {
+            "type": "boolean",
+            "description": "True until the Account changes the password an operator set (admin-accounts BR2)."
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "description": "Keys of the Role. A system Role lists every key."
+          },
+          "position": {
+            "$ref": "#/components/schemas/AdminPositionRef"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "description": "The choices of other modules that these keys open (ADR 0017)."
+          },
+          "role": {
+            "$ref": "#/components/schemas/AdminRoleRef"
+          }
+        }
+      },
+      "AdminMoveAccountRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/accounts/{id}/role`.",
+        "required": [
+          "version",
+          "role_id",
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "role_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `version` the caller read. A value that is not the stored one is 409 `stale_version` (BR24).",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminOrgRef": {
+        "type": "object",
+        "description": "Id and name of a Division or a Position.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminOrganization": {
+        "type": "object",
+        "description": "Every Division, sorted by name. At most 500, so the list has no cursor.",
+        "required": [
+          "divisions"
+        ],
+        "properties": {
+          "divisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminChartDivision"
+            }
+          }
+        }
+      },
+      "AdminPasswordResetRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/accounts/{id}/password-reset` (BR3).",
+        "required": [
+          "password",
+          "reason"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "Temporary password, 12 to 128 characters. Never returned."
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminPermissionGroup": {
+        "type": "object",
+        "description": "The keys of one module prefix.",
+        "required": [
+          "module",
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "module": {
+            "type": "string",
+            "description": "Prefix before `:`."
+          }
+        }
+      },
+      "AdminPermissionRegistry": {
+        "type": "object",
+        "description": "The registry: every key, grouped by module prefix.",
+        "required": [
+          "groups"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPermissionGroup"
+            }
+          }
+        }
+      },
+      "AdminPositionDto": {
+        "type": "object",
+        "description": "One Position with the number of Roles that use it.",
+        "required": [
+          "id",
+          "name",
+          "is_cross_division",
+          "is_system",
+          "version",
+          "role_count"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_cross_division": {
+            "type": "boolean",
+            "description": "\"Lintas divisi\"."
+          },
+          "is_system": {
+            "type": "boolean",
+            "description": "A system Position never changes."
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "1 is the highest; absent for a system Position."
+          },
+          "role_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Starts at 1 and adds 1 on every change of the row, a new rank included (OR9)."
+          }
+        }
+      },
+      "AdminPositionList": {
+        "type": "object",
+        "description": "Every Position by rank, the system one last. At most 100, so the list has no cursor.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPositionDto"
+            }
+          }
+        }
+      },
+      "AdminPositionOrderRequest": {
+        "type": "object",
+        "description": "Body of `PUT /admin/positions/order` (OR7).",
+        "required": [
+          "positions"
+        ],
+        "properties": {
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminPositionVersion"
+            },
+            "description": "Every normal Position once, highest first. Another set, or a `version` that is not the\nstored one, is 409 `order_stale`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminPositionRef": {
+        "type": "object",
+        "description": "The Position of the signed-in Account.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "1 is the highest; absent for a system Position."
+          }
+        }
+      },
+      "AdminPositionVersion": {
+        "type": "object",
+        "description": "One Position of a new order, at the `version` that the caller read.",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminReasonRequest": {
+        "type": "object",
+        "description": "Body of an action that changes a state and needs a reason (BR7, S14).",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "3 to 500 characters. Stored in the audit entry."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminRoleDetailDto": {
+        "type": "object",
+        "description": "One Role with its keys.",
+        "required": [
+          "id",
+          "division",
+          "position",
+          "permissions",
+          "account_count",
+          "version"
+        ],
+        "properties": {
+          "account_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "division": {
+            "$ref": "#/components/schemas/AdminRoleDivision"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "description": "Keys stored for the Role. A system Role stores none and holds every key."
+          },
+          "position": {
+            "$ref": "#/components/schemas/AdminRolePosition"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Starts at 1 and adds 1 on every change of the key set (OR9)."
+          }
+        }
+      },
+      "AdminRoleDivision": {
+        "type": "object",
+        "description": "The Division of a Role.",
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AdminDivisionState"
+          }
+        }
+      },
+      "AdminRolePosition": {
+        "type": "object",
+        "description": "The Position of a Role.",
+        "required": [
+          "id",
+          "name",
+          "is_cross_division",
+          "is_system"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_cross_division": {
+            "type": "boolean"
+          },
+          "is_system": {
+            "type": "boolean",
+            "description": "A Role of a system Position holds every key and never changes."
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "1 is the highest; absent for a system Position."
+          }
+        }
+      },
+      "AdminRoleRef": {
+        "type": "object",
+        "description": "The Role of an Account. Its name is \"<Division> · <Position>\".",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "AdminSessionDto": {
+        "type": "object",
+        "description": "One active session of the signed-in `Account`.",
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "current"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the session that made this request."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "AdminSessionList": {
+        "type": "object",
+        "description": "At most 10 sessions (BR7), so the list has no cursor.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSessionDto"
+            }
+          }
+        }
+      },
+      "AdminSetPermissionsRequest": {
+        "type": "object",
+        "description": "Body of `PUT /admin/roles/{id}/permissions` (OR6).",
+        "required": [
+          "version",
+          "permissions",
+          "reason"
+        ],
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The full key set. A key outside the registry is 422 `unknown_key`."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `version` the caller read. A value that is not the stored one is 409 `stale_version`.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminSortDir": {
+        "type": "string",
+        "description": "The `dir` query of an admin list. A query-only enum: `IntoParams` does not register it, so\n`ApiDoc` lists it (`app.rs`). The name is global in `openapi.json`.",
+        "enum": [
+          "asc",
+          "desc"
+        ]
+      },
+      "AdminUpdateAccountRequest": {
+        "type": "object",
+        "description": "Body of `PATCH /admin/accounts/{id}`. At least one field.",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `version` the caller read. A value that is not the stored one is 409 `stale_version` (BR24).",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminUpdateDivisionRequest": {
+        "type": "object",
+        "description": "Body of `PATCH /admin/divisions/{id}`. At least one of `name` and `parent_id`.",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "1 to 100 characters after the trim."
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Absent keeps the parent; null moves the Division to the top."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `version` the caller read. A value that is not the stored one is 409 `stale_version`.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminUpdatePositionRequest": {
+        "type": "object",
+        "description": "Body of `PATCH /admin/positions/{id}`. At least one field besides `version`.",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "is_cross_division": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "1 to 100 characters after the trim."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The `version` the caller read. A value that is not the stored one is 409 `stale_version`.",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/me/password`.",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "properties": {
+          "current_password": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string",
+            "description": "12 to 128 characters, no composition rule (BR1)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorBody": {
+        "type": "object",
+        "description": "Body of every error response.",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable code for the client to switch on: bad_request, unauthorized, forbidden,\nnot_found, method_not_allowed, conflict, payload_too_large, validation_failed, internal,\ntimeout, invalid_state, stale_version, idempotency_key_reused, idempotency_in_progress,\nservice_unavailable, rate_limited, invalid_credentials, invalid_link."
+          },
+          "details": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FieldError"
+            },
+            "description": "Per-field errors. Holds validation errors (422 validation_failed) and business rejection\ndetails, for example 403 permission_not_held with path `permissions` or `position_id`."
+          },
+          "message": {
+            "type": "string",
+            "description": "Message that is safe to show to the user."
+          }
+        }
+      },
+      "FieldError": {
+        "type": "object",
+        "description": "One field-level failure: a validation error or a business rejection detail. Never carries\nthe submitted value.",
+        "required": [
+          "path",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Rule code from `validator`: `length`, `range`, `email`, or a custom code."
+          },
+          "message": {
+            "type": "string",
+            "description": "The rule's message (written in Indonesian, FU08), or the code when the rule has none."
+          },
+          "path": {
+            "type": "string",
+            "description": "Dotted path to the field or request part: `name`, `lines.0.qty`, `permissions`."
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/auth/login`. The policy for a new password (BR1) does not apply here:\nthe length range only bounds the hash cost.",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "A session exists. The `Account` has no MFA yet, so the session opens only the enrollment.",
+            "required": [
+              "token",
+              "expires_at",
+              "status"
+            ],
+            "properties": {
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Absolute end of the session. The BFF uses it as the cookie lifetime."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "authenticated"
+                ]
+              },
+              "token": {
+                "type": "string",
+                "description": "PASETO `v4.local` access token that carries only the session id."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "No session yet: `POST /admin/auth/mfa` needs this token and a code.",
+            "required": [
+              "challenge_token",
+              "expires_at",
+              "status"
+            ],
+            "properties": {
+              "challenge_token": {
+                "type": "string"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "mfa_required"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Answer to a right password. Only the BFF reads it; the browser never sees a token (FD02)."
+      },
+      "MfaCodeRequest": {
+        "type": "object",
+        "description": "Body of the confirm and of the renewal of recovery codes: a 6-digit code of the app.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "MfaEnrollmentResponse": {
+        "type": "object",
+        "description": "A new TOTP secret, shown once.",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "properties": {
+          "otpauth_uri": {
+            "type": "string",
+            "description": "`otpauth://` link for the QR code."
+          },
+          "secret": {
+            "type": "string",
+            "description": "Base32, for typing it into the app by hand."
+          }
+        }
+      },
+      "MfaLoginResponse": {
+        "type": "object",
+        "description": "Answer of the second step: the session.",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute end of the session. The BFF uses it as the cookie lifetime."
+          },
+          "token": {
+            "type": "string",
+            "description": "PASETO `v4.local` access token that carries only the session id."
+          }
+        }
+      },
+      "NamedRef": {
+        "type": "object",
+        "description": "Name of a Division or a Position.",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "OptionDto": {
+        "type": "object",
+        "description": "One choice. It never holds a count, a status, or contact data.",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Tells two equal labels apart."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "OptionList": {
+        "type": "object",
+        "description": "At most 20 choices, sorted by label. There is no next page.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionDto"
+            }
+          }
+        }
+      },
+      "Permission": {
+        "type": "string",
+        "description": "One permission key, `<module>:<action>`. The registry lives in code: a key in the database that\nis not here is ignored on load and refused on write (S20).",
+        "enum": [
+          "admin_accounts:read",
+          "admin_accounts:write",
+          "admin_org:read",
+          "admin_org:write"
+        ]
+      },
+      "RecoveryCodesResponse": {
+        "type": "object",
+        "description": "Ten one-time recovery codes, shown once.",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Reference": {
+        "type": "string",
+        "description": "A choice that a form of another module needs. Its options endpoint answers id, label, and hint.",
+        "enum": [
+          "role"
+        ]
+      },
+      "VerifyMfaRequest": {
+        "type": "object",
+        "description": "Body of `POST /admin/auth/mfa`.",
+        "required": [
+          "challenge_token",
+          "code"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "A 6-digit code of the authenticator app, or a recovery code."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

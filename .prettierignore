@@ -1,0 +1,9 @@
+build/
+.svelte-kit/
+test-results/
+playwright-report/
+schema.d.ts
+packages/api-client/src/operations.ts
+openapi.json
+# Vendored browser builds (design-board). Do not format.
+.agents/skills/design-board/assets/vendor/

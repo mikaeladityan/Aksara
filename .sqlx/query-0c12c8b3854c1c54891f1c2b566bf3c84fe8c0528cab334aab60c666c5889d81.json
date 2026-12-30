@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_divisions\n            SET status = CASE WHEN $2 THEN 'active'::admin_org_status\n                              ELSE 'inactive'::admin_org_status END,\n                version = version + 1, updated_at = now()\n          WHERE id = $1 AND (status = 'active') <> $2 AND NOT is_system",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0c12c8b3854c1c54891f1c2b566bf3c84fe8c0528cab334aab60c666c5889d81"
+}

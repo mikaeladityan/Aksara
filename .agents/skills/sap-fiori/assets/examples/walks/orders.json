@@ -1,0 +1,16 @@
+{
+  "task": "Filter, review, create and delete a purchase order",
+  "steps": [
+    {"wants": "Find pending Aroma order", "do": [{"type": {"into": "#q", "text": "Aroma Nusantara"}}, {"select": {"in": "#status", "option": "Pending Approval"}}], "expect": [{"count": {"of": "#rows tr", "is": 1}}, {"text": "4500012310"}]},
+    {"wants": "Review detail", "do": [{"click": "a[data-open]"}], "expect": [{"text": "7,420,000 IDR"}, {"text": "Aroma Nusantara"}]},
+    {"wants": "Return and retain filters", "do": [{"click": "#back"}], "expect": [{"count": {"of": "#rows tr", "is": 1}}, {"value": {"of": "#q", "is": "Aroma Nusantara"}}, {"value": {"of": "#status", "is": "Pending Approval"}}]},
+    {"wants": "Start new order", "do": [{"click": "#create"}, {"select": {"in": "#supplier", "option": "Aroma Nusantara"}}, {"type": {"into": "#order-date", "text": "2026-12-01"}}, {"type": {"into": "#amount", "text": "abc"}}, {"click": "#create-form button[type=submit]"}], "expect": [{"text": "Enter a whole IDR amount"}]},
+    {"wants": "Create valid order", "do": [{"type": {"into": "#amount", "text": "125,000", "clear": true}}, {"click": "#create-form button[type=submit]"}], "expect": [{"text": "125,000 IDR"}, {"text": "Pending Approval"}, {"text": "4500012312"}]},
+    {"wants": "Return to filtered list", "do": [{"click": "#back"}], "expect": [{"count": {"of": "#rows tr", "is": 2}}, {"text": "4500012312"}]},
+    {"wants": "Select created order", "do": [{"click": "tr[data-id='4500012312'] input"}, {"click": "#delete"}], "expect": [{"text": "Delete purchase order 4500012312?"}]},
+    {"wants": "Cancel deletion", "do": [{"click": "text=Cancel"}], "expect": [{"text": "4500012312"}]},
+    {"wants": "Confirm deletion", "do": [{"click": "#delete"}, {"click": "text=Delete"}], "expect": [{"gone": "4500012312"}, {"count": {"of": "#rows tr", "is": 1}}]},
+    {"wants": "See no matches", "do": [{"type": {"into": "#q", "text": "no-such-supplier", "clear": true}}], "expect": [{"text": "No purchase orders match these filters"}]},
+    {"wants": "Clear filters", "do": [{"click": "#clear"}], "expect": [{"count": {"of": "#rows tr", "is": 8}}]}
+  ]
+}

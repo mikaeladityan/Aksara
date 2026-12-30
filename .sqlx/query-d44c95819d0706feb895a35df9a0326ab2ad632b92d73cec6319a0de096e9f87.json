@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_positions (id, name, is_system) VALUES ($1, $2, true)\n         ON CONFLICT (lower(name)) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d44c95819d0706feb895a35df9a0326ab2ad632b92d73cec6319a0de096e9f87"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_mfa_recovery_codes (id, account_id, code_hash)\n         SELECT id, $2, code_hash FROM UNNEST($1::uuid[], $3::bytea[]) AS code (id, code_hash)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid",
+        "ByteaArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2deff3ad550526dc5ca8c7b79a8a354bdbdf9b8c797c187aced1bb05019a8571"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_accounts\n            SET failed_login_count = 0, locked_until = NULL, updated_at = now()\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "00d47d46424ff441d9f9602fd715142adfe5244176c1384c111196044c712ffa"
+}

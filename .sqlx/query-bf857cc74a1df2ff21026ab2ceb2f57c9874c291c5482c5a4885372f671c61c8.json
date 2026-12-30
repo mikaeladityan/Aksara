@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO admin_positions (id, name, rank, is_cross_division)\n         SELECT * FROM unnest($1::uuid[], $2::text[], $3::int4[], $4::bool[]) AS p\n          WHERE NOT EXISTS (SELECT 1 FROM admin_positions WHERE NOT is_system)\n         ON CONFLICT (lower(name)) DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TextArray",
+        "Int4Array",
+        "BoolArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bf857cc74a1df2ff21026ab2ceb2f57c9874c291c5482c5a4885372f671c61c8"
+}

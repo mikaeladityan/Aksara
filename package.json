@@ -1,0 +1,37 @@
+{
+  "name": "aksara",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "turbo run dev worker",
+    "build": "turbo run build",
+    "check": "turbo run check",
+    "lint": "turbo run lint && bun run lint:web",
+    "lint:web": "prettier --check --ignore-unknown 'apps/*-web/**' packages eslint.config.js '.agents/skills/frontend-dev-flow/templates/**' && eslint --no-error-on-unmatched-pattern --max-warnings 0 apps/*-web packages .agents/skills/frontend-dev-flow/templates",
+    "format:web": "prettier --write --ignore-unknown 'apps/*-web/**' packages eslint.config.js '.agents/skills/frontend-dev-flow/templates/**' && eslint --no-error-on-unmatched-pattern --fix apps/*-web packages .agents/skills/frontend-dev-flow/templates",
+    "test": "turbo run test",
+    "openapi": "turbo run openapi",
+    "check:refs": "bun scripts/check-agent-refs.ts",
+    "check:migrations": "bun scripts/check-migrations.ts",
+    "check:template": "bun scripts/check-frontend-template.ts",
+    "check:lessons": "bun docs/lessons/lessons.mjs check",
+    "check:workflow": "bun scripts/check-workflow.ts",
+    "check:plan-gate": "bun scripts/check-plan-gate.ts",
+    "check:commit-msg": "bun scripts/check-commit-msg.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tanstack/eslint-plugin-query": "^5.109.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.63.0",
+    "turbo": "^2.11.9",
+    "typescript": "npm:typescript@^6.0.3",
+    "typescript-eslint": "^8.79.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_accounts\n            SET role_id = $2, version = version + 1, updated_at = now()\n          WHERE id = $1 AND version = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "bfc1db209d0ce47a6ff88ad79560978706252cac1513eda81c06375fc17c0415"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_positions SET rank = rank - 1, version = version + 1, updated_at = now()\n          WHERE rank > $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2037e81d3a3535cdda1d32a96a3ffbd9255a5037f1f50200df98485b37767eb2"
+}

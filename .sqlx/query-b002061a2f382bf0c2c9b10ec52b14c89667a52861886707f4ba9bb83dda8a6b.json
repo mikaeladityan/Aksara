@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT current_user::text AS \"name!\",\n                  (r.rolsuper OR r.rolbypassrls) AS \"bypasses!\",\n                  EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace\n                           WHERE n.nspname = 'public' AND c.relowner = r.oid) AS \"owns!\",\n                  session_user::text AS \"login!\"\n             FROM pg_roles r\n            WHERE r.rolname = current_user",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "bypasses!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "owns!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "login!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "b002061a2f382bf0c2c9b10ec52b14c89667a52861886707f4ba9bb83dda8a6b"
+}

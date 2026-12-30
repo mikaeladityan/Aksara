@@ -1,0 +1,13 @@
+import { redirect } from "@sveltejs/kit";
+import { clearSession } from "#lib/server/session.ts";
+import type { Actions } from "./$types";
+
+/** A POST, never a link: a GET must not change anything (FF08). */
+export const actions = {
+  default: async (event) => {
+    // The cookie goes away also when the API does not answer.
+    await event.locals.api.POST("/admin/auth/logout").catch(() => null);
+    clearSession(event.cookies);
+    redirect(303, "/login");
+  },
+} satisfies Actions;

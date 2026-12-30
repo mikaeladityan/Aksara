@@ -1,0 +1,21 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+allow-print-in-tests = true
+too-many-lines-threshold = 60
+too-many-arguments-threshold = 5
+# G10: flag every glob, `use x::prelude::*` and `use super::*` in test modules included.
+warn-on-all-wildcard-imports = true
+allow-indexing-slicing-in-tests = true
+disallowed-methods = [
+    { path = "std::thread::sleep", reason = "C01: blocks the runtime; use tokio::time::sleep" },
+    { path = "std::fs::read", reason = "C01: blocks the runtime; use tokio::fs or spawn_blocking" },
+    { path = "std::fs::read_to_string", reason = "C01: blocks the runtime; use tokio::fs or spawn_blocking" },
+    { path = "std::fs::write", reason = "C01: blocks the runtime; use tokio::fs or spawn_blocking" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "C05: use a bounded channel" },
+]
+disallowed-types = [
+    { path = "axum::extract::Path", reason = "H03: use ValidatedPath" },
+    { path = "axum::extract::Query", reason = "H03: use ValidatedQuery" },
+]

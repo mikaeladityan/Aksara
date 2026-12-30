@@ -1,0 +1,3 @@
+[test]
+# The frontend example has its own packages and its own runner: bun run check:template
+pathIgnorePatterns = ["**/templates/app/**"]

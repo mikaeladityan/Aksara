@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE outbox_jobs o\n            SET attempts = o.attempts + 1,\n                last_error = left(f.error, 2000),\n                run_after = now() + make_interval(\n                    secs => LEAST(5.0::float8 * power(2::float8, LEAST(o.attempts, 20)::float8), 3600.0::float8))\n           FROM UNNEST($1::uuid[], $2::text[]) AS f(id, error)\n          WHERE o.id = f.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b38909309e90cb7ecb28c9693a168d9e846bbd8b3a55fe3c4ca697adfe0abc87"
+}

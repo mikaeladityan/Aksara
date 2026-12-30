@@ -1,0 +1,41 @@
+import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/svelte-query";
+import { createContext } from "svelte";
+
+type TabMessage = { account: string; keys: QueryKey[] };
+export type Refresh = (...keys: QueryKey[]) => void;
+
+/** `refresh(key)` after a mutation: this tab, and every other tab of the same person (FD05, FD10). */
+export const [useRefresh, setRefresh] = createContext<Refresh>();
+
+export function connectTabs(
+  client: QueryClient,
+  app: string,
+  account: string,
+): { refresh: Refresh; signedOut: () => void; close: () => void } {
+  const invalidate = (keys: QueryKey[]) => {
+    for (const queryKey of keys) void client.invalidateQueries({ queryKey });
+  };
+  const channel = new BroadcastChannel(`aksara-${app}`);
+  channel.onmessage = ({ data }: MessageEvent<TabMessage>) => {
+    if (data.account === account) {
+      invalidate(data.keys);
+      return;
+    }
+    // The cookie of the browser belongs to somebody else now. This page would show one person and act as another, so load
+    // it again. A draft here belongs to the old account and is dropped on purpose. One reload is enough: stop to listen.
+    channel.close();
+    location.reload();
+  };
+  // Tell the tabs that are open already who is signed in.
+  channel.postMessage({ account, keys: [] } satisfies TabMessage);
+  return {
+    refresh: (...keys) => {
+      invalidate(keys);
+      channel.postMessage({ account, keys } satisfies TabMessage);
+    },
+    signedOut: () => channel.postMessage({ account: "", keys: [] } satisfies TabMessage),
+    close: () => channel.close(),
+  };
+}
+
+export { useQueryClient };

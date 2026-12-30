@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_positions\n            SET name = COALESCE($3, name),\n                is_cross_division = COALESCE($4, is_cross_division),\n                version = version + 1,\n                updated_at = now()\n          WHERE id = $1 AND version = $2 AND NOT is_system",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "39d09f2c804361a0fe00e4e907bfa46000e1908c0d678bd099a4b0d402b296de"
+}

@@ -1,0 +1,5 @@
+# Follow the latest Rust stable. Decided 2026-10-18: no version pin.
+# branch-finish §5 runs scripts/check-rust-stable.ts before a push (no hooks; flow §8.2).
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
