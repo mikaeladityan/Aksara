@@ -255,6 +255,7 @@ impl PortalAuthService {
         };
 
         repository::set_password(&mut *tx, account.id, &hash).await?;
+        repository::delete_password_reset_of(&mut tx, account.id).await?;
         let revoked = repository::revoke_other_sessions(&mut *tx, account.id, session_id).await?;
         let payload = serde_json::json!({ "revoked_other_sessions": revoked });
         let action = "portal_auth.password_change";

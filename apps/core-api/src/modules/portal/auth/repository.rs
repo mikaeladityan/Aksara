@@ -6,8 +6,9 @@ use uuid::Uuid;
 mod links;
 
 pub(super) use links::{
-    find_password_reset, find_registration, insert_account, revoke_all_sessions, take_mail_slot,
-    take_password_reset, take_registration, upsert_password_reset, upsert_registration,
+    delete_password_reset_of, find_password_reset, find_registration, insert_account,
+    revoke_all_sessions, take_mail_slot, take_password_reset, take_registration,
+    upsert_password_reset, upsert_registration,
 };
 
 use super::model::{AccountAuth, FailureOutcome, NewSession, SessionContext, SessionRow};
@@ -280,13 +281,14 @@ pub(super) async fn revoke_session(
 }
 
 /// Revokes every live session of the account except `keep_session_id` (BR23). Returns the count.
+/// The stamp uses `clock_timestamp()`, as in `revoke_sessions_above` (D07).
 pub(super) async fn revoke_other_sessions(
     db: impl PgExecutor<'_>,
     account_id: Uuid,
     keep_session_id: Uuid,
 ) -> sqlx::Result<u64> {
     let result = sqlx::query!(
-        "UPDATE portal_sessions SET revoked_at = now()
+        "UPDATE portal_sessions SET revoked_at = clock_timestamp()
           WHERE account_id = $1 AND id <> $2 AND revoked_at IS NULL",
         account_id,
         keep_session_id,

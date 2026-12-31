@@ -165,13 +165,29 @@ pub(in crate::modules::portal::auth) async fn take_password_reset(
     Ok(taken.rows_affected() == 1)
 }
 
-/// Ends every live session of the account (BR14). Returns the count.
+/// Removes the open reset of the account, so a link sent for an older password is dead.
+pub(in crate::modules::portal::auth) async fn delete_password_reset_of(
+    conn: &mut PgConnection,
+    account_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "DELETE FROM portal_password_resets WHERE account_id = $1",
+        account_id,
+    )
+    .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Ends every live session of the account (BR14). Returns the count. The stamp uses
+/// `clock_timestamp()`: a sign-in that committed while this transaction waited for the account is
+/// newer than `now()` (D07).
 pub(in crate::modules::portal::auth) async fn revoke_all_sessions(
     conn: &mut PgConnection,
     account_id: Uuid,
 ) -> sqlx::Result<u64> {
     let result = sqlx::query!(
-        "UPDATE portal_sessions SET revoked_at = now()
+        "UPDATE portal_sessions SET revoked_at = clock_timestamp()
           WHERE account_id = $1 AND revoked_at IS NULL",
         account_id,
     )

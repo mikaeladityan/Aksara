@@ -702,3 +702,99 @@ async fn a_common_password_is_refused_and_the_link_stays(pool: PgPool) {
         StatusCode::NO_CONTENT
     );
 }
+
+async fn change_password(app: &TestApp, token: &str) -> Response {
+    let body = json!({ "current_password": ADMIN_PASSWORD, "new_password": NEW_PASSWORD });
+    let mut request = post_from("/portal/me/password", "203.0.113.9", &body);
+    let bearer = format!("Bearer {token}").parse().unwrap();
+    request.headers_mut().insert(header::AUTHORIZATION, bearer);
+    app.send(request).await
+}
+
+/// Runs `request` while another transaction holds the account row. That transaction stores a
+/// session after the request began, as a parallel sign-in does, and then commits.
+async fn with_a_sign_in_meanwhile(
+    pool: &PgPool,
+    account: Uuid,
+    request: impl Future<Output = Response>,
+) -> Response {
+    let mut sign_in = pool.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM portal_accounts WHERE id = $1 FOR UPDATE")
+        .bind(account)
+        .execute(&mut *sign_in)
+        .await
+        .unwrap();
+    let store = async {
+        let waiting = "SELECT count(*) FROM pg_stat_activity
+                        WHERE wait_event_type = 'Lock' AND datname = current_database()";
+        while sqlx::query_scalar::<_, i64>(waiting)
+            .fetch_one(pool)
+            .await
+            .unwrap()
+            == 0
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        sqlx::query(
+            "INSERT INTO portal_sessions (id, account_id, created_at, last_seen_at, expires_at)
+             VALUES ($1, $2, clock_timestamp(), clock_timestamp(), now() + interval '7 days')",
+        )
+        .bind(Uuid::now_v7())
+        .bind(account)
+        .execute(&mut *sign_in)
+        .await
+        .unwrap();
+        sign_in.commit().await.unwrap();
+    };
+    let both = async { tokio::join!(request, store).0 };
+    tokio::time::timeout(Duration::from_secs(20), both)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn a_reset_also_ends_a_session_made_while_it_waited(pool: PgPool) {
+    // BR14
+    let app = TestApp::new(pool.clone()).await;
+    let account = app.seed_portal_account(EMAIL, true).await;
+    ask_reset(&app, EMAIL).await;
+    let token = reset_token(&app, account).await;
+
+    let res = with_a_sign_in_meanwhile(&pool, account, confirm_reset(&app, &token)).await;
+
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+    let live = "SELECT count(*) FROM portal_sessions WHERE revoked_at IS NULL";
+    assert_eq!(app.count(live).await, 0);
+}
+
+#[sqlx::test]
+async fn a_password_change_also_ends_a_session_made_while_it_waited(pool: PgPool) {
+    // BR23
+    let app = TestApp::new(pool.clone()).await;
+    let account = app.seed_portal_account(EMAIL, true).await;
+    let session = app.portal_token(account).await;
+
+    let res = with_a_sign_in_meanwhile(&pool, account, change_password(&app, &session)).await;
+
+    assert_eq!(res.status(), StatusCode::NO_CONTENT);
+    let live = "SELECT count(*) FROM portal_sessions WHERE revoked_at IS NULL";
+    assert_eq!(app.count(live).await, 1, "only the caller stays");
+}
+
+#[sqlx::test]
+async fn a_password_change_ends_an_open_reset_link(pool: PgPool) {
+    // S25: the link was sent for the old password.
+    let app = TestApp::new(pool.clone()).await;
+    let account = app.seed_portal_account(EMAIL, true).await;
+    let session = app.portal_token(account).await;
+    ask_reset(&app, EMAIL).await;
+    let token = reset_token(&app, account).await;
+
+    assert_eq!(
+        change_password(&app, &session).await.status(),
+        StatusCode::NO_CONTENT
+    );
+
+    assert_link_invalid(post(&app, RESET_OPEN, json!({ "token": token })).await).await;
+    assert_link_invalid(confirm_reset(&app, &token).await).await;
+}
