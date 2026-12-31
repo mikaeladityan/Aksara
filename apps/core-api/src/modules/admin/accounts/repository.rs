@@ -9,6 +9,8 @@ mod roles;
 
 use sqlx::PgConnection;
 
+use crate::modules::admin::ADMIN_SUPER_ADMIN_LOCK_KEY;
+
 pub(super) use accounts::{
     ListPage, find_account, find_login_failures, holds_all_permissions, insert_account,
     list_accounts, lock_account, reset_account_password, set_account_role, set_account_status,
@@ -31,10 +33,6 @@ pub(super) use roles::{
 /// The tests read the plan of each query.
 #[cfg(test)]
 pub(super) use accounts::{account_plain_query, account_trigram_query, account_window_query};
-
-/// The one advisory lock key of every BR6 mutation (N1). The trigger function
-/// `admin_super_admin_guard` writes the same literal.
-pub(super) const ADMIN_SUPER_ADMIN_LOCK_KEY: i64 = 7_243_051_900_001;
 
 /// The one advisory lock of every write of a Division, a Position, or a Role. It is the first lock of
 /// each of them (lock order: structure, Super Admin, Division, Position, Role, `Account`, session).
