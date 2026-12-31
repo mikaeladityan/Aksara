@@ -58,13 +58,13 @@ Notes (only decisions a skill template cannot show):
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract, then be | claude:sonnet | `feature/portal-auth`, then `feature/portal-auth-be` | `crates/platform/`, `apps/core-api/`, `Cargo.toml`, `Cargo.lock`, `.sqlx/`, `.env.example`, `packages/api-client/`; `.github/workflows/ci.yml` in T1 only | the web apps, `packages/ui/`, `packages/web-core/` |
+| contract, then be | claude:sonnet | `feature/portal-auth-be` from the start; `feature/portal-auth` takes the contract SHA by fast-forward | `crates/platform/`, `apps/core-api/`, `Cargo.toml`, `Cargo.lock`, `.sqlx/`, `.env.example`, `packages/api-client/`; `.github/workflows/ci.yml` in T1 only | the web apps, `packages/ui/`, `packages/web-core/` |
 | fe | claude:sonnet | `feature/portal-auth-fe` | `apps/portal-web/`, `packages/web-core/`, `packages/ui/`, the callers in `apps/admin-web/src/` of T9, `bun.lock`, `scripts/planned-paths.json`, `.claude/settings.json`; `.github/workflows/ci.yml` in T10 only | `apps/core-api/`, `crates/`, `openapi.json` |
 | docs | orchestrator | `feature/portal-auth`, after the tracks merge | `docs/`, `AGENTS.md`, `README.md` | `apps/`, `packages/`, `crates/` |
 
 ## Execution Context
 
-- Execution mode: `PENDING`
+- Execution mode: `1` (Full execution; start bundle approved by the user on 2026-12-31)
 - Session environment: `Env: local-dev · Harness: orca 1.4.327 · Session: claude:opus-5-6`
 - Transport: `orca`
 - Orchestrator: Claude Code, this session
@@ -84,7 +84,7 @@ Notes (only decisions a skill template cannot show):
 - Fork SHA (track worktrees start here): `PENDING`
 - Base commit: `PENDING`
 - Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
-  Vite 5185; UAT `aksara_dev_uat_portal_auth`, Redis 12; Mailpit 1025 and 8025. Checked on 2026-12-31: the indexes are empty and the ports free
+  Vite 5185; UAT `aksara_dev_uat_portal_auth`, Redis 12; Mailpit 1025 and 8025. The contract runs in the `be` worktree, because the `.env` of the main checkout names the shared `aksara_dev`. Checked on 2026-12-31: the indexes are empty and the ports free
 
 ## Ledger
 

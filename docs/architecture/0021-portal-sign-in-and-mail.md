@@ -1,6 +1,6 @@
 # 0021 Portal sign-in, mail links, and Google
 
-Status: Proposed 2026-12-31. The owner accepts it with the start bundle of `portal-auth`.
+Status: Accepted 2026-12-31 (owner). Not implemented yet.
 
 ## Context
 

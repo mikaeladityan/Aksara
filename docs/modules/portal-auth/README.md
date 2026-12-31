@@ -2,7 +2,7 @@
 
 Status: planned
 Owner modules: backend module `portal/auth` of core-api (ADR 0006), frontend `apps/portal-web/src/lib/features/auth/`
-Plans: none yet
+Plans: [2026-12-31-portal-auth](../../plans/2026-12-31-portal-auth.md)
 
 ## Purpose
 
@@ -164,8 +164,8 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 |---|---|---|
 | S01 | Public and "authenticated-only" handlers, no permission key | They touch only the caller's own account |
 | S02 | Audit: account created, sign-in, failed sign-in of a known account, lock, sign-out, session end, password change, reset asked and finished, Google linked. No email or name in the row | Each changes auth state (S28 in spirit) |
-| S11 | Exception, guard "server-side dedupe row": `POST /portal/auth/registrations` and `POST /portal/auth/password-resets`. The row is in `portal_mail_requests` (BR27). Tests: AB14, AB15. Approval: PENDING, asked in the start bundle | A public caller has no actor for the key scope |
-| S11 | Exception, guard "state guard": `POST /portal/auth/password-resets/confirm`. The used link is gone (BR13). Test: AB16. Approval: PENDING, asked in the start bundle | The state change cannot repeat |
+| S11 | Exception, guard "server-side dedupe row": `POST /portal/auth/registrations` and `POST /portal/auth/password-resets`. The row is in `portal_mail_requests` (BR27). Tests: AB14, AB15. Approved: 2026-12-31, user | A public caller has no actor for the key scope |
+| S11 | Exception, guard "state guard": `POST /portal/auth/password-resets/confirm`. The used link is gone (BR13). Test: AB16. Approved: 2026-12-31, user | The state change cannot repeat |
 | S05 | Own account only: every `/portal/me*` read and write filters by the account of the session; a foreign session id is 404 (AB13) | No permission key fits a self-service route |
 | S15 | Lock per account (BR8), mails per email (BR21, BR27) in `portal_mail_requests`, and a Redis counter per address (BR22). The row holds a hash of the email | A school shares one address, so the address limit is high |
 | S20 | Audience of its own for the session, both mail links, the Google flow, and the link challenge | A token of one step never opens another |
