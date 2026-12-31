@@ -38,6 +38,10 @@ pub(super) enum PortalAuthError {
     /// Redis is down, so the limit cannot be checked: the request fails closed.
     #[error("rate limit store unavailable")]
     LimitStoreUnavailable,
+    /// The password behind a mail link is too common. Its own variant: the field of that request is
+    /// `password`, not `new_password`.
+    #[error("the password is too common")]
+    LinkPasswordTooCommon,
     /// A wrong `current_password`. A field error, not a 401: the caller is signed in.
     #[error("current password is wrong")]
     WrongCurrentPassword,
@@ -100,6 +104,11 @@ impl From<PortalAuthError> for AppError {
             PortalAuthError::SessionNotFound => AppError::NotFound("session not found".to_owned()),
             PortalAuthError::AccountNotFound => AppError::Unauthorized,
             PortalAuthError::Db(inner) => platform::db::app_error(inner),
+            PortalAuthError::LinkPasswordTooCommon => field_error(
+                "password",
+                "password_too_common",
+                "the password is too common",
+            ),
             PortalAuthError::Password(PasswordError::TooCommon) => field_error(
                 "new_password",
                 "password_too_common",

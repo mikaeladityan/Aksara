@@ -691,10 +691,10 @@ async fn a_common_password_is_refused_and_the_link_stays(pool: PgPool) {
     ] {
         let res = post(&app, uri, body).await;
         assert_eq!(res.status(), StatusCode::UNPROCESSABLE_ENTITY, "{uri}");
-        assert_eq!(
-            body_json(res).await["details"][0]["code"],
-            "password_too_common"
-        );
+        let detail = body_json(res).await["details"][0].clone();
+        assert_eq!(detail["code"], "password_too_common", "{uri}");
+        // The field of the request body, so the form can mark it.
+        assert_eq!(detail["path"], "password", "{uri}");
     }
 
     assert_eq!(

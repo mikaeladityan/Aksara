@@ -20,7 +20,10 @@ use crate::modules::portal::auth::{
     model::{OpenRegistration, OpenReset},
     repository,
 };
-use platform::{auth::password, outbox};
+use platform::{
+    auth::{PasswordError, password},
+    outbox,
+};
 
 /// The kind of a mail slot (data.md).
 #[derive(Debug, Clone, Copy)]
@@ -115,7 +118,7 @@ impl PortalAuthService {
 
     /// Creates the account with its first password and ends the link (BR3, BR13).
     ///
-    /// Errors: `LinkInvalid`, also when the email got an account meanwhile; `Password(TooCommon)`;
+    /// Errors: `LinkInvalid`, also when the email got an account meanwhile; `LinkPasswordTooCommon`;
     /// the limit errors.
     pub(in crate::modules::portal::auth) async fn confirm_registration(
         &self,
@@ -127,7 +130,9 @@ impl PortalAuthService {
             .await?
             .ok_or(PortalAuthError::LinkInvalid)?;
         // The hash is made before the transaction (S22).
-        let hash = password::hash_new(input.password, &[&open.email, &input.name]).await?;
+        let hash = password::hash_new(input.password, &[&open.email, &input.name])
+            .await
+            .map_err(link_password_error)?;
 
         let mut tx = self.db.begin().await?;
         let open = repository::take_registration(&mut tx, id)
@@ -199,14 +204,16 @@ impl PortalAuthService {
     /// Saves the new password, removes the lock, ends every session, and sends a notice (BR14). It
     /// also gives a Google account its first password (BR15).
     ///
-    /// Errors: `LinkInvalid`; `Password(TooCommon)`; the limit errors.
+    /// Errors: `LinkInvalid`; `LinkPasswordTooCommon`; the limit errors.
     pub(in crate::modules::portal::auth) async fn reset_password(
         &self,
         input: ResetPasswordInput,
     ) -> Result<(), PortalAuthError> {
         self.check_ip_limit(input.ip).await?;
         let (reset_id, open) = self.live_reset(&input.token).await?;
-        let hash = password::hash_new(input.password, &[&open.email, &open.name]).await?;
+        let hash = password::hash_new(input.password, &[&open.email, &open.name])
+            .await
+            .map_err(link_password_error)?;
 
         let mut tx = self.db.begin().await?;
         // Lock order: the account before its reset.
@@ -260,6 +267,13 @@ impl PortalAuthService {
         let output = work.await;
         sleep_until(until).await;
         output
+    }
+}
+
+fn link_password_error(error: PasswordError) -> PortalAuthError {
+    match error {
+        PasswordError::TooCommon => PortalAuthError::LinkPasswordTooCommon,
+        other => other.into(),
     }
 }
 
