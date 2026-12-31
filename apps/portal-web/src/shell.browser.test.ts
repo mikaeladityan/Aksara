@@ -3,6 +3,8 @@ import { describe, expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import AppShell from "#lib/components/shell/app-shell.svelte";
+import ProfileFacts from "#lib/features/auth/components/profile-facts.svelte";
+import Home from "./routes/(app)/+page.svelte";
 import "./app.css";
 
 const actor = { name: "Budi", email: "budi@example.test" };
@@ -59,5 +61,58 @@ describe("shell", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(sheet).not.toBeInTheDocument();
     await expect.element(button).toHaveFocus();
+  });
+});
+
+/** Every element of the page stays in its parent, and nothing scrolls sideways. */
+function outside() {
+  const found = [...document.body.querySelectorAll<HTMLElement>("*")].filter((node) => {
+    const parent = node.parentElement;
+    const box = node.getBoundingClientRect();
+    // A hidden element and a screen reader text have no box of their own.
+    if (!parent || box.width <= 1 || node.closest(".sr-only")) return false;
+    return box.right > parent.getBoundingClientRect().right + 1;
+  });
+  return found.map((node) => `${node.tagName} ${node.textContent?.slice(0, 20)}`);
+}
+
+const scrolls = (node: Element) => node.scrollWidth > node.clientWidth;
+
+describe.each([1110, 1280])("a name of 120 characters without a space, %i px (X1)", (width) => {
+  const long = { name: "N".repeat(120), email: "budi@example.test" };
+
+  test("the top bar cuts it, the menu shows all of it", async () => {
+    await page.viewport(width, 800);
+    await render(AppShell, { actor: long, sidebar: "open", onSignedOut: vi.fn(), children });
+    const button = page.getByRole("button", { name: /^Menu akun/ });
+    await expect.element(button).toBeVisible();
+
+    const header = document.querySelector("header")!;
+    const crumbs = header.querySelector("nav")!;
+    expect(crumbs.getBoundingClientRect().right).toBeLessThanOrEqual(
+      button.element().getBoundingClientRect().left,
+    );
+    expect(scrolls(crumbs)).toBe(false);
+    expect([scrolls(header), scrolls(document.documentElement)]).toEqual([false, false]);
+    expect(outside()).toEqual([]);
+    expect(getComputedStyle(button.element().querySelector("span")!).textOverflow).toBe("ellipsis");
+
+    await button.click();
+    const name = page.getByRole("menu").getByText(long.name);
+    await expect.element(name).toBeVisible();
+    expect(scrolls(name.element())).toBe(false);
+  });
+
+  test("the greeting and the account facts wrap it", async () => {
+    await page.viewport(width, 800);
+    await render(Home, { data: { actor: long } } as never); // reason: the page reads only the actor
+    await render(ProfileFacts, { ...long, googleLinked: false });
+
+    for (const node of [page.getByRole("heading"), page.getByRole("definition").first()]) {
+      await expect.element(node).toBeVisible();
+      expect(scrolls(node.element())).toBe(false);
+    }
+    expect(scrolls(document.documentElement)).toBe(false);
+    expect(outside()).toEqual([]);
   });
 });

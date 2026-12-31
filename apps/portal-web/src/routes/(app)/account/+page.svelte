@@ -2,6 +2,7 @@
   import { Button } from "@aksara/ui/ui/button";
   import { createQuery } from "@tanstack/svelte-query";
   import { resolve } from "$app/paths";
+  import ProfileFacts from "#lib/features/auth/components/profile-facts.svelte";
   import PasswordSheet from "#lib/features/auth/components/password-sheet.svelte";
   import SessionTable from "#lib/features/auth/components/session-table.svelte";
   import { sessionKeys, sessionListOptions } from "#lib/features/auth/queries.ts";
@@ -14,12 +15,6 @@
   const refreshSessions = () => refresh(sessionKeys.all);
 
   let changing = $state(false);
-
-  const facts = $derived([
-    ["Nama", data.actor.name],
-    ["Email", data.actor.email],
-    ["Google", data.profile.google_linked ? "Terhubung" : "Belum terhubung"],
-  ]);
 </script>
 
 <svelte:head><title>Akun saya · Aksara Portal</title></svelte:head>
@@ -27,14 +22,11 @@
 <div class="flex w-full flex-col gap-5">
   <h1 class="text-2xl font-bold tracking-tight">Akun saya</h1>
 
-  <dl class="grid gap-3 rounded-md border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-3">
-    {#each facts as [term, value] (term)}
-      <div class="min-w-0">
-        <dt class="text-[10px] font-extrabold text-muted-foreground uppercase">{term}</dt>
-        <dd class="text-sm font-medium break-words">{value}</dd>
-      </div>
-    {/each}
-  </dl>
+  <ProfileFacts
+    name={data.actor.name}
+    email={data.actor.email}
+    googleLinked={data.profile.google_linked}
+  />
 
   <section aria-labelledby="security" class="flex flex-col gap-3">
     <h2 id="security" class="text-base font-bold">Keamanan</h2>

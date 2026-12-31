@@ -40,13 +40,13 @@
     {#snippet child({ props })}
       <Button {...props} variant="ghost" aria-label="Menu akun {name}">
         <UserIcon aria-hidden="true" />
-        <span class="hidden sm:inline">{name}</span>
+        <span class="hidden max-w-48 truncate sm:inline-block">{name}</span>
       </Button>
     {/snippet}
   </DropdownMenu.Trigger>
   <DropdownMenu.Content align="end" class="w-64">
     <div class="px-1.5 py-1 text-sm">
-      <p class="font-bold">{name}</p>
+      <p class="font-bold wrap-anywhere">{name}</p>
       <p class="break-all text-muted-foreground">{email}</p>
     </div>
     <DropdownMenu.Separator />
