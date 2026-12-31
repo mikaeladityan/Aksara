@@ -46,9 +46,9 @@ Root cause: two revoke statements stamped `now()`, which is older than the new s
 Fix: `clock_timestamp()` in both statements (`7f62c56`).
 Test: `a_password_change_also_ends_a_session_made_while_it_waited` and
 `an_operator_action_also_ends_a_session_made_while_it_waited` — 500 for all five actions before, pass after.
-Verification: fmt, clippy, the rules script, `cargo sqlx prepare --check`, and the Admin tests pass.
+Verification: `backend-verify`, all eight steps, exit 0 on `cae0880`: 585 tests passed. The script tests pass: 289.
 Security: F1, low, older than this branch: a follow-up. `docs/reviews/2026-12-31-admin-session-revoke-security.md`.
-Review: `docs/reviews/2026-12-31-admin-session-revoke-code-branch-r1.md`, APPROVED at `8465175`; round 2 covers the lesson.
+Review: `docs/reviews/2026-12-31-admin-session-revoke-code-branch-r1.md`, APPROVED at `8465175`; `-r2.md`, APPROVED at `cae0880`.
 Related risks: the MFA confirmation uses the fixed statement and has no race test of its own.
 
 UAT: n/a — no screen changes; the HTTP tests cover the race
