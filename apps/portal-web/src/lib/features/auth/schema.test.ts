@@ -48,3 +48,9 @@ test.each(["ended", "confirmed", "reset", "google_cancelled", "link_expired"])(
 test.each(["expired", "<script>", undefined])("the reason %s is dropped", (reason) => {
   expect(noticeReason.parse(reason)).toBeUndefined();
 });
+
+test("the confirmation limits the name to 120 characters too, and cuts nothing (BR2)", () => {
+  const form = { password: "a".repeat(12), repeat_password: "a".repeat(12) };
+  expect(issues(confirmForm.safeParse({ ...form, name: "a".repeat(121) }))).toEqual(["name"]);
+  expect(confirmForm.parse({ ...form, name: "a".repeat(120) }).name).toHaveLength(120);
+});
