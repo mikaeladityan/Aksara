@@ -12,7 +12,8 @@ export function guardDraft(dirty: () => boolean) {
 
   beforeNavigate((navigation) => {
     const { to, willUnload } = navigation;
-    const step = leaveStep({ dirty: !allowed && dirty(), to, willUnload });
+    const back = navigation.type === "popstate";
+    const step = leaveStep({ dirty: !allowed && dirty(), to, back, willUnload });
     if (step === "pass") return;
     navigation.cancel();
     if (step === "ask" && to) {

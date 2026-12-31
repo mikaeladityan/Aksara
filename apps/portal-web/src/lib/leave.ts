@@ -2,16 +2,17 @@
 export function leaveStep({
   dirty,
   to,
+  back,
   willUnload,
 }: {
   dirty: boolean;
   to: { url: URL } | null;
+  /** Back or Forward of the browser. */
+  back: boolean;
   willUnload: boolean;
 }) {
-  // A session that ended goes to the sign-in: the draft cannot be saved any more. Every other way there asks,
-  // for example Back after a sign-in that opened this page directly.
-  const ended = to?.url.pathname === "/login" && to.url.searchParams.get("reason") === "ended";
-  if (!dirty || ended) return "pass";
+  // The app itself opens the sign-in only after the session is over: the draft cannot be saved any more.
+  if (!dirty || (to?.url.pathname === "/login" && !back)) return "pass";
   // The tab closes: only the browser can ask.
   return willUnload || !to ? "browser" : "ask";
 }
