@@ -1,0 +1,48 @@
+# Plan: admin-web gaps found by portal-auth
+
+Date: 2026-12-31 · Branch: `bugfix/admin-web-gaps` (flow §2.0) · Tier: Bug · Job: bugfix
+Modules: [admin-auth](../modules/admin-auth/README.md)
+
+## Brief
+
+- Goal: Back drops a draft without a question, a JSON post checks no `Origin`, and the error page shows English text.
+- Expected result: Back asks "Buang perubahan?", a foreign `Origin` gets 403, and every error page is in Indonesian.
+- Non-goals: a new look of the error page. `apps/portal-web` changes only in T1 (approved by the user) and in the imports of T3.
+
+## Design
+
+- Draft, expected by DS-O05. Cause: `apps/admin-web/src/lib/leave.ts:12` passes every navigation to `/login`. Fix: only Back and Forward
+  (`popstate`) ask there. The app itself opens `/login` only after the session is over, so a session end and a sign-out still pass.
+- Both apps get this rule. The Portal rule (`reason=ended`) goes away. The order draft of the Positions tab is on the page, so a sign-out would ask after the session
+  is gone. Back to `/login?reason=ended` would also still drop the draft.
+- `Origin`, expected by FS07. Cause: `apps/admin-web/src/routes/bff/preferences/+server.ts:12` has no check, and SvelteKit covers forms only.
+  Fix: the check of the Portal. The risk is low: the cookie is `SameSite=Lax`. `/bff/accounts` only reads.
+- Error text, expected by FS06. Cause: `apps/admin-web/src/hooks.server.ts` and `hooks.client.ts` keep the text of the framework, such as
+  "Not Found". Fix: `frameworkText` of the Portal moves to `packages/web-core/src/api-error.ts`, next to `GENERIC`, the only thing it imports
+  (L011 holds). Both apps use it. For a 404 of the framework the Admin page shows a help line, not its title twice.
+
+Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract change), C13 Clear (T1–T3)
+
+## Tasks
+
+| # | Track | Layer | Files | REQUIRED SKILL | Verification | Depends |
+|---|---|---|---|---|---|---|
+| T1 | fe | draft guard | `apps/admin-web/src/lib/leave.ts`, `apps/admin-web/src/lib/leave.test.ts`, `apps/admin-web/src/lib/draft-guard.svelte.ts`, the same 3 files in `apps/portal-web` | `frontend-route`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/lib/leave.test.ts`, the same in `apps/portal-web` (the Back cases fail first) | – |
+| T2 | fe | BFF | `apps/admin-web/src/routes/bff/preferences/` | `frontend-api-client`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/routes/bff/preferences` (3 cases fail first) | – |
+| T3 | fe | error page | `packages/web-core/src/api-error.ts`, `apps/portal-web/src/lib/error-text.ts` (removed) and its 3 imports, `apps/admin-web/src/hooks.server.ts`, `apps/admin-web/src/hooks.server.test.ts`, `apps/admin-web/src/hooks.client.ts`, `apps/admin-web/src/routes/+error.svelte` | `frontend-ui`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/hooks.server.test.ts` (2 cases fail first); the same file and `error-view` in `apps/portal-web` stay green; picture of an unknown page | – |
+
+## Execution Context
+
+- Plan approved: user, 2026-12-31 (Plan stop, flow §5)
+- Execution mode: 1 (after the Plan stop; flow §5)
+- Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5.6
+- Main executor: claude:sonnet
+- Code reviewer: codex:gpt-6-luna high
+- Review cap: 5
+- Finish: stop before push
+
+## Record
+
+UAT: PENDING — a screen changes: Back with a draft, sign-out with an order draft, unknown page
+
+Lessons: PENDING
