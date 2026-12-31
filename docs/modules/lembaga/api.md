@@ -4,7 +4,7 @@ After the contract lock, `apps/core-api/openapi.json` is the source of truth. St
 
 "Tenant route" means: a path under `/portal/tenant`. It acts on the active Lembaga of the session. The path, the query, and the body never name a Lembaga (S09).
 Each tenant route can answer 400 `bad_request` (no or a malformed `X-Expected-Tenant`), 401, 409 `no_active_tenant`, 404 `not_a_member`, and 409 `tenant_changed`.
-The table lists only the further errors of a tenant route.
+The table lists only the further errors of a tenant route. Every route with an id, a query, or a body can also answer 400 `bad_request` and 422 `validation_error`.
 
 | Method | Path | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|
@@ -32,6 +32,11 @@ The table lists only the further errors of a tenant route.
 "BFF" has the meaning of [portal-auth](../portal-auth/api.md): the client address counts only with the secret header, and a limit per address answers 429 or 503.
 
 ## Notes
+
+- A route with an `Idempotency-Key` can also answer 409 `idempotency_in_progress` and 422 `idempotency_key_reused`.
+- 429 `invitation_limit` carries `Retry-After`. The limit per client address also answers 429, and 503 when Redis fails.
+- The contract marks `GET /portal/tenant`, a leave, and a reopen as `authenticated`: the service checks the membership, and for a reopen the role.
+- An invitation of another email is 404 `not_found`.
 
 - **Guard against a second tab.** Each call of the web app to a tenant route sends `X-Expected-Tenant`, the id that the page shows. When it differs from the
   active Lembaga, the API answers 409 `tenant_changed` and does nothing. The header can only refuse. It never chooses a Lembaga (AB2, AB12). A tenant route without the header answers
