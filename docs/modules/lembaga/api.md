@@ -40,7 +40,8 @@ The table lists only the further errors of a tenant route.
   Admin Lembaga (BR5).
 - `already_member` and `already_invited` tell only about this Lembaga. No answer tells whether an email has a Portal account (BR9).
 - When the mail limit of one address is reached, the invitation still exists and the answer is the same. The mail does not leave (AB13).
-- `not_a_member` also covers a closed Lembaga, so a repeated close or leave gets it. The next `GET /portal/me/tenants` then names no active one.
+- A close, a leave, and a removal clear the active Lembaga of each session that points to it. The next request there gets 409 `no_active_tenant`. A request that
+  already waited for the lock gets 404 `not_a_member`. The next `GET /portal/me/tenants` then names no active one.
 
 ## List query
 

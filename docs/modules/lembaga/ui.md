@@ -167,7 +167,7 @@ There is no search in stage 1. A name or an email never goes into the URL (FS11)
 | `invitation_limit` | "Batas 20 undangan per hari tercapai. Coba lagi <waktu>." |
 | `invitation_ended` | "Undangan ini sudah tidak berlaku. Minta undangan baru ke pengundang." |
 | `tenant_changed` | "Anda sudah berpindah Lembaga di tab lain. Muat ulang halaman ini." |
-| `not_a_member` | "Anda bukan lagi anggota Lembaga ini." Then `/` opens |
+| `not_a_member`, `no_active_tenant` | "Lembaga ini sudah tidak bisa Anda buka." Then `/` opens |
 
 ## Live updates
 

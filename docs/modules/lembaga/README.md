@@ -162,14 +162,14 @@ Out of scope:
 | AB7 | Limit race | Parallel creates at 2 Lembaga, and parallel invitations at 19 mails | At most 3 and 20 | BR2, BR8 | `parallel_requests_keep_both_limits` | planned |
 | AB8 | Account search | Somebody invites many emails to learn who has an account | The same answer for each email; the daily limit holds | BR9 | `an_invite_answers_the_same_for_every_email` | planned |
 | AB9 | Text in a mail | A Lembaga is named "Hadiah: evil.example" | The mail does not hold the name | BR10 | `the_invitation_mail_holds_no_typed_text` | planned |
-| AB10 | Old rights | A removed member uses an open tab or an old session | 404 or 403 at the next request | BR16 | `a_removed_member_loses_access_at_once` | planned |
+| AB10 | Old rights | A removed member uses an open tab or an old session | 409 `no_active_tenant`, 404, or 403 at the next request | BR16 | `a_removed_member_loses_access_at_once` | planned |
 | AB11 | Hijacked Pemilik | A thief closes the Lembaga | Every Pemilik gets a mail; the data stays 30 days | BR20, BR21 | `a_close_mails_every_owner_and_keeps_the_data` | planned |
 | AB12 | Second tab | A person switches to Lembaga B in one tab, and sends the open form of Lembaga A in the other | 409 `tenant_changed`; nothing changes in B | S09 | `a_request_for_another_active_tenant_is_refused` | planned |
 | AB13 | Mail flood | Many Lembaga invite the same address again and again | At most 3 mails an hour reach one address; the answers do not change | S15 | `one_address_gets_a_bounded_number_of_mails` | planned |
 | AB14 | Own rows only | An account reads members or invitations of others through the policy of ADR 0022 | No row, also without the filter in the query | D16 | `the_account_policy_shows_own_rows_only` | planned |
 | AB15 | Close against work | A close runs while an invitation, an accept, or a change of roles waits | The late one gets 404 and changes nothing | D14 | `a_close_beats_every_waiting_write` | planned |
 | AB16 | Deletion against a reopen | The job and a reopen run at the same moment on day 30 | Either open with all members, or gone; never half | D14, J03 | `a_reopen_and_the_deletion_never_mix` | planned |
-| AB17 | Repeated close | A close is sent twice, one after the other and in parallel | The first gives 204. The next gives 404 `not_a_member`. Each Pemilik gets one mail, and one audit row exists | S11, J03 | `a_repeated_close_sends_one_mail_per_owner` | planned |
+| AB17 | Repeated close | A close is sent twice, one after the other and in parallel | The first gives 204. A later one gives 409 `no_active_tenant`, because the close cleared the session. A parallel one that waited gives 404 `not_a_member`. Each Pemilik gets one mail, and one audit row exists | S11, J03 | `a_repeated_close_sends_one_mail_per_owner` | planned |
 
 ## SOP decisions
 
