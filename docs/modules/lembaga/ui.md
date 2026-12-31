@@ -144,6 +144,7 @@ The lists on `/` are short and complete: at most 100 Lembaga and 100 invitations
 | `role` | select | all |
 | `cursor` | pager | none |
 
+The members are in the order of joining, and the invitations in the order of their end. A cursor holds the last sort value, so an order by name would put a name into the URL (FS11).
 There is no search in stage 1. A name or an email never goes into the URL (FS11).
 
 ## Forms
@@ -178,6 +179,12 @@ Dialog texts of `/lembaga`:
 - Close: "Anggota tidak bisa membuka Lembaga ini dan undangan yang masih terbuka berakhir. Pemilik bisa membukanya kembali selama 30 hari, lalu Lembaga dihapus."
 - Leave: "Anda tidak bisa membuka Lembaga ini lagi sampai diundang kembali."
 - After an edit: "Profil Lembaga disimpan."
+
+Texts of `/lembaga/members`:
+
+- Row actions: "Ubah peran", "Hapus", "Kirim ulang", "Tarik". Their dialogs repeat the full words: "Hapus anggota", "Tarik undangan".
+- Results: "Undangan dikirim.", "Undangan dikirim ulang.", "Undangan ditarik.", "Peran disimpan.", "Anggota dihapus."
+- A lost answer of an invite: "Status pengiriman belum pasti", with "Kirim Ulang" and "Periksa Data" (DS-M07).
 
 ## Live updates
 
