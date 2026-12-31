@@ -1,7 +1,7 @@
 # UAT: portal-auth
 
 Date: 2026-12-31 · Branch: `feature/portal-auth` · Plan: [portal-auth](../plans/2026-12-31-portal-auth.md)
-Result: passed · Sign-off: pending
+Result: passed · Sign-off: UAT ok, 2026-12-31
 
 ## Environment
 

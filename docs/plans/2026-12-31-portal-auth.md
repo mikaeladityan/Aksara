@@ -135,7 +135,7 @@ Notes (only decisions a skill template cannot show):
 ## Record
 
 UAT: [2026-12-31-portal-auth](../uat/2026-12-31-portal-auth.md)
-UAT sign-off: PENDING
+UAT sign-off: UAT ok, 2026-12-31
 
 Deviations from the plan, for the owner:
 - The frontend track started before the contract SHA, on the wish of the user.
