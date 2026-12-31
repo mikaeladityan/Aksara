@@ -14,6 +14,8 @@ invitations before one Lembaga is active. Without another path, both lists are e
 - `platform::db::begin_account` starts a transaction and sets both values from the session, never from the request. It sets no Tenant.
 - A write still needs `begin_tenant`. The account path finds the Tenant of an own row, and the write then runs in that Tenant.
 - `schema_security.rs` and `check-migrations` accept these two conditions on these two tables only. Every other policy stays the Tenant condition.
+- `check-migrations` also accepts one unique key that does not start with `tenant_id`: `(account_id, owner_slot)` of `portal_members`. It is a limit of the
+  account, and its error names no Lembaga.
 - The filter in the query stays, as in ADR 0019.
 - `tenants` has no `tenant_id`, so it has no policy. The service reads it only by an id that comes from an own membership, an own invitation, or the
   deletion job.

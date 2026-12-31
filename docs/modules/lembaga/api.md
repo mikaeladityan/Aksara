@@ -33,7 +33,8 @@ Each tenant route can answer 401, 409 `no_active_tenant`, 404 `not_a_member`, an
 ## Notes
 
 - **Guard against a second tab.** Each call of the web app to a tenant route sends `X-Expected-Tenant`, the id that the page shows. When it differs from the
-  active Lembaga, the API answers 409 `tenant_changed` and does nothing. The header can only refuse. It never chooses a Lembaga (AB2, AB12).
+  active Lembaga, the API answers 409 `tenant_changed` and does nothing. The header can only refuse. It never chooses a Lembaga (AB2, AB12). A tenant route without the header answers
+  400 `bad_request`, so no caller forgets it.
 - **Two levels of rights.** `members:write` opens the route. The service asks for `members:admin` when the target holds, or the request gives, the role Pemilik or
   Admin Lembaga (BR5).
 - `already_member` and `already_invited` tell only about this Lembaga. No answer tells whether an email has a Portal account (BR9).

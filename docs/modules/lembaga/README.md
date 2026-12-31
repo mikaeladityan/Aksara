@@ -50,7 +50,8 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 
 ## Actors and permissions
 
-The API checks a key, never the name of a role (ADR 0015). The Portal gets its own registry. The code maps the roles to these keys:
+The API checks a key, never the name of a role (ADR 0015). The registry gets a list of Portal keys next to the Admin keys. An Admin Role never
+holds a Portal key, and the other way round (S20). The code maps the roles to these keys:
 
 | Key | Pemilik | Admin Lembaga | Operator, Pengajar, Pengawas |
 |---|---|---|---|
