@@ -40,7 +40,7 @@ interface Table {
   primaryKey: string[];
   /** Column lists of every index, unique constraint, and the primary key. */
   indexes: string[][];
-  uniques: string[][];
+  uniques: { columns: string[]; partial: boolean }[];
   foreignKeys: ForeignKey[];
   checks: string[];
   unnamed: number;
@@ -67,7 +67,8 @@ const OWN_ROW_CONDITIONS = new Map([
   ["portal_members", "account_id = (select nullif(current_setting('app.account_id', true), '')::uuid)"],
   ["portal_invitations", "email = (select nullif(current_setting('app.account_email', true), ''))"],
 ]);
-/** ADR 0022: the one unique key that does not start with tenant_id. It limits an account across Lembaga. */
+/** ADR 0022: the one unique key that does not start with tenant_id. It limits an account across Lembaga.
+ *  With a predicate it would limit some rows only, so it must have none. */
 const SEAT_KEY = { table: "portal_members", columns: "account_id,owner_slot" };
 const oneLine = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -151,7 +152,7 @@ function addConstraint(table: Table, text: string): void {
   }
   if (!named) table.unnamed += 1;
   if (/^UNIQUE/i.test(body)) {
-    table.uniques.push(names(inParens(body)));
+    table.uniques.push({ columns: names(inParens(body)), partial: false });
     table.indexes.push(names(inParens(body)));
   } else if (/^CHECK/i.test(body)) table.checks.push(inParens(body).toLowerCase());
   else if (/^FOREIGN\s+KEY/i.test(body)) table.foreignKeys.push({ columns: names(inParens(body)), onDelete: onDelete(body) });
@@ -171,7 +172,7 @@ function addColumn(table: Table, text: string): void {
   }
   const named = /\bCONSTRAINT\s+\S+\s+(?:CHECK|UNIQUE|REFERENCES)/i.test(rest);
   if (/\bUNIQUE\b/i.test(rest)) {
-    table.uniques.push([name]);
+    table.uniques.push({ columns: [name], partial: false });
     table.indexes.push([name]);
     if (!named) table.unnamed += 1;
   }
@@ -231,7 +232,7 @@ export function checkMigrations(dir: string): Problem[] {
         const predicate = statement.match(/\bWHERE\b([\s\S]*)$/i)?.[1];
         if (predicate === undefined) tables.get(name)?.indexes.push(columns);
         else if (oneLine(predicate) === `${columns[0]} is not null`) tables.get(name)?.indexes.push(columns.slice(0, 1));
-        if (index[1]) tables.get(name)?.uniques.push(columns);
+        if (index[1]) tables.get(name)?.uniques.push({ columns, partial: predicate !== undefined });
         if (index[2]) concurrent = true;
         else if (!created.has(name)) touchesExisting = true;
         continue;
@@ -350,9 +351,9 @@ export function checkMigrations(dir: string): Problem[] {
     const tenant = table.columns.get("tenant_id");
     if (tenant && !NO_RLS.has(name)) {
       if (!tenant.notNull) add("S09", ".tenant_id: may be NULL");
-      for (const unique of table.uniques) {
-        const seat = name === SEAT_KEY.table && unique.join(",") === SEAT_KEY.columns;
-        if (unique[0] !== "tenant_id" && !seat) add("S09", `: unique (${unique.join(", ")}) does not start with tenant_id`);
+      for (const { columns, partial } of table.uniques) {
+        const seat = name === SEAT_KEY.table && columns.join(",") === SEAT_KEY.columns && !partial;
+        if (columns[0] !== "tenant_id" && !seat) add("S09", `: unique (${columns.join(", ")}) does not start with tenant_id`);
       }
       if (!table.rls || !table.forced) add("D16", ": row level security is not enabled and forced");
       const policies = [...table.policies];
