@@ -90,6 +90,8 @@ Notes (only decisions a skill template cannot show):
 
 | Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
 |---|---|---|---|---|---|---|
+| review-DESIGN | – | codex:gpt-6-luna | 7d8c3e4 → 54af978 | Orca reviewer | r1–r3 APPROVED 54af978 | `docs/reviews/2026-12-31-portal-auth-design-r{1..3}.md` |
+| review-PLAN | – | codex:gpt-6-luna | d261c9f → 4d4e7f2 | Orca reviewer | r1–r2 APPROVED 4d4e7f2 | `docs/reviews/2026-12-31-portal-auth-plan-r{1..2}.md` |
 
 ## Record
 
