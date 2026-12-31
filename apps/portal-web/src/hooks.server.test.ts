@@ -178,3 +178,17 @@ describe("handleError", () => {
     expect(result).toEqual({ status: 500, code: "internal", message: GENERIC, requestId: "r1" });
   });
 });
+
+test.each([
+  [404, "Not Found", "Halaman tidak ditemukan"],
+  [405, "Method Not Allowed", GENERIC],
+])("a %i of the framework gets no English text", async (status, message, text) => {
+  const event = fakeEvent();
+  event.locals.requestId = "r1";
+  const answer = await handleError({
+    kind: "framework",
+    error: { status, message },
+    event,
+  } as never); // reason: the event of the hook
+  expect(answer).toEqual({ message: text, requestId: "r1" });
+});
