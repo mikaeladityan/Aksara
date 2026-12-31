@@ -1,7 +1,7 @@
 ## Security Review — lembaga, backend track
 
 Target: `5b2ffdb..0cc0551` over `apps/core-api`, `crates`, `scripts`, `packages`, `.sqlx`. Reviewer: a worker with a fresh session
-(`backend-security-review`). Findings only; nothing is fixed. No disposition yet.
+(`backend-security-review`). Findings only; the dispositions were added later.
 
 Routes reviewed: 20 operations, all under `/portal`: `tenants` (create), `me/tenants`, `me/active-tenant`, `me/tenants/{id}/reopen`,
 `tenant` (get, patch), `tenant/close`, `tenant/leave`, `tenant/members`, `tenant/members/{id}/roles`, `tenant/members/{id}/remove`,
@@ -26,6 +26,7 @@ None found.
    The same two checks also accept other control characters inside a name, such as a line break. The name shows on the invitation
    page.
    Fix: refuse `char::is_control` in both functions with 422. Check the cursor text in `Cursor::decode`.
+   Disposition: accepted, fixed in ca33554.
 2. **F2, low. `service/members.rs:108` and `:169`, `service/closing.rs:65`: the free-text reason goes into `audit_logs` as typed
    (BR23, S28).**
    Scenario (probe): a close with the reason `diminta siti@example.test` stores the address in the audit row. The row stays for
@@ -41,18 +42,21 @@ None found.
      holds the email). This survives a withdrawal.
    Fix: set `ended_at = expires_at` in both statements. List the idempotency store (48 hours) in README → Personal data, or store
    the invitation id only and read the row again on a replay.
+   Disposition: accepted, fixed in ca33554 (first part, `ended_at = expires_at`).
 4. **F4, low. Abuse case AB1 and T10: no cross-Tenant test for `resend` and `withdraw`.**
    `apps/core-api/tests/it/tenant_members.rs:416` covers role change and removal with an id of another Lembaga. The invitation tests
    use a random id or a closed Lembaga, never a live id of another Lembaga. The test name that README gives for AB1,
    `another_tenant_is_404_and_invisible`, does not exist.
    Behaviour is right (probe: 404 for both, the invitation stays `open`, the list of the other Lembaga is empty).
    Fix: add the two-Tenant test under the AB1 name.
+   Disposition: accepted, fixed in ca33554.
 5. **F5, low. T07: the seat limit and the state changes have few parallel calls.**
    `apps/core-api/tests/it/tenant_profile.rs:120` (AB7) runs 4 parallel creates. `tenant_members.rs:669` and `:691` run 2 calls.
    No test runs parallel calls of a promotion to Pemilik against the fourth seat, neither alone nor against an accept or a create.
    T07 asks for at least 10. The guards are the unique key `portal_members_seat_uq`, the lock of the Lembaga, and conditional
    `UPDATE`s (probe: 10 parallel declines give one 204, nine 409, and one audit row).
    Fix: run the seat race with 10 calls across two Lembaga, with a promotion in it.
+   Disposition: accepted, fixed in ca33554.
 6. **F6, low. `service/members.rs:65` (`change_roles`): a Pemilik gives the role Pemilik without the consent of the member (BR2,
    BR6). A product decision for the owner, not a code fault.**
    Scenario (by code): a person accepts invitations as Pengajar from three Lembaga of one stranger. The stranger makes the person
