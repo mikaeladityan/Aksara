@@ -231,7 +231,9 @@ The callback and the link page map each API answer to one `reason`:
   `__Host-portal-google` (flow token and return page, 10 minutes), `__Host-portal-link` (link challenge, 10 minutes).
   The callback deletes the flow cookie before it calls the API. `Lax` is needed: Google returns with a top-level GET.
 - The CSP adds `https://accounts.google.com` to `form-action`. Chromium also checks the redirect of a form.
-- The two mail pages send `Referrer-Policy: no-referrer`. Their load only reads (BR13).
+- The two mail pages send `Referrer-Policy: strict-origin`: another request learns the address of the site, never the path or the token. Not
+  `no-referrer`: it makes a form post send `Origin: null`, which SvelteKit refuses. Their load only reads (BR13).
+- `/bff/preferences` refuses a request with a foreign `Origin`.
 - The rest follows admin-auth → BFF behavior: client IP, actor once per request, 401 handling, cache clearing.
 
 ## States
