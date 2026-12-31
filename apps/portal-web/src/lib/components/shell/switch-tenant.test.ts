@@ -21,7 +21,7 @@ test("a switch asks the BFF, then opens the page of the Lembaga", async () => {
     method: "PUT",
     body: JSON.stringify({ tenant_id: TENANT_B }),
   });
-  expect(changed).toHaveBeenCalledWith("/");
+  expect(changed).toHaveBeenCalledWith("/lembaga");
 });
 
 test("a Lembaga that is gone loads the list again, at home, and says why", async () => {

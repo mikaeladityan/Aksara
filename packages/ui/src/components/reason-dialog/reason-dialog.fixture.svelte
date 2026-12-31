@@ -12,6 +12,8 @@
     onClose?: () => void;
     onSubmit?: (data: Record<string, string>) => void;
     withFields?: boolean;
+    min?: number;
+    note?: string;
   };
   let {
     reasonError,
@@ -22,6 +24,8 @@
     onClose,
     onSubmit,
     withFields = false,
+    min,
+    note,
   }: Props = $props();
 
   let open = $state(true);
@@ -52,6 +56,8 @@
   variant="destructive"
   fields={withFields ? extra : undefined}
   {reasonError}
+  {min}
+  {note}
   {message}
   {submitting}
   {blocked}

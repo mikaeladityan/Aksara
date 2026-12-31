@@ -1,11 +1,13 @@
 import { ApiError } from "@aksara/web-core/api-error";
 import { redirect } from "@sveltejs/kit";
 import { withRedirect } from "#lib/features/auth/redirect.ts";
+import { TENANT_NAMES } from "#lib/features/tenants/queries.ts";
 import { broughtSession, readSidebar } from "#lib/server/session.ts";
 import type { LayoutServerLoad } from "./$types";
 
 /** UX only: it keeps strangers off the screens. Each handler and action checks again (FS01). */
-export const load: LayoutServerLoad = async ({ locals, url, request, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, url, request, cookies, depends }) => {
+  depends(TENANT_NAMES);
   const actor = await locals.actor();
   if (!actor) {
     // Nothing ended when nobody was signed in.

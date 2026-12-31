@@ -9,7 +9,7 @@ export const [useRefresh, setRefresh] = createContext<Refresh>();
 
 /** After a switch, a leave, or a close: drops the cache, tells the other tabs, and opens `path` (FD05, FD10). */
 export const [useTenantChange, setTenantChange] =
-  createContext<(path: "/" | "/lembaga") => Promise<void>>();
+  createContext<(path: "/" | "/lembaga", notice?: string) => Promise<void>>();
 
 export function connectTabs(
   client: QueryClient,

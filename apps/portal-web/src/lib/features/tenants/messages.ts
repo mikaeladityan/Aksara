@@ -1,7 +1,6 @@
 import { ApiError } from "@aksara/web-core/api-error";
 import { formatRelativeMinutes } from "@aksara/web-core/format";
-
-const GONE = "Lembaga ini sudah tidak bisa Anda buka.";
+import { TENANT_GONE as GONE } from "./tenant-gone.ts";
 
 /** The texts of the codes of the Lembaga routes, by API code (ui.md → Messages). */
 export function tenantTexts(cause: unknown): Record<string, string> {

@@ -32,3 +32,24 @@ export const createTenantForm = createFields.extend({ key: z.uuid() });
 export const createDefaults = { kind: "" as TenantKind }; // reason: empty until the person picks
 
 export const reopenTenant = z.object({ id: z.uuid() });
+
+/** `version` is the one that the person read (BR24). The form sends JSON, so it stays a number. */
+export const editTenantForm = tenantForm.extend({
+  name: createFields.shape.name,
+  kind: createFields.shape.kind,
+  city_code: createFields.shape.city_code,
+  version: z.number().int(),
+}) satisfies z.ZodType<Body<"UpdateTenantRequest">>;
+
+export const editDefaults = { kind: "" as TenantKind }; // reason: the sheet fills it from the profile
+
+export const closeTenantForm = tenantForm.extend({
+  name: z.string().trim().min(1, "Ketik nama Lembaga.").max(200, "Maksimal 200 karakter."),
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Isi alasan minimal 5 karakter.")
+    .max(500, "Maksimal 500 karakter.")
+    // An audit row holds no name and no address (S28).
+    .refine((text) => !text.includes("@"), "Hapus email dari alasan."),
+}) satisfies z.ZodType<Body<"TenantCloseRequest">>;

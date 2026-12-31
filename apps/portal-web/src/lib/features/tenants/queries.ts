@@ -13,6 +13,9 @@ export const tenantKeys = {
   invitation: (id: string) => [...tenantKeys.invitations(), id] as const,
 };
 
+/** The layout data with the names of the switcher depends on this (`invalidate` after a rename). */
+export const TENANT_NAMES = "portal:tenants";
+
 /** `tenant` is the Lembaga of the page. The BFF sends it on as X-Expected-Tenant (AB12). */
 export const tenantProfileOptions = (tenantId: string, fetcher?: typeof fetch) =>
   queryOptions({

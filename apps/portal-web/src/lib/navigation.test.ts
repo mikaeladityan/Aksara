@@ -29,7 +29,7 @@ test.each([
   ]);
 });
 
-// "Only pages that exist": T11 and T12 add their items.
+// "Only pages that exist": T12 adds its item.
 test("a group without an item does not show", () => {
   expect(labels(activeTenant(TENANT_A), [])).toEqual([[undefined, ["Beranda"]]]);
 });
@@ -37,6 +37,13 @@ test("a group without an item does not show", () => {
 test("the top bar knows the page of an item of the Lembaga", () => {
   expect(pageLabel("/", items)).toBe("Beranda");
   expect(pageLabel("/lembaga/members", items)).toBe("Anggota");
+});
+
+test("an active Lembaga has its profile in the sidebar and in the top bar", () => {
+  expect(navigation(activeTenant(TENANT_A))[1]?.items.map((item) => item.href)).toEqual([
+    "/lembaga",
+  ]);
+  expect(pageLabel("/lembaga")).toBe("Profil Lembaga");
 });
 
 test("the top bar names the page of an invitation", () => {

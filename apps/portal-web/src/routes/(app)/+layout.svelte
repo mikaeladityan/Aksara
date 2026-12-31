@@ -14,11 +14,13 @@
   setRefresh((...keys) => tabs?.refresh(...keys));
 
   // The other tabs load again: they show the Lembaga that the session had. This tab keeps no data of it (FD05, FD10).
-  async function changeTenant(path: "/" | "/lembaga") {
+  async function changeTenant(path: "/" | "/lembaga", text?: string) {
     tabs?.tenantChanged();
     client.clear();
-    // resolve() reads a leading slash as a route id. reason of the cast: "/lembaga" comes with T11
+    // resolve() reads a leading slash as a route id. reason of the cast: a path, not a route id
     await goto(resolve(path.slice(1) as ""), { refreshAll: true });
+    // After the navigation, which drops the old notice.
+    if (text) notice = text;
   }
   setTenantChange(changeTenant);
 

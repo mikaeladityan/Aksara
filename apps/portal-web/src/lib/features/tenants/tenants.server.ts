@@ -20,6 +20,22 @@ export async function leaveTenant(event: RequestEvent, sent: unknown) {
   unwrapEmpty(await event.locals.api.POST("/portal/tenant/leave", { params: { header } }));
 }
 
+export async function updateTenant(
+  event: RequestEvent,
+  { tenant_id, ...body }: components["schemas"]["UpdateTenantRequest"] & { tenant_id: string },
+) {
+  const header = await requireTenantCall(event, "PATCH /portal/tenant", tenant_id);
+  unwrap(await event.locals.api.PATCH("/portal/tenant", { params: { header }, body }));
+}
+
+export async function closeTenant(
+  event: RequestEvent,
+  { tenant_id, ...body }: components["schemas"]["TenantCloseRequest"] & { tenant_id: string },
+) {
+  const header = await requireTenantCall(event, "POST /portal/tenant/close", tenant_id);
+  unwrapEmpty(await event.locals.api.POST("/portal/tenant/close", { params: { header }, body }));
+}
+
 /** The own Lembaga for the home page. */
 export async function listOwnTenants(event: RequestEvent) {
   await requireOperation(event, "GET /portal/me/tenants");

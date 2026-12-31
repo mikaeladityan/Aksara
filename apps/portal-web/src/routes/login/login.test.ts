@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { actorBody, cookieJar, fakeFetch, outcome } from "#lib/testing/fake.ts";
 import { formResult, publicEvent } from "#lib/testing/action.ts";
+import { tenantList } from "#lib/testing/tenants.ts";
 import { actions, load } from "./+page.server.ts";
 
 beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
@@ -71,6 +72,16 @@ test("without a target and without a Lembaga, the sign-in opens the home page", 
 
 test("a target on an invitation survives the sign-in", async () => {
   fakeFetch(session);
+  const target = "/invitations/0197b1c2-0000-7000-8000-0000000000dd";
+  expect(await outcome(submit(`?redirect=${encodeURIComponent(target)}`))).toEqual({
+    status: 303,
+    location: target,
+  });
+});
+
+// The invitation mail links to the invitation itself, so no rule of the sign-in is needed for it.
+test("a target on an invitation also wins for a person with an active Lembaga", async () => {
+  fakeFetch(session, { status: 200, body: tenantList() });
   const target = "/invitations/0197b1c2-0000-7000-8000-0000000000dd";
   expect(await outcome(submit(`?redirect=${encodeURIComponent(target)}`))).toEqual({
     status: 303,
