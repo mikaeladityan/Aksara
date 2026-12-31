@@ -1,6 +1,6 @@
 # Lembaga
 
-Status: discovery
+Status: ready for the design
 
 ## Purpose
 
@@ -164,7 +164,7 @@ Out of scope:
 | C9 | Integrations and background work | Clear | mail through the outbox (portal-auth); the deletion job |
 | C10 | Non-functional, privacy, compliance | Clear | Personal data; no pupil data in this module |
 | C11 | Impact on modules and the contract | Clear | Portal session, shell, permission registry, mail jobs |
-| C12 | Terminology | Partial | "Anggota" (member) and "Undangan" (invitation) are new; the Ready stop asks for them |
+| C12 | Terminology | Clear | "Anggota" and "Undangan", accepted by the user |
 | C13 | Completion signal | Clear | AC1–AC22 in the UAT |
 
 ## Clarifications
@@ -206,4 +206,4 @@ Out of scope:
 
 ## Ready
 
-Ready: pending
+Ready: 2026-12-31, user — the Definition of Ready holds. The user accepted the seven ASSUMPTION rows and the terms "Anggota" and "Undangan".
