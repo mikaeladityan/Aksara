@@ -43,9 +43,9 @@ Notes (only decisions a skill template cannot show):
 - N1: The checks of a public route run in this order: body, address limit in Redis, mail slot, work. Argon2 runs before the transaction (S22).
 - N2: The Google address is a setting. `uat_google` is a small local server that plays Google: it answers `start`, the code, and the
   token with test identities. A release build accepts only the real Google address, and `uat_google` never ships.
-- N3: Only helpers without identity and without Svelte move to `packages/web-core`: `lib/server/form.ts`, `lib/query/structure.ts`, and
-  `features/auth/device.ts`. `lib/query/client.ts` and `tabs.ts` move only when they pass the same test. Session, hooks, shell, and routes
-  get their own copy in `apps/portal-web` (ADR 0005). The admin tests stay green with no change of an assertion.
+- N3: Only helpers without identity and without a framework move to `packages/web-core` (ADR 0005): `features/auth/device.ts` and
+  `lib/query/structure.ts`. `lib/query/client.ts` and `tabs.ts` move only when they pass the same test. `lib/server/form.ts` imports SvelteKit and
+  Superforms, so it stays (corrected on 2026-12-31 during T9). It, the session, hooks, shell, and routes get their own copy in `apps/portal-web` (ADR 0005). The admin tests stay green with no change of an assertion.
 - N4: The CSP of `apps/portal-web` adds `https://accounts.google.com` to `form-action`. T12 proves it in the browser project: without it Chromium
   blocks the redirect.
 - N5: The `portal-web` dev server uses port 5185 and joins `bun run dev`. The Portal BFF has its own secret, different from the Admin one.
@@ -81,7 +81,7 @@ Notes (only decisions a skill template cannot show):
 - Positions: `n/a`
 - QA report: `n/a — solo mode`
 - Contract SHA: `PENDING`
-- Fork SHA (track worktrees start here): `PENDING`
+- Fork SHA (track worktrees start here): fe `15e2803` with the interim contract (user: run in parallel)
 - Base commit: `e9c38ca`
 - Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
   Vite 5185; UAT `aksara_dev_uat_portal_auth`, Redis 12; Mailpit 1025 and 8025. The contract runs in the `be` worktree, because the `.env` of the main checkout names the shared `aksara_dev`. Checked on 2026-12-31: the indexes are empty and the ports free
@@ -99,6 +99,7 @@ Notes (only decisions a skill template cannot show):
 | task | T2 | claude:sonnet | ac4dd4e → 8d84d77 | `cargo test -p core-api --test it portal_schema` | 0 | RED 5 of 5, then 5 passed |
 | task | T3 | claude:sonnet | 8d84d77 → e88ede3 | `cargo test -p core-api --test it portal_session` | 0 | RED 16 of 16, then 16 passed; two race tests proven by mutation |
 | launch | T4–T6 | claude:sonnet | e88ede3 → | Orca worker in `portal-auth-be` | running | – |
+| launch | T9–T11 | claude:sonnet | 15e2803 → | Orca worker in `portal-auth-fe` | running | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree) |
 
 ## Record
 
