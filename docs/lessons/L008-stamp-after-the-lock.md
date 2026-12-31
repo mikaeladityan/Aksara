@@ -21,4 +21,4 @@ Rule D07 in `.agents/skills/backend-dev-flow/references/rules.md` cites L008. A 
 
 ## Evidence
 
-Commit `15e2803`. The Admin revoke statements still use `now()`: a follow-up.
+Commit `15e2803`. The Admin revoke statements are fixed too; tests in `admin_session.rs` hold the lock during a sign-in.

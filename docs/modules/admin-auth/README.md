@@ -121,6 +121,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
 | AB24 | Code guessing | Repeat password sign-in to reset the counter between wrong codes | The lock still comes at 5 failures | S15 | `wrong_codes_count_toward_the_lock_and_a_new_password_login_does_not_reset_them` | implemented |
 | AB25 | Common password | Set `password1234` or `Aksara2026!!` through each of the four paths | 422 `password_too_common`; no hash, no change | BR32 | `a_common_password_is_a_field_error_on_every_route`, `a_common_password_is_refused_and_writes_nothing` | implemented |
 | AB26 | Moved secret | Copy an encrypted secret to the row of another `Account` | The value does not open; no session | BR30 | `a_secret_copied_to_another_account_does_not_open` | implemented |
+| AB27 | Sign-in during a password change | A sign-in commits a session while the change waits for the `Account` row | 204; only the caller's session stays live | BR8, D07 | `a_password_change_also_ends_a_session_made_while_it_waited` | implemented |
 
 ## SOP decisions
 
