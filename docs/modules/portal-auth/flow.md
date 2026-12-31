@@ -52,7 +52,8 @@ sequenceDiagram
 - The mail never holds the typed name: a stranger could write an advertisement into it (AB12).
 - A blocked mail slot (BR21, BR27) writes nothing else, so the older link stays alive.
 - Each mail has an id in its job payload. The worker claims it in `mail_deliveries` in its own short transaction, then sends. A clear
-  refusal frees the claim and the queue tries again. A crash or an unclear answer keeps the claim: no second mail (J03, AB17).
+  refusal frees the claim and puts the job back into the outbox with `run_after`: pauses of 30 seconds, then 1, 2, 4, 8, 16, and 30 minutes, 8 sends
+  in about 61 minutes, then the dead set. A link mail stops when its link ends. A database error keeps the retry of the queue. A crash or an unclear answer keeps the claim: no second mail (J03, AB17).
 
 ## Google
 
@@ -96,10 +97,10 @@ The name comes from Google, cut to 120 characters. Without a name, the part befo
 
 | Name | Trigger | Idempotency key | Retry | Status |
 |---|---|---|---|---|
-| `portal_auth.confirmation_mail` | outbox after a registration | mail id in `mail_deliveries` | platform default; stops when the row is gone | planned |
-| `portal_auth.account_exists_mail` | outbox after a registration of a known email | mail id in `mail_deliveries` | platform default | planned |
-| `portal_auth.reset_mail` | outbox after a reset request | mail id in `mail_deliveries` | platform default; stops when the row is gone | planned |
-| `portal_auth.password_changed_mail` | outbox after a finished reset | mail id in `mail_deliveries` | platform default | planned |
+| `portal_auth.confirmation_mail` | outbox after a registration | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | planned |
+| `portal_auth.account_exists_mail` | outbox after a registration of a known email | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | planned |
+| `portal_auth.reset_mail` | outbox after a reset request | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | planned |
+| `portal_auth.password_changed_mail` | outbox after a finished reset | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | planned |
 | `retention.portal_auth` | daily schedule | none, `DELETE` by predicate | next run | planned |
 
 No other module calls this module. Later modules take the Portal actor from the extractor.

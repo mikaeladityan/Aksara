@@ -176,6 +176,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | S20 | Audience of its own for the session, both mail links, the Google flow, and the link challenge | A token of one step never opens another |
 | S25 | No link token in the database; the row id is sealed (ADR 0021) | A stolen database opens no account |
 | J03, S11 | Each mail leaves at most once. The worker inserts the mail id into `mail_deliveries` before it talks to SMTP. An existing row stops the job. A clear refusal of the server deletes the row, so the retry sends. A crash or an unclear answer keeps it. Tests: AB17 | SMTP has no idempotency key, and the provider is still open. A lost mail costs one more click after 60 seconds, and the notice of a reset can be lost in a crash |
+| J05 | Exception for a mail that the server clearly refused: the job writes itself back to the outbox with a growing `run_after` and ends. Every other error keeps the retry of apalis-redis. One layer retries each case, never both | The queue gives up after 4 sends in 8 seconds (measured). A mail server can be away for longer, and nobody can ask again for the notice of a reset (BR14) |
 | D11 | See `data.md` | – |
 | H06 | Additive contract | New route group |
 
