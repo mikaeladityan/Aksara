@@ -113,7 +113,11 @@ Notes (only decisions a skill template cannot show):
 | launch | fix CODE r1 fe | claude:sonnet | c5d54f2 → cb7fe00 | Orca worker in `portal-auth-fe` | succeeded | admin 774 and portal 238 passed |
 | task | T14 | orchestrator | cb7fe00 | `bunx playwright test --project desktop` on the UAT stack | 0 | 25 of 25 passed at the first run |
 | launch | 7b | claude:sonnet subagent | cb7fe00 | Orca browser, `.agents/prompt-uat-explore.md` | done | 8 findings: 6 accepted, X8 and a part of X7 rejected, two follow-ups |
-| launch | fix 7b | claude:sonnet | cb7fe00 → | Orca worker in `portal-auth-fe` | running | – |
+| launch | fix 7b | claude:sonnet | d910c0b → 29ff48d | Orca worker in `portal-auth-fe` | succeeded | X1 to X7; portal 252 and admin 774 passed |
+| merge | be, fe | orchestrator | 16b32a5, e70c394 | `git merge --no-ff` | 0 | No conflict. No path outside an ownership row |
+| task | T14 | orchestrator | 29ff48d | `bunx playwright test --project desktop` on the UAT stack | 0 | 26 of 26 passed |
+| task | T15 | orchestrator | 6e9782b, 2048e70, db43a80, b83a66f | `bun run check:refs`; `check:lessons` | 0 | Shared docs, module docs, lessons L008 to L011, UAT report |
+| review-CODE branch | – | codex:gpt-6-luna | e70c394 → b83a66f | Orca reviewer, 3 slices, then the delta | r1–r2 APPROVED b83a66f | `docs/reviews/2026-12-31-portal-auth-code-branch-r{1..2}.md` |
 | launch | T9–T11 | claude:sonnet | 15e2803 → 1070f1e | Orca worker in `portal-auth-fe` | succeeded | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree). The orchestrator reran the tests of `portal-web`: 120 passed |
 | task | T9 | claude:sonnet | 15e2803 → 8058adb | `bunx vitest run` in `packages/web-core`; admin check and test | 0 | 73 and 774 passed; one admin dialog test was flaky once and green alone and on the rerun |
 | task | T10 | claude:sonnet | 8058adb → 5985384 | portal server and browser tests; check; build | 0 | RED 6 files, then 61 passed |
@@ -127,5 +131,12 @@ Notes (only decisions a skill template cannot show):
 
 ## Record
 
-UAT: PENDING
+UAT: [2026-12-31-portal-auth](../uat/2026-12-31-portal-auth.md)
 UAT sign-off: PENDING
+
+Deviations from the plan, for the owner:
+- The frontend track started before the contract SHA, on the wish of the user.
+- `form.ts` stayed in the apps (N3, L011).
+- `.claude/settings.json` was not changed, although T10 named it: an agent should not widen its own permissions. The owner can add the two
+  `apps/portal-web` lines next to those of `apps/admin-web`.
+- Mailpit runs from its release binary, not from Homebrew (L010).
