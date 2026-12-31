@@ -219,6 +219,7 @@ impl PortalTenantsService {
                 tenant_id,
                 invitation_id,
                 mail_id: Uuid::now_v7(),
+                tries: 0,
             };
             outbox::enqueue(conn, INVITATION_MAIL_QUEUE, &job).await?;
         }

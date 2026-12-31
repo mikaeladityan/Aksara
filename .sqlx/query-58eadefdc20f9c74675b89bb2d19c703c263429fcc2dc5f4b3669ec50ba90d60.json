@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.email FROM portal_invitations i\n           JOIN tenants t ON t.id = i.tenant_id\n          WHERE i.tenant_id = $1 AND i.id = $2 AND i.status = 'open'\n            AND i.expires_at > clock_timestamp() AND t.closed_at IS NULL",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "portal_invitations",
+            "name": "email"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "58eadefdc20f9c74675b89bb2d19c703c263429fcc2dc5f4b3669ec50ba90d60"
+}

@@ -4,6 +4,7 @@
 mod closing;
 mod invitations;
 mod members;
+mod retention;
 
 pub(super) use closing::{
     close_tenant, find_own_roles, may_reopen, owner_accounts, reopen_tenant,
@@ -17,6 +18,10 @@ pub(super) use invitations::{
 pub(super) use members::{
     count_owners, delete_member, find_member, find_member_of_account, list_members,
     set_list_tenant, set_roles, withdraw_invitations_of,
+};
+pub(super) use retention::{
+    closed_past_limit, delete_ended_invitations, delete_old_sends, delete_tenant,
+    expire_invitations, find_invitation_mail, is_past_limit, tenants_after,
 };
 
 use sqlx::{PgConnection, PgExecutor};
