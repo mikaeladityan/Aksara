@@ -27,6 +27,9 @@ export CARGO_TARGET_DIR="$PWD/target"                    # no second 1 GB build
 
 Remove it after the Plan stop: `git worktree remove /tmp/<topic>/repro`.
 
+Cargo can reuse a build of the scratch worktree from the shared `target/`. A RED run then passes against the old sources (L012). Before the
+first Rust run in the checkout, run `find apps crates -name '*.rs' -exec touch {} +`.
+
 ## 2. Capture
 
 Before you read code, run `bun docs/lessons/lessons.mjs find <error or symptom words>` and read each

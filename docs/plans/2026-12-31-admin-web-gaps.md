@@ -51,10 +51,10 @@ Test: `leave.test.ts` in both apps — 2 cases failed in each app before, 9 pass
 `hooks.server.test.ts` of the Admin app — 2 failed before, 18 pass after.
 Verification: `lint:web`, `turbo run check test build`, and `verify-greps` exit 0: ui 114, web-core 73, admin 784, portal 254 passed.
 Security: none — checked: `docs/reviews/2026-12-31-admin-web-gaps-security.md`.
-Review: `docs/reviews/2026-12-31-admin-web-gaps-code-branch-r1.md` (REVISE), `-r2.md` and `-r3.md` (APPROVED at `35c3a4d`)
+Review: `docs/reviews/2026-12-31-admin-web-gaps-code-branch-r1.md` (REVISE), `-r2.md` and `-r3.md` (APPROVED at `35c3a4d`), `-r4.md`
 Related risks: `POST /bff/accounts` checks no `Origin`. It only reads, so FS07 does not ask for it.
 
 UAT: [2026-12-31-admin-web-gaps](../uat/2026-12-31-admin-web-gaps.md)
 UAT sign-off: UAT ok, 2026-12-31. The owner also accepted the commit named `fixup!` as it is.
 
-Lessons: PENDING — recorded after the merge of the backend branch, which adds L012
+Lessons: L013 (press both buttons of a question), L014 (the proxy header of a UAT server)

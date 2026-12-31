@@ -226,7 +226,6 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 - A session that ends in one tab clears another open tab on its next call or reload. A sign-out reaches every tab at once.
 - After the end of a session in the table, the keyboard focus returns to the start of the page. The page `/forgot-password` leads to the sign-in,
   also for a person who is signed in. Both came up in the exploratory run and wait for a follow-up.
-- The Admin API shares one older weak point that this work found and did not touch: the revoke statements stamp `now()` (L008).
 - The minimum answer time hides small differences, not a slow database.
 
 ## Ready

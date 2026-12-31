@@ -23,3 +23,6 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L009 | 2026-12-31 | frontend | A page with a form, or one that leads to a form without a reload, uses strict-origin, never no-referrer. | referrer, origin, csrf, form, sveltekit, 403 | active |
 | L010 | 2026-12-31 | tooling | Run brew install --dry-run first. When it lists a compiler or a runtime, take the checked release binary. | homebrew, brew, install, disk, mailpit | active |
 | L011 | 2026-12-31 | process | Before a plan moves a file into a shared package, compare its imports with the rule of that package. | plan, web-core, move, shared, import | active |
+| L012 | 2026-12-31 | test | After a scratch worktree built into the shared target directory, touch the Rust sources before a RED run. | cargo, target, red, stale, worktree, test | active |
+| L013 | 2026-12-31 | test | A browser case of a confirm question presses both buttons and checks the address and the page after each one. | dialog, confirm, draft, back, playwright, uat | active |
+| L014 | 2026-12-31 | test | Set ADDRESS_HEADER on a UAT server only for the scripted run. Start it without the setting for a run in a normal browser. | uat, ADDRESS_HEADER, x-forwarded-for, sign-in, 500, orca | active |

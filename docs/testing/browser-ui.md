@@ -103,6 +103,8 @@ review is `APPROVED`. Every other job records `UAT: n/a — <reason>`.
 3. **Servers.** Start the API, the worker, and the app on the ports of the plan. The listener on each port
    must be a process of this worktree (`lsof -iTCP:<port> -sTCP:LISTEN`). Under the harness `orca`, Orca
    starts them (flow §2.0a).
+   Set `ADDRESS_HEADER` on the web server only for 7a: a browser without a proxy does not send the header, and
+   every sign-in then answers 500 (L014).
 4. **Host.** Two `localhost` apps share one cookie jar, because cookies ignore the port. Serve parallel
    worktrees on `http://<topic>.localhost:<port>` and set the app origin to it.
 5. **Accounts** are synthetic (`uat-<n>@example.test`). The Internal Admin comes from
@@ -117,6 +119,7 @@ review is `APPROVED`. Every other job records `UAT: n/a — <reason>`.
   is `untraced` and is not a pass.
 - Each assertion fails when the behavior is missing. For an absence ("no toast"), break the code once and
   see the case fail.
+- A case of a confirm question presses both buttons, and checks the address and the page after each one (L013).
 - Locate by role and accessible name, from the rendered component, not from a wireframe.
 - Each spec creates its own rows and finds them by search. Never assume an empty table or a first row.
 - Run `bun run --cwd apps/<app> check` after a spec edit: the Playwright run checks no types.

@@ -123,6 +123,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
 | AB24 | Code guessing | Repeat password sign-in to reset the counter between wrong codes | The lock still comes at 5 failures | S15 | `wrong_codes_count_toward_the_lock_and_a_new_password_login_does_not_reset_them` | implemented |
 | AB25 | Common password | Set `password1234` or `Aksara2026!!` through each of the four paths | 422 `password_too_common`; no hash, no change | BR32 | `a_common_password_is_a_field_error_on_every_route`, `a_common_password_is_refused_and_writes_nothing` | implemented |
 | AB26 | Moved secret | Copy an encrypted secret to the row of another `Account` | The value does not open; no session | BR30 | `a_secret_copied_to_another_account_does_not_open` | implemented |
+| AB27 | Sign-in during a password change | A sign-in commits a session while the change waits for the `Account` row | 204; only the caller's session stays live | BR8, D07 | `a_password_change_also_ends_a_session_made_while_it_waited` | implemented |
 
 ## SOP decisions
 
@@ -159,5 +160,9 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
   is claimed for Argon2 verify calls, not for time.
 - A reset `Account` gets 403 `password_change_required` on every authenticated route except
   `/admin/me`, `/admin/me/password`, and `/admin/auth/logout` (admin-accounts BR2).
+- A password change, an MFA confirmation, and a renewal of the recovery codes do not check their own session again under the `Account` lock.
+  A request that waits while an operator ends all sessions still finishes. It needs the current password or a TOTP code. This waits for a follow-up.
+- A change of a temporary password can answer 500 when another admin creates an `Account` at the same time. The last-Super-Admin trigger waits
+  for its lock at COMMIT, and Postgres ends the deadlock. A second try works. The next bugfix covers it.
 - A Playwright trace records typed values, so it also holds the seeded password. It stays under
   `.uat/<topic>/` with mode `0700` and is never uploaded (ADR 0009).
