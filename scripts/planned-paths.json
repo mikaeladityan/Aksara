@@ -3,8 +3,6 @@
     "apps/core-api/tests/fixtures/two_tenants.sql",
     "apps/exam-api",
     "apps/exam-web",
-    "apps/portal-web/e2e",
-    "apps/portal-web/playwright.config.ts",
     "packages/ui/src/components/print"
   ]
 }
