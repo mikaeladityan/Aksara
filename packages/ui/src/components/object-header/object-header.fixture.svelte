@@ -1,5 +1,7 @@
 <script lang="ts">
   import ObjectHeader from "./object-header.svelte";
+
+  let { title = "Staf Dukungan" }: { title?: string } = $props();
 </script>
 
 {#snippet badge()}<span>Aktif</span>{/snippet}
@@ -8,7 +10,7 @@
 <ObjectHeader
   backHref="/organization"
   backLabel="Organisasi"
-  title="Staf Dukungan"
+  {title}
   subtitle="Divisi Operasional"
   {badge}
   {actions}
