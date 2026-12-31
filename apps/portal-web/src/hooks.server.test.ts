@@ -2,6 +2,7 @@ import { ApiError, GENERIC } from "@aksara/web-core/api-error";
 import type { RequestEvent } from "@sveltejs/kit";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { actorBody, cookieJar, fakeEvent, fakeFetch } from "#lib/testing/fake.ts";
+import { TENANT_A, tenantList } from "#lib/testing/tenants.ts";
 import { handle, handleError } from "./hooks.server.ts";
 
 beforeEach(() => {
@@ -93,6 +94,34 @@ describe("actor", () => {
   });
 });
 
+describe("own Lembaga", () => {
+  test("are asked at most once per request, next to the actor", async () => {
+    const api = fakeFetch({ status: 200, body: tenantList() });
+    await run(fakeEvent({ cookies: signedIn() }), async (event) => {
+      expect(await event.locals.tenants()).toMatchObject({ active: { id: TENANT_A } });
+      await event.locals.tenants();
+    });
+    expect(api.requests.map((request) => request.url)).toEqual([
+      "http://api.test/portal/me/tenants",
+    ]);
+  });
+
+  test("no cookie is none, without a call", async () => {
+    const api = fakeFetch({ status: 200, body: tenantList() });
+    await run(fakeEvent(), async (event) => expect(await event.locals.tenants()).toBeNull());
+    expect(api.requests).toHaveLength(0);
+  });
+
+  test("a 401 clears the session cookie", async () => {
+    fakeFetch({ status: 401, body: { code: "unauthorized" } });
+    const cookies = signedIn();
+    await run(fakeEvent({ cookies }), async (event) =>
+      expect(await event.locals.tenants()).toBeNull(),
+    );
+    expect(cookies.deleted.map((call) => call.name)).toEqual(["__Host-portal-session"]);
+  });
+});
+
 test("the API call carries the headers of this server and not those of the browser", async () => {
   const api = fakeFetch({ status: 200, body: actorBody });
   const headers = {
@@ -168,6 +197,18 @@ describe("handleError", () => {
       status: 403,
       code: "forbidden",
       message: "Anda tidak punya izin untuk tindakan ini.",
+      requestId: "r1",
+    });
+  });
+
+  // AB12: a /bff answer ends in the text of the module, not in the common "Permintaan ditolak.".
+  test("a code of the Lembaga routes gets its text", async () => {
+    const error = new ApiError(409, "tenant_changed");
+    const result = await handleError({ error, event: event(), kind: "unknown" } as never); // reason: the hook's full input is large
+    expect(result).toEqual({
+      status: 409,
+      code: "tenant_changed",
+      message: "Anda sudah berpindah Lembaga di tab lain. Muat ulang halaman ini.",
       requestId: "r1",
     });
   });

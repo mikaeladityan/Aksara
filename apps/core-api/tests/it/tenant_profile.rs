@@ -590,6 +590,18 @@ async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
         "Bimbel\nCerdas",
         "Bimbel\rCerdas",
         "Bimbel\tCerdas",
+        // Direction marks make a name read in another order on the invitation page.
+        "Bimbel\u{202A}Cerdas",
+        "Bimbel\u{202B}Cerdas",
+        "Bimbel\u{202C}Cerdas",
+        "Bimbel\u{202D}Cerdas",
+        "Bimbel\u{202E}Cerdas",
+        "Bimbel\u{2066}Cerdas",
+        "Bimbel\u{2067}Cerdas",
+        "Bimbel\u{2068}Cerdas",
+        "Bimbel\u{2069}Cerdas",
+        "Bimbel\u{200E}Cerdas",
+        "Bimbel\u{200F}Cerdas",
     ] {
         let created = create_with_key(&app, &budi, Uuid::now_v7(), &new_tenant(name)).await;
         assert_eq!(
@@ -597,6 +609,9 @@ async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
             StatusCode::UNPROCESSABLE_ENTITY,
             "{name:?}"
         );
+        let details = body_json(created).await;
+        assert_eq!(details["details"][0]["path"], "name", "{name:?}");
+        assert_eq!(details["details"][0]["code"], "control", "{name:?}");
         let edited = edit(&app, &budi, tenant, &profile(name, 1)).await;
         assert_eq!(
             edited.status(),
@@ -609,6 +624,16 @@ async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
             .await,
         1
     );
+
+    // An accent and an emoji joined with U+200D are ordinary text.
+    for name in [
+        "Bimbel Ren\u{e9}",
+        "Bimbel \u{1F469}\u{200D}\u{1F3EB} Cerdas",
+    ] {
+        let created = create_with_key(&app, &budi, Uuid::now_v7(), &new_tenant(name)).await;
+        assert_eq!(created.status(), StatusCode::CREATED, "{name:?}");
+        assert_eq!(body_json(created).await["name"], name);
+    }
 }
 
 /// Statements of the own list, the detail, the edit, the create, and the switch for an account with

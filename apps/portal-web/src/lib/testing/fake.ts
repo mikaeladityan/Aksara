@@ -71,6 +71,7 @@ export function fakeEvent({
     route: { id: "/test" },
     locals,
     getClientAddress: () => "10.0.0.9",
+    depends: () => {},
   };
   return event as unknown as RequestEvent; // reason: a test double of the parts in use
 }

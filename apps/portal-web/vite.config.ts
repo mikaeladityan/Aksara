@@ -29,6 +29,7 @@ export default defineConfig(({ command, mode }) => {
         "@lucide/svelte/icons/*",
         "@tanstack/svelte-query",
         "@aksara/ui > bits-ui",
+        "@aksara/ui > @tanstack/svelte-table",
         "@aksara/ui > clsx",
         "svelte-sonner",
         "sveltekit-superforms",

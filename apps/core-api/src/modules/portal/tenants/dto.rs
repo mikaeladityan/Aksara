@@ -81,18 +81,27 @@ fn validate_no_control(text: &str, allowed: &[char]) -> Result<(), ValidationErr
         .chars()
         .any(|c| c.is_control() && !allowed.contains(&c))
     {
-        Err(error(
-            "control",
-            "Teks tidak boleh memuat karakter kontrol.",
-        ))
+        Err(control_error())
     } else {
         Ok(())
     }
 }
 
+fn control_error() -> ValidationError {
+    error("control", "Teks tidak boleh memuat karakter kontrol.")
+}
+
+/// A mark that changes the reading order. `char::is_control` does not include it.
+fn is_direction_mark(c: char) -> bool {
+    matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
 /// 3 to 100 characters without the spaces around (BR1).
 fn validate_name(name: &str) -> Result<(), ValidationError> {
     validate_no_control(name, &[])?;
+    if name.chars().any(is_direction_mark) {
+        return Err(control_error());
+    }
     if (NAME_MIN..=NAME_MAX).contains(&name.trim().chars().count()) {
         Ok(())
     } else {

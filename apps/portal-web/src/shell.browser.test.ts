@@ -4,7 +4,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import AppShell from "#lib/components/shell/app-shell.svelte";
 import ProfileFacts from "#lib/features/auth/components/profile-facts.svelte";
-import Home from "./routes/(app)/+page.svelte";
+import { TENANT_A } from "#lib/testing/tenants.ts";
+import Home from "./home.fixture.svelte";
 import "./app.css";
 
 const actor = { name: "Budi", email: "budi@example.test" };
@@ -32,6 +33,23 @@ describe("shell", () => {
     expect([form?.method, form?.getAttribute("action")]).toEqual(["post", "/logout"]);
   });
 
+  test("shows the active Lembaga in the top bar", async () => {
+    await page.viewport(1280, 800);
+    const tenants = [{ id: TENANT_A, name: "Bimbel Cerdas" }];
+    const active = { id: TENANT_A, permissions: [] };
+    await render(AppShell, {
+      actor,
+      sidebar: "open",
+      tenants,
+      active,
+      onSignedOut: vi.fn(),
+      children,
+    });
+    await expect
+      .element(page.getByRole("button", { name: "Lembaga: Bimbel Cerdas" }))
+      .toBeVisible();
+  });
+
   test("the theme changes at once and the server keeps it", async () => {
     const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetch);
@@ -44,11 +62,16 @@ describe("shell", () => {
     vi.unstubAllGlobals();
   });
 
-  test("Ctrl+B collapses the sidebar", async () => {
+  test("Ctrl+B collapses the sidebar and the server keeps it", async () => {
+    // Without a stub the save goes to the dev server of the test run, which has no session.
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
     await renderShell();
     await expect.element(page.getByRole("button", { name: "Ciutkan menu" })).toBeVisible();
     await userEvent.keyboard("{Control>}b{/Control}");
     await expect.element(page.getByRole("button", { name: "Lebarkan menu" })).toBeVisible();
+    expect(fetch.mock.calls[0]?.[1].body).toBe('{"sidebar":"collapsed"}');
+    vi.unstubAllGlobals();
   });
 
   test("the phone sheet opens with a title and returns the focus", async () => {
@@ -105,10 +128,13 @@ describe.each([1110, 1280])("a name of 120 characters without a space, %i px (X1
 
   test("the greeting and the account facts wrap it", async () => {
     await page.viewport(width, 800);
-    await render(Home, { data: { actor: long } } as never); // reason: the page reads only the actor
+    await render(Home, { name: long.name, tenantName: "L".repeat(100) });
     await render(ProfileFacts, { ...long, googleLinked: false });
 
-    for (const node of [page.getByRole("heading"), page.getByRole("definition").first()]) {
+    for (const node of [
+      page.getByRole("heading", { level: 1 }),
+      page.getByRole("definition").first(),
+    ]) {
       await expect.element(node).toBeVisible();
       expect(scrolls(node.element())).toBe(false);
     }

@@ -30,6 +30,13 @@ test("the reason is required, limited to 500 characters, and shows its error", a
     .toHaveAccessibleDescription("3 sampai 500 karakter. Alasan minimal 3 karakter.");
 });
 
+test("a caller can raise the minimum and add a note under the field", async () => {
+  await render(Fixture, { min: 5, note: "Jangan tulis nama atau email." });
+  await expect
+    .element(reason())
+    .toHaveAccessibleDescription("5 sampai 500 karakter. Jangan tulis nama atau email.");
+});
+
 test("Escape and Batal close without a question, a click outside does nothing", async () => {
   const onClose = vi.fn();
   const escaped = await render(Fixture, { onClose });

@@ -2,6 +2,7 @@ import { ApiError, GENERIC } from "@aksara/web-core/api-error";
 import { log } from "@aksara/web-core/log";
 import { fail, isHttpError, isRedirect } from "@sveltejs/kit";
 import { message, setError, type SuperValidated } from "sveltekit-superforms";
+import { tenantTexts } from "#lib/features/tenants/messages.ts";
 
 export type FormMessage = { type: "success" | "error"; text: string; code?: string };
 
@@ -42,7 +43,9 @@ export function failForm<T extends Record<string, unknown>>(
     setError(form, path as never, lookup(text, code) ?? UNKNOWN_FIELD); // reason: the filter checked the path
   }
   if (fields.length > 0) return fail(422, { form });
-  const bodyText = lookup(text, cause.code) ?? cause.message;
+  // The Lembaga codes have one text in every form (ui.md → Messages).
+  const bodyText =
+    lookup(text, cause.code) ?? lookup(tenantTexts(cause), cause.code) ?? cause.message;
   const path = lookup(field, cause.code);
   if (path !== undefined && Object.hasOwn(form.data, path)) {
     setError(form, path as never, bodyText); // reason: checked by the line above

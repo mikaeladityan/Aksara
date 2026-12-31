@@ -131,6 +131,19 @@ test("a local list filters on every letter and offers to create the typed text",
   await expect.element(input()).not.toBeInTheDocument();
 });
 
+test("a screen can name the empty and the failed case", async () => {
+  const search = found([]);
+  search.mockRejectedValueOnce(new Error("network"));
+  await setup(search, {
+    emptyText: "Tidak ada kota yang cocok.",
+    failedText: "Daftar kota gagal.",
+  });
+  await trigger().click();
+  await expect.element(page.getByText("Daftar kota gagal.")).toBeVisible();
+  await page.getByRole("button", { name: "Coba lagi" }).click();
+  await expect.element(page.getByText("Tidak ada kota yang cocok.")).toBeVisible();
+});
+
 test("autoOpen opens the list at once", async () => {
   const search = found([staff]);
   await setup(search, { autoOpen: true });
