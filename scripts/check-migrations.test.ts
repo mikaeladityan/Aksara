@@ -119,6 +119,19 @@ describe("check-migrations", () => {
         expect(check(GOOD, cascade)).toEqual(["D11 children (parent_id): CASCADE without a line '-- CASCADE children: <reason>'"]);
         expect(check(GOOD, `-- CASCADE children: a child cannot live without its parent.\n${cascade}`)).toEqual([]);
     });
+    const partial = (predicate: string, columns = "parent_id") =>
+        swap(CHILD, "CREATE INDEX children_parent_idx ON children (parent_id);", `CREATE INDEX children_parent_idx ON children (${columns}) WHERE ${predicate};`);
+    test("a partial index on the not-null rows of a foreign key serves it", () => {
+        expect(check(GOOD, partial("parent_id IS NOT NULL"))).toEqual([]);
+    });
+    test.each([
+        ["another column", partial("created_at IS NOT NULL")],
+        ["a longer predicate", partial("parent_id IS NOT NULL AND created_at IS NOT NULL")],
+        ["a predicate that is not IS NOT NULL", partial("created_at IS NULL")],
+        ["the key as a later column", partial("id IS NOT NULL", "id, parent_id")],
+    ])("a partial index with %s does not serve a foreign key", (_, sql) => {
+        expect(check(GOOD, sql)).toEqual(["D02 children (parent_id): foreign key without an index that starts with it"]);
+    });
     test("an inline REFERENCES counts as an unnamed foreign key", () => {
         const sql = "-- Delete strategy: hard.\nCREATE TABLE c (id UUID PRIMARY KEY, parent_id UUID NOT NULL REFERENCES parents(id) ON DELETE RESTRICT, created_at TIMESTAMPTZ NOT NULL);\nCREATE INDEX i ON c (parent_id);\nGRANT SELECT ON c TO aksara_app;";
         expect(check(GOOD, sql)).toEqual(["D13 c: 1 constraint(s) without a name"]);

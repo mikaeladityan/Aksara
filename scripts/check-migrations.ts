@@ -226,8 +226,11 @@ export function checkMigrations(dir: string): Problem[] {
       if (index) {
         const name = bare(index[3] ?? "");
         const columns = names(inParens(statement, index[0].length));
-        // A partial index serves a foreign key only for some rows.
-        if (!/\bWHERE\b/i.test(statement)) tables.get(name)?.indexes.push(columns);
+        // A partial index serves a foreign key only for some rows. The exception holds every row with a value:
+        // "column = value" never matches NULL, also in the lookup of ON DELETE SET NULL.
+        const predicate = statement.match(/\bWHERE\b([\s\S]*)$/i)?.[1];
+        if (predicate === undefined) tables.get(name)?.indexes.push(columns);
+        else if (oneLine(predicate) === `${columns[0]} is not null`) tables.get(name)?.indexes.push(columns.slice(0, 1));
         if (index[1]) tables.get(name)?.uniques.push(columns);
         if (index[2]) concurrent = true;
         else if (!created.has(name)) touchesExisting = true;
