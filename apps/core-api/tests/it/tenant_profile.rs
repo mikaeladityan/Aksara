@@ -3,93 +3,33 @@
 use std::time::Duration;
 
 use axum::{
-    body::Body,
-    http::{Method, Request, StatusCode, header},
+    http::{Method, StatusCode},
     response::Response,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::common::{ADMIN_PASSWORD, PORTAL_BFF_SECRET, TestApp, body_json};
-
-const EXPECTED: &str = "x-expected-tenant";
-
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: a failed step must abort the test"
-)]
-async fn call(
-    app: &TestApp,
-    (method, uri): (Method, &str),
-    token: &str,
-    header: Option<(&str, String)>,
-    body: Option<&Value>,
-) -> Response {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(uri)
-        .header(header::AUTHORIZATION, format!("Bearer {token}"));
-    if let Some((name, value)) = header {
-        request = request.header(name, value);
-    }
-    let body = match body {
-        Some(body) => {
-            request = request.header(header::CONTENT_TYPE, "application/json");
-            Body::from(body.to_string())
-        }
-        None => Body::empty(),
-    };
-    app.send(request.body(body).unwrap()).await
-}
-
-fn new_tenant(name: &str) -> Value {
-    json!({ "name": name, "kind": "course", "city_code": "35.78" })
-}
-
-async fn create_with_key(app: &TestApp, token: &str, key: Uuid, body: &Value) -> Response {
-    let header = Some(("idempotency-key", key.to_string()));
-    call(
-        app,
-        (Method::POST, "/portal/tenants"),
-        token,
-        header,
-        Some(body),
-    )
-    .await
-}
-
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: a failed step must abort the test"
-)]
-async fn create(app: &TestApp, token: &str, name: &str) -> Uuid {
-    let response = create_with_key(app, token, Uuid::now_v7(), &new_tenant(name)).await;
-    assert_eq!(response.status(), StatusCode::CREATED, "create {name}");
-    id_of(&body_json(response).await["id"]).unwrap()
-}
-
-fn id_of(value: &Value) -> Option<Uuid> {
-    value.as_str().and_then(|text| Uuid::parse_str(text).ok())
-}
-
-async fn account(app: &TestApp, email: &str) -> (Uuid, String) {
-    let id = app.seed_portal_account(email, true).await;
-    (id, app.portal_token(id).await)
-}
+use crate::common::{
+    TestApp, body_json,
+    tenants::{
+        EXPECTED, account, call, close, create, create_with_key, expect_code, my_tenants,
+        new_tenant, seed_member, sign_in, switch,
+    },
+};
 
 async fn read_tenant(app: &TestApp, token: &str, expected: Uuid) -> Response {
-    let header = Some((EXPECTED, expected.to_string()));
-    call(app, (Method::GET, "/portal/tenant"), token, header, None).await
+    let header = [(EXPECTED, expected.to_string())];
+    call(app, (Method::GET, "/portal/tenant"), token, &header, None).await
 }
 
 async fn edit(app: &TestApp, token: &str, tenant: Uuid, body: &Value) -> Response {
-    let header = Some((EXPECTED, tenant.to_string()));
+    let header = [(EXPECTED, tenant.to_string())];
     call(
         app,
         (Method::PATCH, "/portal/tenant"),
         token,
-        header,
+        &header,
         Some(body),
     )
     .await
@@ -97,74 +37,6 @@ async fn edit(app: &TestApp, token: &str, tenant: Uuid, body: &Value) -> Respons
 
 fn profile(name: &str, version: i64) -> Value {
     json!({ "name": name, "kind": "school", "city_code": "31.71", "version": version })
-}
-
-async fn switch(app: &TestApp, token: &str, tenant: Uuid) -> Response {
-    let body = json!({ "tenant_id": tenant });
-    app.put_json("/portal/me/active-tenant", Some(token), &body)
-        .await
-}
-
-/// A real sign-in: `portal_token` inserts a session without the steps of a login.
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: a failed step must abort the test"
-)]
-async fn sign_in(app: &TestApp, email: &str) -> String {
-    let body = json!({ "email": email, "password": ADMIN_PASSWORD });
-    let request = Request::post("/portal/auth/login")
-        .header(header::CONTENT_TYPE, "application/json")
-        .header("x-bff-secret", PORTAL_BFF_SECRET)
-        .header("x-client-ip", "203.0.113.9")
-        .body(Body::from(body.to_string()))
-        .unwrap();
-    let response = app.send(request).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    body_json(response).await["token"]
-        .as_str()
-        .unwrap()
-        .to_owned()
-}
-
-async fn my_tenants(app: &TestApp, token: &str) -> Value {
-    let response = app.get("/portal/me/tenants", Some(token)).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    body_json(response).await
-}
-
-async fn expect_code(response: Response, status: StatusCode, code: &str) {
-    assert_eq!(response.status(), status);
-    assert_eq!(body_json(response).await["code"], code);
-}
-
-/// A member with `roles` that no endpoint of this slice can give yet.
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: a failed step must abort the test"
-)]
-async fn seed_member(pool: &PgPool, tenant: Uuid, account: Uuid, roles: &[&str]) {
-    sqlx::query(
-        "INSERT INTO portal_members (tenant_id, id, account_id, roles) VALUES ($1, $2, $3, $4)",
-    )
-    .bind(tenant)
-    .bind(Uuid::now_v7())
-    .bind(account)
-    .bind(roles)
-    .execute(pool)
-    .await
-    .unwrap();
-}
-
-#[expect(
-    clippy::unwrap_used,
-    reason = "test helper: a failed step must abort the test"
-)]
-async fn close(pool: &PgPool, tenant: Uuid) {
-    sqlx::query("UPDATE tenants SET closed_at = now() WHERE id = $1")
-        .bind(tenant)
-        .execute(pool)
-        .await
-        .unwrap();
 }
 
 #[sqlx::test]
@@ -304,7 +176,7 @@ async fn every_route_needs_a_session(pool: PgPool) {
         (Method::PATCH, "/portal/tenant"),
         (Method::GET, "/portal/regions/options"),
     ] {
-        let response = call(&app, (method.clone(), uri), "not-a-token", None, None).await;
+        let response = call(&app, (method.clone(), uri), "not-a-token", &[], None).await;
         assert_eq!(
             response.status(),
             StatusCode::UNAUTHORIZED,
@@ -378,8 +250,8 @@ async fn a_tenant_in_the_request_never_selects_one(pool: PgPool) {
     let header = read_tenant(&app, &sari, of_budi).await;
     expect_code(header, StatusCode::CONFLICT, "tenant_changed").await;
     let uri = format!("/portal/tenant?tenant_id={of_budi}");
-    let expected = Some((EXPECTED, of_sari.to_string()));
-    let query = call(&app, (Method::GET, &uri), &sari, expected, None).await;
+    let expected = [(EXPECTED, of_sari.to_string())];
+    let query = call(&app, (Method::GET, &uri), &sari, &expected, None).await;
     assert_eq!(body_json(query).await["id"], json!(of_sari));
     let mut body = profile("Baru", 1);
     body["tenant_id"] = json!(of_budi);
@@ -401,8 +273,8 @@ async fn a_tenant_route_needs_an_active_lembaga_and_the_header(pool: PgPool) {
     create(&app, &budi, "Bimbel Cerdas").await;
     let missing = app.get("/portal/tenant", Some(&budi)).await;
     assert_eq!(missing.status(), StatusCode::BAD_REQUEST);
-    let garbled = Some((EXPECTED, "abc".to_owned()));
-    let garbled = call(&app, (Method::GET, "/portal/tenant"), &budi, garbled, None).await;
+    let garbled = [(EXPECTED, "abc".to_owned())];
+    let garbled = call(&app, (Method::GET, "/portal/tenant"), &budi, &garbled, None).await;
     assert_eq!(garbled.status(), StatusCode::BAD_REQUEST);
 }
 
@@ -653,11 +525,8 @@ async fn a_sign_in_does_not_wait_for_a_write_of_the_last_lembaga(pool: PgPool) {
         {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        let token = tokio::time::timeout(
-            Duration::from_secs(5),
-            sign_in(&app, "budi@example.test"),
-        )
-        .await;
+        let token =
+            tokio::time::timeout(Duration::from_secs(5), sign_in(&app, "budi@example.test")).await;
         holder.commit().await.unwrap();
         token
     };

@@ -1,6 +1,8 @@
 //! The rules of a Lembaga. Each read and write of Tenant data runs in `begin_tenant`; the own lists run
 //! in `begin_account` (ADR 0019, ADR 0022).
 
+mod members;
+
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 

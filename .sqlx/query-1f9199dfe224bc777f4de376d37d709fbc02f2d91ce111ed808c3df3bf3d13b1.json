@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_members\n            SET roles = $3, owner_slot = $4, version = version + 1, updated_at = clock_timestamp()\n          WHERE tenant_id = $1 AND id = $2 AND version = $5\n         RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "portal_members",
+            "name": "version"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "TextArray",
+        "Int2",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1f9199dfe224bc777f4de376d37d709fbc02f2d91ce111ed808c3df3bf3d13b1"
+}

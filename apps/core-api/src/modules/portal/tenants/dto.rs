@@ -1,5 +1,11 @@
 //! Request and response bodies (H02, H04).
 
+mod members;
+
+pub(super) use members::{
+    TenantMemberDto, TenantMemberListQuery, TenantMemberRolesRequest, TenantReasonRequest,
+};
+
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use utoipa::{IntoParams, ToSchema};
@@ -11,6 +17,8 @@ use crate::permission::Permission;
 
 const NAME_MIN: usize = 3;
 const NAME_MAX: usize = 100;
+const REASON_MIN: usize = 5;
+const REASON_MAX: usize = 500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -67,6 +75,15 @@ fn validate_name(name: &str) -> Result<(), ValidationError> {
         Ok(())
     } else {
         Err(error("length", "Nama harus 3 sampai 100 karakter."))
+    }
+}
+
+/// 5 to 500 characters without the spaces around (BR25).
+fn validate_reason(reason: &str) -> Result<(), ValidationError> {
+    if (REASON_MIN..=REASON_MAX).contains(&reason.trim().chars().count()) {
+        Ok(())
+    } else {
+        Err(error("length", "Alasan harus 5 sampai 500 karakter."))
     }
 }
 

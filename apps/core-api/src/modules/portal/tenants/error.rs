@@ -1,5 +1,5 @@
 use axum::http::StatusCode;
-use platform::{db, error::AppError};
+use platform::{db, error::AppError, pagination::PageError};
 
 #[derive(Debug, thiserror::Error)]
 pub(super) enum TenantError {
@@ -21,6 +21,14 @@ pub(super) enum TenantError {
     Forbidden,
     #[error("stale version")]
     StaleVersion,
+    #[error("member not found")]
+    MemberNotFound,
+    /// BR6.
+    #[error("a Lembaga needs one Pemilik")]
+    LastOwner,
+    /// S14.
+    #[error("this action does not apply to the own membership")]
+    OwnMembership,
     #[error("unknown city")]
     UnknownCity,
     #[error("idempotency key reused")]
@@ -29,6 +37,8 @@ pub(super) enum TenantError {
     KeyInProgress,
     #[error(transparent)]
     Db(#[from] sqlx::Error),
+    #[error(transparent)]
+    Page(#[from] PageError),
     #[error(transparent)]
     Json(#[from] serde_json::Error),
 }
@@ -49,6 +59,9 @@ impl From<TenantError> for AppError {
             TenantError::NoActiveTenant => coded(StatusCode::CONFLICT, "no_active_tenant", &err),
             TenantError::TenantChanged => coded(StatusCode::CONFLICT, "tenant_changed", &err),
             TenantError::OwnerLimit => coded(StatusCode::CONFLICT, "owner_limit", &err),
+            TenantError::MemberNotFound => AppError::NotFound(err.to_string()),
+            TenantError::LastOwner => coded(StatusCode::CONFLICT, "last_owner", &err),
+            TenantError::OwnMembership => coded(StatusCode::CONFLICT, "own_membership", &err),
             TenantError::ExpectedTenant => AppError::BadRequest(err.to_string()),
             TenantError::Forbidden => AppError::Forbidden,
             TenantError::StaleVersion => AppError::StaleVersion,
@@ -64,6 +77,7 @@ impl From<TenantError> for AppError {
             TenantError::KeyReused => AppError::IdempotencyKeyReused,
             TenantError::KeyInProgress => AppError::IdempotencyInProgress,
             TenantError::Db(inner) => db::app_error(inner),
+            TenantError::Page(inner) => AppError::from(inner),
             TenantError::Json(inner) => AppError::Internal(inner.into()),
         }
     }

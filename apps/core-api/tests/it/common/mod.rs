@@ -5,6 +5,8 @@
     reason = "test helpers: a setup failure must abort the test"
 )]
 
+pub mod tenants;
+
 use axum::{
     Router,
     body::Body,

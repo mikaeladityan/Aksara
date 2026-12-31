@@ -1,6 +1,13 @@
 //! SQL of the Lembaga tables (A05). A function with a `tenant_id` runs inside `begin_tenant`; the
 //! own-row reads run inside `begin_account` (ADR 0022). Each query still filters (S09).
 
+mod members;
+
+pub(super) use members::{
+    count_owners, delete_member, find_member, find_member_of_account, list_members,
+    set_list_tenant, set_roles, withdraw_invitations_of,
+};
+
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 

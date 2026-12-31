@@ -277,6 +277,30 @@ pub(super) async fn set_active_tenant(
     Ok(())
 }
 
+/// Removes the pointer of one account to `tenant_id`, in its account row first as `set_active_tenant`.
+pub(super) async fn clear_active_tenant(
+    conn: &mut PgConnection,
+    account_id: Uuid,
+    tenant_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE portal_accounts SET last_tenant_id = NULL WHERE id = $1 AND last_tenant_id = $2",
+        account_id,
+        tenant_id,
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "UPDATE portal_sessions SET active_tenant_id = NULL
+          WHERE account_id = $1 AND active_tenant_id = $2",
+        account_id,
+        tenant_id,
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
 /// Revokes the oldest live sessions of the account above `keep` (BR10). Returns their ids.
 /// The stamp uses `clock_timestamp()`: `now()` is the start of the caller's transaction, which may be old (D07).
 pub(super) async fn revoke_sessions_above(

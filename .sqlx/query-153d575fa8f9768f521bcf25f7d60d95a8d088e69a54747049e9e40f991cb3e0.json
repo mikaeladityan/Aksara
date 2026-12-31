@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_sessions SET active_tenant_id = NULL\n          WHERE account_id = $1 AND active_tenant_id = $2",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "153d575fa8f9768f521bcf25f7d60d95a8d088e69a54747049e9e40f991cb3e0"
+}
