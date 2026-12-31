@@ -41,7 +41,9 @@ export function guardDraft(dirty: () => boolean) {
       target = undefined;
       if (!next) return;
       allowed = true;
-      if (next.delta !== undefined) history.go(next.delta);
+      // The sign-in sends a live session back here. SvelteKit would keep this component and its draft, so load in full.
+      if (next.to.pathname === "/login") location.assign(next.to.href);
+      else if (next.delta !== undefined) history.go(next.delta);
       // reason: a path of this app, taken from the navigation that was stopped
       else void goto(resolve(`${next.to.pathname.slice(1)}${next.to.search}` as ""));
     },

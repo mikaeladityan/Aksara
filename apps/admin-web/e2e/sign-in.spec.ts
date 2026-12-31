@@ -310,7 +310,7 @@ test("AC14 Back on the account page keeps the new codes until the check mark", a
   await expect(page).toHaveURL("/account");
 });
 
-test("AC16 Back to the sign-in asks before it drops a draft", async ({ page, browser }) => {
+test('AC16 Back to the sign-in asks, and "Buang" drops the draft', async ({ page, browser }) => {
   const account = await readyAccount(browser);
   await open(page, "/login?redirect=%2Faccount");
   await signIn(page, account);
@@ -320,11 +320,44 @@ test("AC16 Back to the sign-in asks before it drops a draft", async ({ page, bro
   await current.fill("isian yang belum disimpan");
 
   // The code step lies between the two pages, so this is a jump of two in the history list.
-  await page.evaluate(() => history.go(-2));
   const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await page.evaluate(() => history.go(-2));
   await question.getByRole("button", { name: "Batal" }).click();
   await expect(page).toHaveURL("/account");
   await expect(current).toHaveValue("isian yang belum disimpan");
+
+  await page.evaluate(() => history.go(-2));
+  const loaded = page.waitForEvent("load");
+  await question.getByRole("button", { name: "Buang" }).click();
+  await loaded;
+  await page.waitForLoadState("networkidle");
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  await expect(current).toHaveValue("");
+});
+
+test('AC16 Back to the sign-in without a target leads home after "Buang"', async ({
+  page,
+  browser,
+}) => {
+  const account = await readyAccount(browser);
+  await open(page, "/login");
+  await signIn(page, account);
+  await page.getByRole("button", { name: "Menu akun" }).click();
+  await page.getByRole("menuitem", { name: "Akun saya" }).click();
+  await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ganti password" });
+  await sheet.getByRole("textbox", { name: "Password sekarang" }).fill("isian yang belum disimpan");
+
+  // The sign-in, the code step, and the home page lie before this page.
+  await page.evaluate(() => history.go(-3));
+  const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await question.getByRole("button", { name: "Buang" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Selamat datang");
+  await expect(sheet).toHaveCount(0);
 });
 
 test("AC17 an unknown page shows Indonesian text only", async ({ page }) => {

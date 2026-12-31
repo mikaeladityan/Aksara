@@ -43,3 +43,29 @@ test("AC21 a password change in one session ends the other one", async ({ page, 
   await open(page, "/account");
   await expect(page.getByText("Sesi ini")).toBeVisible();
 });
+
+test('AC21 Back to the sign-in asks, and "Buang" drops the password draft', async ({ page }) => {
+  const person = await createAccount(page);
+  await signIn(page, person, "/login?redirect=%2Faccount");
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ganti password" });
+  const current = sheet.getByRole("textbox", { name: "Password sekarang" });
+  await current.fill("isian yang belum disimpan");
+
+  // The Portal sign-in has one step, so the sign-in is one entry back.
+  const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await page.evaluate(() => history.back());
+  await question.getByRole("button", { name: "Batal" }).click();
+  await expect(page).toHaveURL("/account");
+  await expect(current).toHaveValue("isian yang belum disimpan");
+
+  await page.evaluate(() => history.back());
+  const loaded = page.waitForEvent("load");
+  await question.getByRole("button", { name: "Buang" }).click();
+  await loaded;
+  await page.waitForLoadState("networkidle");
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  await expect(current).toHaveValue("");
+});
