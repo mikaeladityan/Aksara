@@ -1,6 +1,6 @@
 # 0021 Portal sign-in, mail links, and Google
 
-Status: Accepted 2026-12-31 (owner). Not implemented yet.
+Status: Accepted 2026-12-31 (owner). Implemented.
 
 ## Context
 

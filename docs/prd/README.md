@@ -25,6 +25,6 @@ One writer: the session that talks to the user. Workers and track subagents neve
 | Admin | Sign-in, sessions, own account, MFA | [admin-auth](../modules/admin-auth/README.md) | implemented |
 | Admin | Accounts | [admin-accounts](../modules/admin-accounts/README.md) | implemented |
 | Admin | Division tree, Positions, Roles with permission keys | [admin-organization](../modules/admin-organization/README.md) | implemented |
-| Portal | Registration, sign-in, password reset, Google | [portal-auth](../modules/portal-auth/README.md), [plan](../plans/2026-12-31-portal-auth.md) | in progress |
+| Portal | Registration, sign-in, password reset, Google | [portal-auth](../modules/portal-auth/README.md), [plan](../plans/2026-12-31-portal-auth.md) | implemented |
 | Portal | [Requirements](portal.md): Lembaga, event, questions, results, retention, billing, payment gateway | – | idea |
 | Exam | [Requirements](exam.md): sign-in, answering, lost connection, proctor view, submit | – | idea |

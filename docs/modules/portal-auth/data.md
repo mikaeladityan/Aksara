@@ -64,13 +64,13 @@ erDiagram
 
 | Table | Purpose | Key constraints | Indexes | Status |
 |---|---|---|---|---|
-| `portal_accounts` | Login identity. A row means a confirmed email | `UNIQUE (email)`; the CHECKs of `admin_accounts`; `password_hash` and `password_changed_at` are both null or both set | the unique key | planned |
-| `portal_identities` | A provider identity of an account | PK `(provider, subject)`; `UNIQUE (account_id, provider)`; `CHECK provider = 'google'`; subject 1 to 255 characters | the two keys | planned |
-| `portal_registrations` | An open registration. No account yet | `UNIQUE (email)`; `CHECK expires_at > requested_at` | `(requested_at)` for the purge | planned |
-| `portal_password_resets` | The one open reset of an account | PK `account_id`; `UNIQUE (id)`; `CHECK expires_at > requested_at` | `(expires_at)` for the purge | planned |
-| `portal_mail_requests` | Dedupe and hourly limit of mails (BR21, BR27). Also written for an unknown email, so both cases cost the same | PK `(kind, email_hash)`; `CHECK kind`; `CHECK sent_count >= 1` | `(last_sent_at)` for the purge | planned |
-| `mail_deliveries` | Platform table: one row per mail that left or may have left (J03). No address, no text | PK `mail_id` | `(claimed_at)` for the purge | planned |
-| `portal_sessions` | Revocable session | as `admin_sessions` | as `admin_sessions` | planned |
+| `portal_accounts` | Login identity. A row means a confirmed email | `UNIQUE (email)`; the CHECKs of `admin_accounts`; `password_hash` and `password_changed_at` are both null or both set | the unique key | implemented |
+| `portal_identities` | A provider identity of an account | PK `(provider, subject)`; `UNIQUE (account_id, provider)`; `CHECK provider = 'google'`; subject 1 to 255 characters | the two keys | implemented |
+| `portal_registrations` | An open registration. No account yet | `UNIQUE (email)`; `CHECK expires_at > requested_at` | `(requested_at)` for the purge | implemented |
+| `portal_password_resets` | The one open reset of an account | PK `account_id`; `UNIQUE (id)`; `CHECK expires_at > requested_at` | `(expires_at)` for the purge | implemented |
+| `portal_mail_requests` | Dedupe and hourly limit of mails (BR21, BR27). Also written for an unknown email, so both cases cost the same | PK `(kind, email_hash)`; `CHECK kind`; `CHECK sent_count >= 1` | `(last_sent_at)` for the purge | implemented |
+| `mail_deliveries` | Platform table: one row per mail that left or may have left (J03). No address, no text | PK `mail_id` | `(claimed_at)` for the purge | implemented |
+| `portal_sessions` | Revocable session | as `admin_sessions` | as `admin_sessions` | implemented |
 
 ## Normalization
 

@@ -1,7 +1,7 @@
 # Portal auth — UI
 
 App: `apps/portal-web` (ADR 0005), port 5185. Design rules: `docs/DESIGN.md`. Name in the shell: Aksara Portal.
-Feature code: `apps/portal-web/src/lib/features/auth/`. Status of every item: planned.
+Feature code: `apps/portal-web/src/lib/features/auth/`. Status of every item: implemented.
 
 ## Screen flow
 
@@ -25,15 +25,15 @@ flowchart LR
 
 | Route | Purpose | Floorplan | Permission checked in the BFF | Actions | Status |
 |---|---|---|---|---|---|
-| `/login` | Password or Google | Sign-in | public | sign in, continue with Google | planned |
-| `/login/google/callback` | Return address of Google. No page: it redirects | – | public, needs the flow cookie | – | planned |
-| `/login/link` | Password once, to link Google | Sign-in | needs the link cookie | link, back to sign-in | planned |
-| `/register` | Name and email, or Google | Sign-in | public | register, continue with Google | planned |
-| `/register/confirm` | First password | Sign-in | needs the token of the mail | save | planned |
-| `/forgot-password` | Ask for a reset link | Sign-in | public | send | planned |
-| `/reset-password` | New password | Sign-in | needs the token of the mail | save | planned |
-| `/` | Empty home until the next module | Overview | authenticated | – | planned |
-| `/account` | Profile, password, own sessions | Object page | authenticated | change password, end a session | planned |
+| `/login` | Password or Google | Sign-in | public | sign in, continue with Google | implemented |
+| `/login/google/callback` | Return address of Google. No page: it redirects | – | public, needs the flow cookie | – | implemented |
+| `/login/link` | Password once, to link Google | Sign-in | needs the link cookie | link, back to sign-in | implemented |
+| `/register` | Name and email, or Google | Sign-in | public | register, continue with Google | implemented |
+| `/register/confirm` | First password | Sign-in | needs the token of the mail | save | implemented |
+| `/forgot-password` | Ask for a reset link | Sign-in | public | send | implemented |
+| `/reset-password` | New password | Sign-in | needs the token of the mail | save | implemented |
+| `/` | Empty home until the next module | Overview | authenticated | – | implemented |
+| `/account` | Profile, password, own sessions | Object page | authenticated | change password, end a session | implemented |
 
 ## Elements
 

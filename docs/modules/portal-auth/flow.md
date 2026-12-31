@@ -1,6 +1,6 @@
 # Portal auth — Flows
 
-Status of every flow: planned. The decisions behind them: ADR 0021.
+Status of every flow: implemented. The decisions behind them: ADR 0021.
 
 ## Account lifecycle
 
@@ -18,11 +18,11 @@ stateDiagram-v2
 
 | Transition | Who | Guard | Side effects | Status |
 |---|---|---|---|---|
-| register | visitor | limits BR21, BR22 | outbox: confirmation mail, or the "account exists" mail | planned |
-| link used | holder of the link | row exists and is in time | account, audit; the registration is deleted | planned |
-| Google sign-up | Google identity | `email_verified`, Google owns the address (BR17), no account with the email | account, identity, session, audit; the registration is deleted | planned |
-| reset finished | holder of the link | row exists and is in time | new hash, lock removed, every session ended, audit, outbox: notice | planned |
-| Google link | holder of the challenge | right password, not locked, password not changed since | identity, session, audit | planned |
+| register | visitor | limits BR21, BR22 | outbox: confirmation mail, or the "account exists" mail | implemented |
+| link used | holder of the link | row exists and is in time | account, audit; the registration is deleted | implemented |
+| Google sign-up | Google identity | `email_verified`, Google owns the address (BR17), no account with the email | account, identity, session, audit; the registration is deleted | implemented |
+| reset finished | holder of the link | row exists and is in time | new hash, lock removed, every session ended, audit, outbox: notice | implemented |
+| Google link | holder of the challenge | right password, not locked, password not changed since | identity, session, audit | implemented |
 
 ## Mail link
 
@@ -97,10 +97,10 @@ The name comes from Google, cut to 120 characters. Without a name, the part befo
 
 | Name | Trigger | Idempotency key | Retry | Status |
 |---|---|---|---|---|
-| `portal_auth.confirmation_mail` | outbox after a registration | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | planned |
-| `portal_auth.account_exists_mail` | outbox after a registration of a known email | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | planned |
-| `portal_auth.reset_mail` | outbox after a reset request | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | planned |
-| `portal_auth.password_changed_mail` | outbox after a finished reset | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | planned |
-| `retention.portal_auth` | daily schedule | none, `DELETE` by predicate | next run | planned |
+| `portal_auth.confirmation_mail` | outbox after a registration | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | implemented |
+| `portal_auth.account_exists_mail` | outbox after a registration of a known email | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | implemented |
+| `portal_auth.reset_mail` | outbox after a reset request | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default; stops when the row is gone | implemented |
+| `portal_auth.password_changed_mail` | outbox after a finished reset | mail id in `mail_deliveries` | refused: outbox, about 61 minutes; other errors: platform default | implemented |
+| `retention.portal_auth` | daily schedule | none, `DELETE` by predicate | next run | implemented |
 
 No other module calls this module. Later modules take the Portal actor from the extractor.
