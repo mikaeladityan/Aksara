@@ -40,6 +40,16 @@ Coverage: C8 Clear (T09, L016), C11 N/A (no contract change), C13 Clear (T1); ev
 
 ## Record
 
+Bug: CI of `main` failed in a statement count test that passed on the same code in the pull request.
+Root cause: the pool of the app opened a new connection inside a counted request — evidence: CI run 53046589353, and 1 of 32 local rounds under CPU load.
+Fix: `count_statements` refuses an app with more than one connection, and the two tests use one connection (`d6edf3f`).
+Test: with the helper alone, the tests of the members and the close failed at every run. Then all four passed, also in 60 seconds of rounds under CPU load.
+Verification: `backend-verify` on `d6edf3f`: fmt, clippy, `cargo test --workspace`, rules, sqlx check: exit 0.
+Security: no product code changes, so no finding.
+Review: `docs/reviews/2027-01-01-statement-count-flake-code.md`
+Related risks: three older tests count on the plain test pool: `portal/auth/tests.rs:145`, `admin/auth/authenticate.rs:381`, and `admin/auth/repository.rs:635`, all below
+`apps/core-api/src/modules/`. That pool runs no `SET ROLE`, and none of them has failed. They are outside this plan: a follow-up.
+
 UAT: n/a — only test code changes
 
-Lessons: PENDING
+Lessons: L016, with the return of the mistake and its new guard
