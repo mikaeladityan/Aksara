@@ -21,7 +21,7 @@ async function read<T>(path: string): Promise<T> {
 
 export const checkMailpit = () => read<unknown>("info");
 
-/** The mails of one recipient, newest first. `since` leaves out those of an earlier run. */
+/** The mails of one recipient, newest first. `since` leaves out the earlier ones. */
 export async function mailsTo(email: string, subject?: string, since = 0): Promise<Summary[]> {
   const query = encodeURIComponent(`to:"${email}"`);
   const { messages } = await read<{ messages: Summary[] }>(`search?query=${query}&limit=50`);

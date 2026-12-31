@@ -56,16 +56,15 @@ export async function fillConfirm(page: Page, password: string) {
 
 /** An account made on the screens: the form, the mail, the link, and the password. */
 export async function createAccount(page: Page, person = draft()): Promise<Person> {
+  // Mails of an earlier case stay in the inbox, and the fixed Google addresses have some.
+  const since = Date.now();
   await register(page, person);
-  const mail = await waitForMail(person.email.toLowerCase(), SUBJECTS.confirm, 1, startOfRun);
+  const mail = await waitForMail(person.email.toLowerCase(), SUBJECTS.confirm, 1, since);
   await open(page, await linkIn(mail, "/register/confirm"));
   await fillConfirm(page, person.password);
   await page.waitForURL("/login?reason=confirmed");
   return person;
 }
-
-/** Mails of an earlier run stay in the inbox, and the fixed Google addresses have some. */
-export const startOfRun = Date.now() - 60_000;
 
 export async function fillSignIn(page: Page, email: string, password: string) {
   await page.getByRole("textbox", { name: "Email" }).fill(email);
