@@ -1,6 +1,6 @@
 import { ApiError } from "@aksara/web-core/api-error";
 import { formatRelativeMinutes } from "@aksara/web-core/format";
-import type { NoticeReason } from "./schema.ts";
+import type { NoticeReason, RegisterReason } from "./schema.ts";
 
 export const INVALID_CREDENTIALS = "Email atau password salah.";
 export const CHECK_EMAIL = "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit.";
@@ -44,4 +44,11 @@ export const NOTICES: Record<NoticeReason, { tone: "info" | "success"; text: str
     text: "Email ini terhubung ke akun Google lain. Masuk dengan password, atau buat password lewat Lupa password.",
   },
   link_expired: { tone: "info", text: "Waktu habis. Masuk lagi dengan Google." },
+};
+
+export const REGISTER_NOTICES: Record<RegisterReason, { tone: "info"; text: string }> = {
+  google_confirm: {
+    tone: "info",
+    text: "Konfirmasi email ini dulu. Daftar di bawah, buka tautan di email, lalu hubungkan Google saat masuk.",
+  },
 };

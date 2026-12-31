@@ -29,3 +29,23 @@ test("the form leaves the check to our schema", async () => {
     .toHaveAttribute("type", "text");
   expect(document.querySelector("form")?.noValidate).toBe(false);
 });
+
+const confirm = { tone: "info", text: "Konfirmasi email ini dulu." } as const;
+
+test("shows the notice above the form (AC27)", async () => {
+  const form = await superValidate(zod4(registerForm));
+  await render(Page, { data: { form, notice: confirm } } as never); // reason: the page reads form and notice
+
+  await expect.element(page.getByText(confirm.text)).toBeVisible();
+});
+
+test("the notice leaves once the registration is sent", async () => {
+  const form = await superValidate(
+    { name: "Budi", email: "budi@example.test" },
+    zod4(registerForm),
+  );
+  form.message = { type: "success", text: "Cek email Anda." };
+  await render(Page, { data: { form, notice: confirm } } as never); // reason: the page reads form and notice
+
+  await expect.element(page.getByText(confirm.text)).not.toBeInTheDocument();
+});

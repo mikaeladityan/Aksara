@@ -3,16 +3,18 @@ import { fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
 import type { z } from "zod";
-import { CHECK_EMAIL, publicTexts } from "#lib/features/auth/messages.ts";
+import { CHECK_EMAIL, publicTexts, REGISTER_NOTICES } from "#lib/features/auth/messages.ts";
 import { redirectTarget } from "#lib/features/auth/redirect.ts";
-import { registerForm } from "#lib/features/auth/schema.ts";
+import { registerForm, registerReason } from "#lib/features/auth/schema.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
   if (await event.locals.actor()) redirect(303, redirectTarget(event.url));
+  const reason = registerReason.parse(event.url.searchParams.get("reason") ?? undefined);
   return {
     form: await superValidate<z.infer<typeof registerForm>, FormMessage>(zod4(registerForm)),
+    notice: reason ? REGISTER_NOTICES[reason] : null,
   };
 };
 

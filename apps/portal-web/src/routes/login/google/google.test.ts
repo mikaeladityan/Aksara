@@ -194,6 +194,17 @@ describe("callback", () => {
     expect(cookies.deleted.map((call) => call.name)).toEqual([FLOW]);
   });
 
+  test("an address that Google does not own goes to the registration, with the return page (BR28, AC27)", async () => {
+    fakeFetch({ status: 409, body: { code: "google_confirm_email" } });
+    const cookies = flowCookie();
+    expect(await callback(undefined, cookies)).toEqual({
+      status: 303,
+      location: "/register?reason=google_confirm&redirect=%2Faccount",
+    });
+    expect(cookies.written).toEqual([]);
+    expect(cookies.deleted.map((call) => call.name)).toEqual([FLOW]);
+  });
+
   test("a cancel at Google deletes the flow cookie and calls no API (AC23)", async () => {
     const { requests } = fakeFetch({ status: 500 });
     const cookies = flowCookie();

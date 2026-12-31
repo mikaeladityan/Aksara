@@ -61,6 +61,26 @@ test("a signed-in person leaves for the home page", async () => {
 });
 
 describe("load", () => {
+  const notice = async (search: string) => {
+    const event = publicEvent({ url: `/register${search}` });
+    const { result } = await outcome(load(event as never)); // reason: the route's own event type
+    return (result as { notice: unknown }).notice; // reason: the load's own result type
+  };
+
+  test("explains the mail step after a Google address that Google does not own (BR28, AC27)", async () => {
+    expect(await notice("?reason=google_confirm")).toEqual({
+      tone: "info",
+      text: "Konfirmasi email ini dulu. Daftar di bawah, buka tautan di email, lalu hubungkan Google saat masuk.",
+    });
+  });
+
+  test.each(["", "?reason=ended", "?reason=<script>"])(
+    "drops any other reason: %s",
+    async (search) => {
+      expect(await notice(search)).toBeNull();
+    },
+  );
+
   test("gives an empty form to a visitor", async () => {
     const event = publicEvent({ url: "/register" });
     const { result } = await outcome(load(event as never)); // reason: the route's own event type

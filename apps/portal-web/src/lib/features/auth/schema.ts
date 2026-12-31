@@ -85,3 +85,7 @@ export const noticeReason = z
   .optional()
   .catch(undefined);
 export type NoticeReason = NonNullable<z.infer<typeof noticeReason>>;
+
+/** The `reason` of /register (ui.md). Any other value is dropped. */
+export const registerReason = z.enum(["google_confirm"]).optional().catch(undefined);
+export type RegisterReason = NonNullable<z.infer<typeof registerReason>>;

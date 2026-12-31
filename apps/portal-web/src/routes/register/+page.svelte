@@ -7,6 +7,7 @@
   import { superForm } from "sveltekit-superforms";
   import { zod4Client } from "sveltekit-superforms/adapters";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import AuthCard from "#lib/features/auth/components/auth-card.svelte";
   import CheckEmail from "#lib/features/auth/components/check-email.svelte";
   import GoogleButton from "#lib/features/auth/components/google-button.svelte";
@@ -26,10 +27,16 @@
 <svelte:head><title>Daftar · Aksara Portal</title></svelte:head>
 
 <AuthCard heading="Buat akun Aksara Portal">
+  {#snippet notice()}
+    {#if $message?.type !== "success"}
+      <FormAlert tone={data.notice?.tone} message={data.notice?.text} />
+    {/if}
+  {/snippet}
+
   {#if $message?.type === "success"}
     <CheckEmail email={$form.email} text={$message.text} />
   {:else}
-    <GoogleButton action={resolve("login/google")} />
+    <GoogleButton action={resolve("login/google") + page.url.search} />
     <form method="POST" {@attach fromAction(enhance)} class="flex flex-col gap-4">
       <Field label="Nama" required requiredMark={false} errors={$errors.name}>
         {#snippet children(control)}

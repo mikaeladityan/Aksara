@@ -38,6 +38,10 @@ export const GET: RequestHandler = async (event) => {
       }),
     );
   } catch (cause) {
+    // Google does not own the address: the person confirms it by mail first (BR28).
+    if (cause instanceof ApiError && cause.code === "google_confirm_email") {
+      redirect(303, withRedirect("/register", target, "google_confirm"));
+    }
     const reason =
       cause instanceof ApiError && Object.hasOwn(REASONS, cause.code)
         ? REASONS[cause.code]
