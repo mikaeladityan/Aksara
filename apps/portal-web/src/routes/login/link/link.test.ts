@@ -75,7 +75,9 @@ test.each([
   const cookies = linkCookie();
   const result = await formResult(submit("", cookies));
   expect(result.status).toBe(401);
-  expect(result.form.message?.text).toBe("Password salah.");
+  expect(result.form.message?.text).toBe(
+    "Password salah. Setelah 5 kali salah, tunggu 15 menit atau pakai Lupa password.",
+  );
   expect(result.form.data.password).toBe("");
   expect(cookies.deleted).toEqual([]);
 });

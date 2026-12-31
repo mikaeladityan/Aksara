@@ -70,7 +70,7 @@ describe("load", () => {
   test("explains the mail step after a Google address that Google does not own (BR28, AC27)", async () => {
     expect(await notice("?reason=google_confirm")).toEqual({
       tone: "info",
-      text: "Konfirmasi email ini dulu. Daftar di bawah, buka tautan di email, lalu hubungkan Google saat masuk.",
+      text: "Email akun Google Anda perlu dikonfirmasi. Daftar di bawah dengan email itu, buka tautannya, lalu hubungkan Google saat masuk.",
     });
   });
 

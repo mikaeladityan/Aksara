@@ -3,7 +3,7 @@ import { fail, redirect } from "@sveltejs/kit";
 import { message, superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
 import type { z } from "zod";
-import { publicTexts } from "#lib/features/auth/messages.ts";
+import { publicTexts, WRONG_LINK_PASSWORD } from "#lib/features/auth/messages.ts";
 import { redirectTarget, withRedirect } from "#lib/features/auth/redirect.ts";
 import { linkForm } from "#lib/features/auth/schema.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
@@ -49,7 +49,7 @@ export const actions = {
         );
       }
       if (cause instanceof ApiError && (cause.status === 401 || cause.status === 422)) {
-        return message(form, { type: "error", text: "Password salah." }, { status: 401 });
+        return message(form, { type: "error", text: WRONG_LINK_PASSWORD }, { status: 401 });
       }
       return failForm(form, cause, event.locals.requestId, { text: publicTexts(cause) });
     }

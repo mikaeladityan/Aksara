@@ -2,7 +2,10 @@ import { ApiError } from "@aksara/web-core/api-error";
 import { formatRelativeMinutes } from "@aksara/web-core/format";
 import type { NoticeReason, RegisterReason } from "./schema.ts";
 
-export const INVALID_CREDENTIALS = "Email atau password salah.";
+// Always the full text: it tells nothing about a lock.
+const LOCK_HINT = "Setelah 5 kali salah, tunggu 15 menit atau pakai Lupa password.";
+export const INVALID_CREDENTIALS = `Email atau password salah. ${LOCK_HINT}`;
+export const WRONG_LINK_PASSWORD = `Password salah. ${LOCK_HINT}`;
 export const CHECK_EMAIL = "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit.";
 export const COMMON_PASSWORD = "Password ini terlalu umum atau mirip nama dan email Anda.";
 const UNAVAILABLE = "Layanan masuk sedang terganggu. Coba lagi sebentar lagi.";
@@ -49,6 +52,6 @@ export const NOTICES: Record<NoticeReason, { tone: "info" | "success"; text: str
 export const REGISTER_NOTICES: Record<RegisterReason, { tone: "info"; text: string }> = {
   google_confirm: {
     tone: "info",
-    text: "Konfirmasi email ini dulu. Daftar di bawah, buka tautan di email, lalu hubungkan Google saat masuk.",
+    text: "Email akun Google Anda perlu dikonfirmasi. Daftar di bawah dengan email itu, buka tautannya, lalu hubungkan Google saat masuk.",
   },
 };
