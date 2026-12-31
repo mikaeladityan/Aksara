@@ -13,7 +13,7 @@ The server ran with `ADDRESS_HEADER=x-forwarded-for`. Playwright sends that head
 
 ## Rule
 
-Set ADDRESS_HEADER on a UAT server only for the scripted run. Start it without the setting for a run in a normal browser.
+Set ADDRESS_HEADER on a UAT server only for the scripted run. A normal browser does not send that header.
 
 ## Guard
 
