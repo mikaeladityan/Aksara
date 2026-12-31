@@ -30,13 +30,13 @@ Coverage: C8 Clear (T09, L016), C11 N/A (no contract change), C13 Clear (T1); ev
 
 ## Execution Context
 
-- Plan approved: PENDING
+- Plan approved: user, 2027-01-01 (Plan stop, flow §5)
 - Execution mode: 1 (after the Plan stop; flow §5)
 - Session environment: Env: local-dev · Harness: orca 1.4.329 · Session: claude:opus-5.6
-- Main executor: PENDING
-- Code reviewer: PENDING
+- Main executor: claude:sonnet
+- Code reviewer: codex:gpt-6-luna high
 - Review cap: 5
-- Finish: push + PR + CI check; the merge waits for the user
+- Finish: push + PR + CI check + merge (user, 2027-01-01)
 
 ## Record
 
