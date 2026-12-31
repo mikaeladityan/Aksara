@@ -40,7 +40,7 @@
         </div>
       {/each}
     </dl>
-    <p class="text-xs text-muted-foreground">Data ini diubah oleh admin lain.</p>
+    <p class="text-xs text-muted-foreground">Data ini hanya bisa diubah oleh admin lain.</p>
   </div>
 
   <section aria-labelledby="security" class="flex flex-col gap-3">

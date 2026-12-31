@@ -9,11 +9,10 @@
     404: NOT_FOUND,
   };
   const title = $derived(TITLE[page.status] ?? "Terjadi kesalahan");
-  // The framework has no text for a missing page beyond the title. A 404 of the API keeps its own.
+  // A missing page: a reload or a help code cannot help. A 404 of the API keeps its own text.
+  const missing = $derived(page.status === 404 && page.error?.message === NOT_FOUND);
   const message = $derived(
-    page.error?.message === NOT_FOUND
-      ? "Periksa alamatnya, atau kembali ke beranda."
-      : page.error?.message,
+    missing ? "Periksa alamatnya, atau kembali ke beranda." : page.error?.message,
   );
 </script>
 
@@ -21,11 +20,13 @@
 <main class="mx-auto flex max-w-md flex-col gap-3 p-6">
   <h1 class="text-2xl font-bold tracking-tight">{title}</h1>
   <p class="text-sm text-muted-foreground">{message}</p>
-  {#if page.error?.requestId}
+  {#if !missing && page.error?.requestId}
     <p class="text-xs text-muted-foreground">Kode bantuan: {page.error.requestId}</p>
   {/if}
   <div class="flex gap-2">
-    <Button onclick={() => location.reload()}>Coba lagi</Button>
-    <Button variant="outline" href={resolve("")}>Ke beranda</Button>
+    {#if !missing}
+      <Button onclick={() => location.reload()}>Coba lagi</Button>
+    {/if}
+    <Button variant={missing ? "default" : "outline"} href={resolve("")}>Ke beranda</Button>
   </div>
 </main>

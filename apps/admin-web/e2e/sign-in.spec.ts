@@ -390,6 +390,8 @@ test("AC17 an unknown page shows Indonesian text only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
   await expect(page.getByText("Periksa alamatnya, atau kembali ke beranda.")).toBeVisible();
   await expect(page.getByText("Not Found")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Coba lagi" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ke beranda" })).toBeVisible();
 });
 
 test("AC6 a cross-site post is refused", async ({ page, browser, baseURL }) => {
