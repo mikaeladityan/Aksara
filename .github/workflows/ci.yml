@@ -61,6 +61,7 @@ jobs:
               - '!.gemini/**'
               - '!**/*.md'
               - '!apps/admin-web/**'
+              - '!apps/portal-web/**'
               - '!packages/**'
               - '!bun.lock'
             frontend:
