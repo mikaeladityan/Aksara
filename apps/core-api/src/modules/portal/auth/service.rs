@@ -431,8 +431,10 @@ async fn open_session(
     .await?;
     let ended = repository::revoke_sessions_above(conn, actor.user_id(), MAX_LIVE_SESSIONS).await?;
     let mut payload = serde_json::json!({ "session_id": session.id, "method": method });
-    if !ended.is_empty() {
-        payload["ended_session_ids"] = serde_json::json!(ended);
+    if !ended.is_empty()
+        && let Some(fields) = payload.as_object_mut()
+    {
+        fields.insert("ended_session_ids".to_owned(), serde_json::json!(ended));
     }
     let action = "portal_auth.login";
     record(conn, actor, action, actor.user_id(), Some(payload)).await?;
