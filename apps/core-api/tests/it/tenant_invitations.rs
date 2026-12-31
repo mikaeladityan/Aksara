@@ -257,6 +257,50 @@ async fn a_replayed_invite_keeps_one_invitation(pool: PgPool) {
     assert_eq!(app.count("SELECT count(*) FROM outbox_jobs").await, 1);
 }
 
+/// Uses up the mail limit of the client address: a request without an address shares one bucket.
+async fn use_up_the_address_limit(app: &TestApp, owner: &Owner) {
+    // MAIL_IP_LIMIT is 60 an hour. The daily limit of BR8 answers first, so age the sends.
+    for k in 0..60 {
+        let response = invite(app, owner, &format!("fill{k}@example.test"), &["teacher"]).await;
+        if response.status() == StatusCode::TOO_MANY_REQUESTS {
+            assert_eq!(body_json(response).await["code"], "rate_limited", "{k}");
+            return;
+        }
+        sqlx::query("UPDATE portal_invitation_sends SET sent_at = now() - interval '25 hours'")
+            .execute(app.pool())
+            .await
+            .unwrap();
+    }
+}
+
+#[sqlx::test]
+async fn a_replay_passes_when_the_address_limit_is_used_up(pool: PgPool) {
+    // S11, T08: a replay sends no mail, so it takes nothing from the limit of the address.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let (invite_key, resend_key) = (Uuid::now_v7(), Uuid::now_v7());
+    let actor = (budi.token.as_str(), budi.tenant);
+    let first = invite_keyed(&app, actor, invite_key, SARI, &["teacher"]).await;
+    assert_eq!(first.status(), StatusCode::CREATED);
+    let first = body_json(first).await;
+    let id = Uuid::parse_str(first["id"].as_str().unwrap()).unwrap();
+    let again = resend(&app, &budi.token, budi.tenant, id, resend_key).await;
+    assert_eq!(again.status(), StatusCode::NO_CONTENT);
+    use_up_the_address_limit(&app, &budi).await;
+
+    let invite_replay = invite_keyed(&app, actor, invite_key, SARI, &["teacher"]).await;
+    let resend_replay = resend(&app, &budi.token, budi.tenant, id, resend_key).await;
+
+    assert_eq!(invite_replay.status(), StatusCode::CREATED);
+    assert_eq!(body_json(invite_replay).await, first);
+    assert_eq!(resend_replay.status(), StatusCode::NO_CONTENT);
+    let new_invite = invite(&app, &budi, "new@example.test", &["teacher"]).await;
+    let new_resend = resend(&app, &budi.token, budi.tenant, id, Uuid::now_v7()).await;
+    for response in [new_invite, new_resend] {
+        expect_code(response, StatusCode::TOO_MANY_REQUESTS, "rate_limited").await;
+    }
+}
+
 #[sqlx::test]
 async fn parallel_invites_with_one_key_keep_one_invitation(pool: PgPool) {
     // T08.

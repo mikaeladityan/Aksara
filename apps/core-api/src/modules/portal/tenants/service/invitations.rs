@@ -80,7 +80,11 @@ impl PortalTenantsService {
         ip: Option<IpAddr>,
         input: InvitationRequest,
     ) -> Result<TenantInvitationDto, TenantError> {
-        self.auth.limit_mail_request(ip).await?;
+        let scope = Scope {
+            actor_id: member.actor.user_id(),
+            key,
+        };
+        self.limit_new_mail_request(&scope, ip).await?;
         let tenant_id = member.tenant_id;
         let email = input.email.trim().to_lowercase();
         let roles: Vec<String> = input
@@ -88,10 +92,6 @@ impl PortalTenantsService {
             .iter()
             .map(|role| role.code().to_owned())
             .collect();
-        let scope = Scope {
-            actor_id: member.actor.user_id(),
-            key,
-        };
         let hash = idempotency::request_hash(INVITE, &(tenant_id, &email, &roles))?;
 
         let mut tx = db::begin_tenant(&self.db, tenant_id).await?;
@@ -141,12 +141,12 @@ impl PortalTenantsService {
         ip: Option<IpAddr>,
         id: Uuid,
     ) -> Result<(), TenantError> {
-        self.auth.limit_mail_request(ip).await?;
-        let tenant_id = member.tenant_id;
         let scope = Scope {
             actor_id: member.actor.user_id(),
             key,
         };
+        self.limit_new_mail_request(&scope, ip).await?;
+        let tenant_id = member.tenant_id;
         let hash = idempotency::request_hash(RESEND, &(tenant_id, id))?;
 
         let mut tx = db::begin_tenant(&self.db, tenant_id).await?;
@@ -201,6 +201,19 @@ impl PortalTenantsService {
             AuditEntry::new(&fresh.actor, "portal_tenants.withdraw", id).for_tenant(tenant_id);
         audit::record(&mut *tx, entry).await?;
         tx.commit().await?;
+        Ok(())
+    }
+
+    /// The limit per client address (S15). A known key sends nothing more, so its replay is not counted
+    /// (S11).
+    async fn limit_new_mail_request(
+        &self,
+        scope: &Scope,
+        ip: Option<IpAddr>,
+    ) -> Result<(), TenantError> {
+        if !idempotency::is_known(&self.db, scope).await? {
+            self.auth.limit_mail_request(ip).await?;
+        }
         Ok(())
     }
 
