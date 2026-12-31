@@ -34,6 +34,8 @@ pub(super) struct SessionContext {
     pub email: String,
     pub has_password: bool,
     pub google_linked: bool,
+    /// The Lembaga of the session (BR15). Unchecked: each tenant route reads the membership again.
+    pub active_tenant_id: Option<Uuid>,
     /// The session was last seen more than a minute ago; the caller may `touch_session`.
     pub needs_touch: bool,
 }

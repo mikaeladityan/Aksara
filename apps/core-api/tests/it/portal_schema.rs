@@ -24,6 +24,7 @@ const TABLES: [Grants; 7] = [
         &[
             "failed_login_count",
             "last_login_at",
+            "last_tenant_id",
             "locked_until",
             "password_changed_at",
             "password_hash",
@@ -50,7 +51,7 @@ const TABLES: [Grants; 7] = [
     (
         "portal_sessions",
         &["DELETE", "INSERT", "SELECT"],
-        &["last_seen_at", "revoked_at"],
+        &["active_tenant_id", "last_seen_at", "revoked_at"],
     ),
 ];
 

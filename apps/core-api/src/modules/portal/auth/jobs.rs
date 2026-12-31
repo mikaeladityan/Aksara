@@ -118,7 +118,8 @@ impl MailQueues {
     }
 }
 
-async fn push_job<T>(
+/// Parses the payload and pushes it under the outbox id (J03). The other Portal modules use it too.
+pub(crate) async fn push_job<T>(
     queue: &JobQueue<T>,
     key: Uuid,
     payload: serde_json::Value,

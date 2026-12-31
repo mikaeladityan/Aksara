@@ -11,7 +11,10 @@ use platform::{
 use uuid::Uuid;
 
 use crate::{
-    modules::portal::auth::{MailQueues, register_mail_workers},
+    modules::portal::{
+        auth::{MailQueues, register_mail_workers},
+        tenants::TenantQueues,
+    },
     schedules,
     state::AppState,
 };
@@ -20,6 +23,7 @@ use crate::{
 /// uses the outbox id as the idempotency key (J03).
 struct AppDispatch {
     portal_mail: MailQueues,
+    portal_tenants: TenantQueues,
 }
 
 impl Dispatch for AppDispatch {
@@ -29,7 +33,10 @@ impl Dispatch for AppDispatch {
         key: Uuid,
         payload: serde_json::Value,
     ) -> Result<(), DispatchError> {
-        // One module has queues. A second one adds its own arm by queue prefix.
+        // One arm per module, by queue prefix.
+        if queue.starts_with("portal_tenants.") {
+            return self.portal_tenants.push(queue, key, payload).await;
+        }
         self.portal_mail.push(queue, key, payload).await
     }
 }
@@ -40,7 +47,10 @@ pub async fn run(state: AppState) -> anyhow::Result<()> {
     let mut monitor = register_mail_workers(monitor, &mail, &state.portal_mail);
 
     if state.config.worker_run_schedules {
-        let dispatch = Arc::new(AppDispatch { portal_mail: mail });
+        let dispatch = Arc::new(AppDispatch {
+            portal_mail: mail,
+            portal_tenants: TenantQueues::new(&state.redis),
+        });
         monitor = schedules::register(monitor, &state, dispatch)?;
     }
 
@@ -54,7 +64,10 @@ mod tests {
     use uuid::Uuid;
 
     use super::AppDispatch;
-    use crate::{config::Config, modules::portal::auth::MailQueues};
+    use crate::{
+        config::Config,
+        modules::portal::{auth::MailQueues, tenants::TenantQueues},
+    };
 
     async fn dispatcher() -> AppDispatch {
         let url = Config::for_tests().redis_url;
@@ -62,6 +75,7 @@ mod tests {
         let redis = client.get_connection_manager().await.unwrap();
         AppDispatch {
             portal_mail: MailQueues::new(&redis),
+            portal_tenants: TenantQueues::new(&redis),
         }
     }
 
@@ -74,6 +88,35 @@ mod tests {
             .await;
 
         assert!(matches!(result, Err(DispatchError::UnknownQueue(_))));
+    }
+
+    #[tokio::test]
+    async fn the_relay_dispatcher_knows_the_invitation_queue() {
+        let dispatcher = dispatcher().await;
+        let id = Uuid::now_v7();
+        let payload = serde_json::json!({ "tenant_id": id, "invitation_id": id, "mail_id": id });
+        let queue = "portal_tenants.invitation_mail";
+
+        let pushed = dispatcher.push(queue, Uuid::now_v7(), payload).await;
+        let unknown = dispatcher
+            .push("portal_tenants.nope", Uuid::now_v7(), serde_json::json!({}))
+            .await;
+
+        assert!(pushed.is_ok(), "{pushed:?}");
+        assert!(matches!(unknown, Err(DispatchError::UnknownQueue(_))));
+    }
+
+    #[tokio::test]
+    async fn the_relay_dispatcher_knows_the_closing_queue() {
+        let dispatcher = dispatcher().await;
+        let id = Uuid::now_v7();
+        let payload = serde_json::json!({ "tenant_id": id, "account_id": id, "mail_id": id });
+
+        let pushed = dispatcher
+            .push("portal_tenants.closed_mail", Uuid::now_v7(), payload)
+            .await;
+
+        assert!(pushed.is_ok(), "{pushed:?}");
     }
 
     #[tokio::test]

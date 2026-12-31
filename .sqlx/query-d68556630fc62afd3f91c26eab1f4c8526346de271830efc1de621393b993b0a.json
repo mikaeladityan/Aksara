@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_invitations\n            SET expires_at = clock_timestamp() + interval '7 days', updated_at = clock_timestamp()\n          WHERE tenant_id = $1 AND id = $2 AND status = 'open' AND expires_at > clock_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d68556630fc62afd3f91c26eab1f4c8526346de271830efc1de621393b993b0a"
+}

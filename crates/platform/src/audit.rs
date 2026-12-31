@@ -15,6 +15,7 @@ pub struct AuditEntry<'a> {
     action: &'a str,
     entity_id: Uuid,
     payload: Option<serde_json::Value>,
+    tenant_id: Option<Uuid>,
 }
 
 /// A person, or a job without a person.
@@ -37,7 +38,15 @@ impl<'a> AuditEntry<'a> {
             action,
             entity_id,
             payload: None,
+            tenant_id: None,
         }
+    }
+
+    /// The Tenant of the change. A reader of its history filters by it (S09).
+    #[must_use]
+    pub fn for_tenant(mut self, tenant_id: Uuid) -> Self {
+        self.tenant_id = Some(tenant_id);
+        self
     }
 
     /// Attaches the changed fields. Do not include secrets or personal data the audit reader does not need.
@@ -51,8 +60,8 @@ impl<'a> AuditEntry<'a> {
 /// Inserts the entry with the id of the running request. Call it with the same transaction as the change it records.
 pub async fn record(db: impl PgExecutor<'_>, entry: AuditEntry<'_>) -> sqlx::Result<()> {
     sqlx::query!(
-        "INSERT INTO audit_logs (id, actor_id, actor_type, action, entity_id, payload, request_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        "INSERT INTO audit_logs (id, actor_id, actor_type, action, entity_id, payload, request_id, tenant_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         Uuid::now_v7(),
         entry.actor_id,
         entry.actor_type as ActorType,
@@ -60,6 +69,7 @@ pub async fn record(db: impl PgExecutor<'_>, entry: AuditEntry<'_>) -> sqlx::Res
         entry.entity_id,
         entry.payload,
         request_id::current(),
+        entry.tenant_id,
     )
     .execute(db)
     .await?;

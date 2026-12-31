@@ -7,7 +7,7 @@
     reason = "test helper: a failed query must abort the test"
 )]
 
-use sqlx::{Executor, PgPool};
+use sqlx::{Executor, PgConnection, PgPool};
 
 /// Holds rows of the platform and of Tenants (migration 20261230130001).
 const NO_RLS: &[&str] = &["audit_logs"];
@@ -34,11 +34,15 @@ SELECT name || ': row level security is not enabled and forced'
 UNION ALL
 SELECT name || ': no permissive policy'
   FROM tables WHERE tenant AND name <> ALL($1)
-   AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = tables.oid AND p.polpermissive)
+   AND NOT EXISTS (SELECT 1 FROM pg_policy p
+                    WHERE p.polrelid = tables.oid AND p.polpermissive AND pg_get_expr(p.polqual, p.polrelid) = $2)
 UNION ALL
 SELECT policies.tablename || ': policy ' || policies.policyname || ' is not the Tenant condition'
   FROM pg_policies policies
  WHERE schemaname = 'public' AND permissive = 'PERMISSIVE'
+   -- The two own-row read policies of ADR 0022, and nothing wider.
+   AND NOT (cmd = 'SELECT' AND with_check IS NULL
+            AND ((tablename = 'portal_members' AND qual = $3) OR (tablename = 'portal_invitations' AND qual = $4)))
    AND EXISTS (SELECT 1 FROM unnest(ARRAY[qual, with_check]) AS condition
                 WHERE condition IS NOT NULL AND condition <> $2)
 UNION ALL
@@ -65,11 +69,21 @@ ORDER BY 1"#;
 /// The text of `tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid)` in the catalog.
 const TENANT_CONDITION: &str = r#"(tenant_id = ( SELECT (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid AS "nullif"))"#;
 
+/// The own-row conditions of ADR 0022 in the catalog, for `portal_members` and `portal_invitations`.
+const OWN_MEMBER_CONDITION: &str = r#"(account_id = ( SELECT (NULLIF(current_setting('app.account_id'::text, true), ''::text))::uuid AS "nullif"))"#;
+const OWN_INVITATION_CONDITION: &str = r#"(email = ( SELECT NULLIF(current_setting('app.account_email'::text, true), ''::text) AS "nullif"))"#;
+
 async fn violations(pool: &PgPool) -> Vec<String> {
+    violations_in(&mut pool.acquire().await.unwrap()).await
+}
+
+async fn violations_in(conn: &mut PgConnection) -> Vec<String> {
     sqlx::query_scalar(VIOLATIONS)
         .bind(NO_RLS)
         .bind(TENANT_CONDITION)
-        .fetch_all(pool)
+        .bind(OWN_MEMBER_CONDITION)
+        .bind(OWN_INVITATION_CONDITION)
+        .fetch_all(conn)
         .await
         .unwrap()
 }
@@ -91,6 +105,83 @@ async fn a_correct_tenant_table_has_no_violation(pool: PgPool) {
     pool.execute(GOOD_TABLE).await.unwrap();
 
     assert_eq!(violations(&pool).await, Vec::<String>::new());
+}
+
+/// The two tables of ADR 0022 with their policies. The migrated database may already hold tables of these
+/// names, so the fixture replaces them; its transaction rolls back.
+const OWN_ROW_TABLES: &str = "DROP TABLE IF EXISTS portal_members, portal_invitations CASCADE;
+    CREATE TABLE portal_members (id UUID PRIMARY KEY, tenant_id UUID NOT NULL, account_id UUID NOT NULL);
+    CREATE TABLE portal_invitations (id UUID PRIMARY KEY, tenant_id UUID NOT NULL, email TEXT NOT NULL);
+    ALTER TABLE portal_members ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE portal_members FORCE ROW LEVEL SECURITY;
+    ALTER TABLE portal_invitations ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE portal_invitations FORCE ROW LEVEL SECURITY;
+    CREATE POLICY portal_members_tenant ON portal_members
+        USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
+    CREATE POLICY portal_invitations_tenant ON portal_invitations
+        USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
+    CREATE POLICY portal_members_own ON portal_members FOR SELECT
+        USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));
+    CREATE POLICY portal_invitations_own ON portal_invitations FOR SELECT
+        USING (email = (SELECT nullif(current_setting('app.account_email', true), '')));
+    GRANT SELECT ON portal_members, portal_invitations TO aksara_app;";
+
+#[sqlx::test]
+async fn the_own_row_read_policies_of_adr_0022_are_allowed(pool: PgPool) {
+    let mut tx = pool.begin().await.unwrap();
+    tx.execute(OWN_ROW_TABLES).await.unwrap();
+
+    let found = violations_in(&mut tx).await;
+
+    assert_eq!(found, Vec::<String>::new());
+}
+
+#[sqlx::test]
+async fn a_wider_own_row_policy_is_found(pool: PgPool) {
+    for (sql, expected) in [
+        (
+            "CREATE TABLE exams (id UUID PRIMARY KEY, tenant_id UUID NOT NULL, account_id UUID);
+             ALTER TABLE exams ENABLE ROW LEVEL SECURITY;
+             ALTER TABLE exams FORCE ROW LEVEL SECURITY;
+             CREATE POLICY exams_tenant ON exams
+                 USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
+             CREATE POLICY exams_own ON exams FOR SELECT
+                 USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid))",
+            "exams: policy exams_own is not the Tenant condition",
+        ),
+        (
+            "DROP POLICY portal_members_own ON portal_members;
+             CREATE POLICY portal_members_own ON portal_members
+                 USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid))",
+            "portal_members: policy portal_members_own is not the Tenant condition",
+        ),
+        (
+            "ALTER POLICY portal_members_own ON portal_members
+                 USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid) OR true)",
+            "portal_members: policy portal_members_own is not the Tenant condition",
+        ),
+        (
+            "ALTER POLICY portal_invitations_own ON portal_invitations
+                 USING (account_id_is_not_used())",
+            "portal_invitations: policy portal_invitations_own is not the Tenant condition",
+        ),
+        (
+            "DROP POLICY portal_members_tenant ON portal_members",
+            "portal_members: no permissive policy",
+        ),
+    ] {
+        let mut tx = pool.begin().await.unwrap();
+        tx.execute(OWN_ROW_TABLES).await.unwrap();
+        tx.execute("CREATE FUNCTION account_id_is_not_used() RETURNS BOOLEAN LANGUAGE sql AS $f$ SELECT true $f$")
+            .await
+            .unwrap();
+        tx.execute(sql).await.unwrap();
+
+        let found = violations_in(&mut tx).await;
+
+        assert!(found.iter().any(|v| v == expected), "{sql}: {found:?}");
+        tx.rollback().await.unwrap();
+    }
 }
 
 #[sqlx::test]
@@ -138,12 +229,7 @@ async fn each_way_to_open_the_protection_is_found(pool: PgPool) {
         tx.execute(GOOD_TABLE).await.unwrap();
         tx.execute(sql).await.unwrap();
 
-        let found: Vec<String> = sqlx::query_scalar(VIOLATIONS)
-            .bind(NO_RLS)
-            .bind(TENANT_CONDITION)
-            .fetch_all(&mut *tx)
-            .await
-            .unwrap();
+        let found = violations_in(&mut tx).await;
 
         assert!(found.iter().any(|v| v == expected), "{sql}: {found:?}");
         tx.rollback().await.unwrap();
