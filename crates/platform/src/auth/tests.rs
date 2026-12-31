@@ -6,11 +6,11 @@ use pasetors::{
     token::UntrustedToken,
     version4::V4,
 };
-use secrecy::SecretString;
+use secrecy::{ExposeSecret, SecretString};
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
-use super::TokenCodec;
+use super::{GoogleFlowClaims, GoogleLinkClaims, TokenCodec};
 use crate::error::AppError;
 
 /// 32 bytes as 64 hex characters (N2 of the plan).
@@ -183,4 +183,112 @@ fn key_must_be_64_hex_characters() {
             "the key leaked: {bad}"
         );
     }
+}
+
+/// S20, AB7: each Portal token kind opens only with its own verify, and no other kind does.
+#[test]
+fn portal_token_kinds_do_not_open_each_other() {
+    let codec = codec();
+    let (now, until) = (OffsetDateTime::now_utc(), in_one_hour());
+    let id = Uuid::now_v7();
+    let flow = GoogleFlowClaims {
+        state: "state".to_owned(),
+        nonce: "nonce".to_owned(),
+        verifier: SecretString::from("verifier".to_owned()),
+    };
+    let link = GoogleLinkClaims {
+        account_id: id,
+        password_changed_at: now,
+        subject: "google-sub".to_owned(),
+    };
+    let tokens = [
+        codec.issue(id, now, until).unwrap(),
+        codec.issue_portal_session(id, now, until).unwrap(),
+        codec.issue_registration_link(id, now, until).unwrap(),
+        codec.issue_reset_link(id, now, until).unwrap(),
+        codec.issue_google_flow(&flow, now, until).unwrap(),
+        codec.issue_google_link(&link, now, until).unwrap(),
+    ];
+
+    for (kind, token) in tokens.iter().enumerate() {
+        let opens = [
+            codec.verify(token).is_ok(),
+            codec.verify_portal_session(token).is_ok(),
+            codec.verify_registration_link(token).is_ok(),
+            codec.verify_reset_link(token).is_ok(),
+            codec.verify_google_flow(token).is_ok(),
+            codec.verify_google_link(token).is_ok(),
+        ];
+        for (verifier, opened) in opens.into_iter().enumerate() {
+            assert_eq!(opened, verifier == kind, "token {kind}, verify {verifier}");
+        }
+    }
+}
+
+#[test]
+fn portal_tokens_return_what_they_seal() {
+    let codec = codec();
+    let (now, until) = (OffsetDateTime::now_utc(), in_one_hour());
+    let id = Uuid::now_v7();
+    let session = codec.issue_portal_session(id, now, until).unwrap();
+    let registration = codec.issue_registration_link(id, now, until).unwrap();
+    let reset = codec.issue_reset_link(id, now, until).unwrap();
+    let flow = GoogleFlowClaims {
+        state: "st".to_owned(),
+        nonce: "no".to_owned(),
+        verifier: SecretString::from("ve".to_owned()),
+    };
+    let link = GoogleLinkClaims {
+        account_id: id,
+        password_changed_at: now,
+        subject: "google-sub".to_owned(),
+    };
+
+    assert_eq!(codec.verify_portal_session(&session).unwrap().sid, id);
+    assert_eq!(codec.verify_registration_link(&registration).unwrap(), id);
+    assert_eq!(codec.verify_reset_link(&reset).unwrap(), id);
+    let opened = codec
+        .verify_google_flow(&codec.issue_google_flow(&flow, now, until).unwrap())
+        .unwrap();
+    assert_eq!((opened.state.as_str(), opened.nonce.as_str()), ("st", "no"));
+    assert_eq!(opened.verifier.expose_secret(), "ve");
+    let opened = codec
+        .verify_google_link(&codec.issue_google_link(&link, now, until).unwrap())
+        .unwrap();
+    assert_eq!(opened.account_id, id);
+    assert_eq!(opened.subject, "google-sub");
+    assert_eq!(
+        opened.password_changed_at.unix_timestamp_nanos(),
+        now.unix_timestamp_nanos()
+    );
+}
+
+#[test]
+fn an_expired_link_token_is_rejected_and_debug_hides_the_claims() {
+    let codec = codec();
+    let now = OffsetDateTime::now_utc();
+    let expired = codec
+        .issue_reset_link(
+            Uuid::now_v7(),
+            now - Duration::hours(2),
+            now - Duration::hours(1),
+        )
+        .unwrap();
+    let flow = GoogleFlowClaims {
+        state: "secret-state".to_owned(),
+        nonce: "secret-nonce".to_owned(),
+        verifier: SecretString::from("secret-verifier".to_owned()),
+    };
+    let link = GoogleLinkClaims {
+        account_id: Uuid::now_v7(),
+        password_changed_at: now,
+        subject: "secret-sub".to_owned(),
+    };
+
+    assert!(matches!(
+        codec.verify_reset_link(&expired),
+        Err(AppError::Unauthorized)
+    ));
+    let printed = format!("{flow:?} {link:?}");
+    assert!(!printed.contains("secret-"), "{printed}");
 }

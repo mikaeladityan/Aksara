@@ -10,7 +10,9 @@ mod token;
 pub use actor::Actor;
 pub use password::PasswordError;
 pub use sealed::{Sealed, SecretSealer, random_bytes};
-pub use token::{MfaChallengeClaims, SessionClaims, TokenCodec, TokenError};
+pub use token::{
+    GoogleFlowClaims, GoogleLinkClaims, MfaChallengeClaims, SessionClaims, TokenCodec, TokenError,
+};
 
 #[cfg(test)]
 mod tests;

@@ -6,8 +6,33 @@ use platform::{
     auth::SecretSealer,
     client_ip::BffGroup,
     config::{bff_secret, ensure_distinct_secrets, non_empty, optional, required},
+    mail::SmtpMailer,
+    redact::redacted_debug,
 };
 use secrecy::{ExposeSecret, SecretString};
+use url::Url;
+
+/// Mailpit, the local mail server of a debug build (Local setup).
+const DEV_SMTP_URL: &str = "smtp://127.0.0.1:1025";
+const DEV_MAIL_FROM: &str = "Aksara <no-reply@aksara.test>";
+
+/// The OAuth client of Google (ADR 0021). Only the API holds the secret.
+#[derive(Clone)]
+pub struct GoogleClient {
+    pub client_id: String,
+    pub client_secret: SecretString,
+}
+
+redacted_debug!(GoogleClient);
+
+/// The settings of the Portal that depend on the kind of build.
+#[derive(Debug, Clone)]
+struct PortalSettings {
+    origin: String,
+    google: Option<GoogleClient>,
+    smtp_url: SecretString,
+    mail_from: String,
+}
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -27,6 +52,16 @@ pub struct Config {
     /// Shared secret of the admin BFF. The API trusts `X-Client-IP` only with it (S04). At least
     /// 32 characters.
     pub admin_bff_secret: SecretString,
+    /// Shared secret of the Portal BFF, like `admin_bff_secret` for `/portal/*` (S04).
+    pub portal_bff_secret: SecretString,
+    /// Origin of the Portal web app, without a trailing slash. Every mail link starts with it.
+    pub portal_origin: String,
+    /// `None` only in a debug build: Google sign-in is then off.
+    pub google: Option<GoogleClient>,
+    /// The mail server. It can hold a login, so it is a secret.
+    pub smtp_url: SecretString,
+    /// The sender of every mail, for example `Aksara <no-reply@example.com>`.
+    pub mail_from: String,
     /// Queue Redis. Must use maxmemory-policy noeviction (J08).
     pub redis_url: SecretString,
     /// True on exactly one worker instance: it runs the cron schedules (J09).
@@ -44,6 +79,71 @@ impl BffGroup for AdminBff {
     }
 }
 
+/// `/portal/*`: the BFF group of `apps/portal-web`.
+pub struct PortalBff;
+
+impl BffGroup for PortalBff {
+    type Config = Config;
+
+    fn secret(config: &Config) -> &SecretString {
+        &config.portal_bff_secret
+    }
+}
+
+/// Reads the Portal settings. A release build needs the Google client and the mail server; a
+/// debug build sends to Mailpit and can leave Google off (ADR 0021).
+fn portal_settings(
+    release: bool,
+    origin: &str,
+    get: impl Fn(&str) -> Option<String>,
+) -> anyhow::Result<PortalSettings> {
+    let needed = |name: &str, fallback: &str| match get(name) {
+        Some(value) => Ok(value),
+        None if release => Err(anyhow::anyhow!("{name} is not set")),
+        None => Ok(fallback.to_owned()),
+    };
+    let google = match (get("GOOGLE_CLIENT_ID"), get("GOOGLE_CLIENT_SECRET")) {
+        (Some(client_id), Some(secret)) => Some(GoogleClient {
+            client_id,
+            client_secret: SecretString::from(secret),
+        }),
+        (None, None) if !release => None,
+        (id, _) => {
+            let name = if id.is_none() {
+                "GOOGLE_CLIENT_ID"
+            } else {
+                "GOOGLE_CLIENT_SECRET"
+            };
+            anyhow::bail!("{name} is not set");
+        }
+    };
+    let smtp_url = SecretString::from(needed("SMTP_URL", DEV_SMTP_URL)?);
+    let mail_from = needed("MAIL_FROM", DEV_MAIL_FROM)?;
+    SmtpMailer::new(&smtp_url, &mail_from)?; // opens no connection: it checks both values at startup
+    Ok(PortalSettings {
+        origin: bare_origin(origin)?,
+        google,
+        smtp_url,
+        mail_from,
+    })
+}
+
+/// `scheme://host[:port]`, without a path, a query, or a login.
+fn bare_origin(raw: &str) -> anyhow::Result<String> {
+    let url = Url::parse(raw).context("PORTAL_ORIGIN is not an address")?;
+    let bare = matches!(url.scheme(), "http" | "https")
+        && url.path() == "/"
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && url.username().is_empty()
+        && url.password().is_none();
+    anyhow::ensure!(
+        bare,
+        "PORTAL_ORIGIN must look like https://portal.example.com"
+    );
+    Ok(url.origin().ascii_serialization())
+}
+
 impl Config {
     /// The sealer of the TOTP secrets (ADR 0014).
     pub fn mfa_sealer(&self) -> anyhow::Result<SecretSealer> {
@@ -58,11 +158,18 @@ impl Config {
         let token_key = required("TOKEN_KEY")?;
         let mfa_key = required("MFA_KEY")?;
         let admin_bff_secret = bff_secret("ADMIN_BFF_SECRET", required("ADMIN_BFF_SECRET")?)?;
+        let portal_bff_secret = bff_secret("PORTAL_BFF_SECRET", required("PORTAL_BFF_SECRET")?)?;
+        let portal = portal_settings(
+            !cfg!(debug_assertions),
+            &required("PORTAL_ORIGIN")?,
+            non_empty,
+        )?;
         let mfa_key_previous = non_empty("MFA_KEY_PREVIOUS");
         let mut secrets = vec![
             ("TOKEN_KEY", token_key.as_str()),
             ("MFA_KEY", &mfa_key),
             ("ADMIN_BFF_SECRET", admin_bff_secret.expose_secret()),
+            ("PORTAL_BFF_SECRET", portal_bff_secret.expose_secret()),
         ];
         if let Some(previous) = &mfa_key_previous {
             secrets.push(("MFA_KEY_PREVIOUS", previous));
@@ -86,6 +193,11 @@ impl Config {
             mfa_key: SecretString::from(mfa_key),
             mfa_key_previous: mfa_key_previous.map(SecretString::from),
             admin_bff_secret,
+            portal_bff_secret,
+            portal_origin: portal.origin,
+            google: portal.google,
+            smtp_url: portal.smtp_url,
+            mail_from: portal.mail_from,
             redis_url: SecretString::from(required("REDIS_URL")?),
             worker_run_schedules: optional("WORKER_RUN_SCHEDULES", "false")
                 .parse()
@@ -112,6 +224,16 @@ impl Config {
             admin_bff_secret: SecretString::from(
                 "test-only-bff-secret-not-for-production-0000".to_owned(),
             ),
+            portal_bff_secret: SecretString::from(
+                "test-only-portal-bff-secret-not-for-production".to_owned(),
+            ),
+            portal_origin: "http://localhost:5185".to_owned(),
+            google: Some(GoogleClient {
+                client_id: "test-only-client-id".to_owned(),
+                client_secret: SecretString::from("test-only-google-secret".to_owned()),
+            }),
+            smtp_url: SecretString::from(DEV_SMTP_URL.to_owned()),
+            mail_from: DEV_MAIL_FROM.to_owned(),
             // Never the development index (8): tests use their own.
             redis_url: SecretString::from(
                 std::env::var("REDIS_TEST_URL")
@@ -127,7 +249,7 @@ mod tests {
     use platform::{auth::TokenCodec, config::bff_secret};
     use secrecy::{ExposeSecret, SecretString};
 
-    use super::Config;
+    use super::{Config, PortalSettings, portal_settings};
 
     #[test]
     fn test_config_has_a_valid_token_key_and_bff_secret() {
@@ -155,5 +277,108 @@ mod tests {
 
         assert!(!debug.contains("db-pass"), "{debug}");
         assert!(!debug.contains("redis-pass"), "{debug}");
+    }
+
+    /// The Portal settings from a list, as `Config::from_env` reads them from the environment.
+    fn portal(release: bool, env: &[(&str, &str)]) -> anyhow::Result<PortalSettings> {
+        let get = |name: &str| {
+            env.iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| (*value).to_owned())
+        };
+        portal_settings(release, &get("PORTAL_ORIGIN").unwrap_or_default(), get)
+    }
+
+    const FULL: [(&str, &str); 5] = [
+        ("GOOGLE_CLIENT_ID", "client-id"),
+        ("GOOGLE_CLIENT_SECRET", "client-secret-value"),
+        ("SMTP_URL", "smtp://user:smtp-pass@mail.example.test:587"),
+        ("MAIL_FROM", "Aksara <no-reply@example.test>"),
+        ("PORTAL_ORIGIN", "https://portal.example.test/"),
+    ];
+
+    #[test]
+    fn a_debug_build_needs_neither_google_nor_smtp() {
+        let settings = portal(false, &[("PORTAL_ORIGIN", "http://localhost:5185")]).unwrap();
+
+        assert!(settings.google.is_none());
+        assert_eq!(settings.origin, "http://localhost:5185");
+        assert_eq!(settings.smtp_url.expose_secret(), "smtp://127.0.0.1:1025");
+        assert!(!settings.mail_from.is_empty());
+    }
+
+    #[test]
+    fn a_release_build_refuses_each_missing_google_and_smtp_setting() {
+        assert!(portal(true, &FULL).is_ok());
+
+        for missing in [
+            "GOOGLE_CLIENT_ID",
+            "GOOGLE_CLIENT_SECRET",
+            "SMTP_URL",
+            "MAIL_FROM",
+        ] {
+            let env: Vec<_> = FULL
+                .iter()
+                .copied()
+                .filter(|(k, _)| *k != missing)
+                .collect();
+            let error = portal(true, &env).unwrap_err().to_string();
+            assert!(error.contains(missing), "{missing}: {error}");
+        }
+    }
+
+    #[test]
+    fn half_a_google_client_is_an_error_in_every_build() {
+        let env = [
+            ("PORTAL_ORIGIN", "http://localhost:5185"),
+            ("GOOGLE_CLIENT_ID", "client-id"),
+        ];
+
+        assert!(portal(false, &env).is_err());
+    }
+
+    #[test]
+    fn the_portal_origin_is_a_bare_http_origin() {
+        // AB10: every mail link starts with this value.
+        let ok = portal(false, &[("PORTAL_ORIGIN", "https://portal.example.test/")]).unwrap();
+        assert_eq!(ok.origin, "https://portal.example.test");
+
+        for bad in [
+            "",
+            "portal.example.test",
+            "ftp://portal.example.test",
+            "https://portal.example.test/app",
+            "https://portal.example.test/?a=1",
+            "https://user@portal.example.test",
+        ] {
+            assert!(portal(false, &[("PORTAL_ORIGIN", bad)]).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_bad_mail_setting_is_refused_without_its_value() {
+        let env = [
+            ("PORTAL_ORIGIN", "http://localhost:5185"),
+            ("SMTP_URL", "smtp://user:smtp-pass@[bad"),
+        ];
+
+        let error = portal(false, &env).unwrap_err();
+
+        assert!(!format!("{error:?}").contains("smtp-pass"));
+    }
+
+    #[test]
+    fn test_config_has_the_portal_secrets_and_debug_hides_them() {
+        let config = Config::for_tests();
+        let secret = config.portal_bff_secret.expose_secret().to_owned();
+        assert!(bff_secret("PORTAL_BFF_SECRET", secret.clone()).is_ok());
+        assert_ne!(secret, config.admin_bff_secret.expose_secret());
+
+        let settings = portal(true, &FULL).unwrap();
+        let printed = format!("{config:?} {:?}", settings.google);
+
+        for hidden in [secret.as_str(), "client-secret-value"] {
+            assert!(!printed.contains(hidden), "{printed}");
+        }
     }
 }

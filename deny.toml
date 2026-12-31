@@ -18,7 +18,10 @@ allow = [
     "ISC", "Unicode-3.0", "Zlib", "MPL-2.0", "CDLA-Permissive-2.0",
     "BSL-1.0",   # xxhash-rust (via redis); permissive, OSI approved
 ]
-exceptions = []
+exceptions = [
+    # quoted_printable comes in through lettre (builder). 0BSD is OSI approved and asks for no attribution.
+    { allow = ["0BSD"], crate = "quoted_printable" },
+]
 # Workspace crates are `publish = false` and carry no license field.
 private = { ignore = true }
 

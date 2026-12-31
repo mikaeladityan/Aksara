@@ -21,6 +21,7 @@ axum.workspace = true
 base64.workspace = true
 dotenvy.workspace = true
 jiff-cron.workspace = true
+lettre.workspace = true
 pasetors.workspace = true
 redis.workspace = true
 secrecy.workspace = true

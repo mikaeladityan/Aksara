@@ -14,6 +14,7 @@ pub mod headers;
 pub mod idempotency; // S11
 pub mod iso_date;
 pub mod jobs; // backend-jobs → setup.md
+pub mod mail; // ADR 0021, J03
 pub mod options; // S27
 pub mod outbox; // backend-jobs → outbox.md
 pub mod pagination;

@@ -19,6 +19,7 @@ dotenvy = "0.15"
 futures = "0.3"                   # dev only: join_all in concurrency tests (T07)
 jiff-cron = "0.3"                 # TimeZone::UTC for apalis-cron; apalis-cron does not re-export jiff
 platform = { path = "crates/platform" }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] } # SMTP with rustls (ADR 0021)
 pasetors = { version = "0.8", default-features = false, features = ["std", "v4"] }   # PASETO v4.local access token (docs/modules/admin-auth)
 redis = { version = "1.7", features = ["tokio-comp", "connection-manager"] }
 rpassword = "7"                  # create-admin: read the password without echo (S03)
