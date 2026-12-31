@@ -1,7 +1,7 @@
 # UAT: admin-web gaps
 
 Date: 2026-12-31 · Branch: `bugfix/admin-web-gaps` · Plan: [2026-12-31-admin-web-gaps](../plans/2026-12-31-admin-web-gaps.md)
-Result: passed · Sign-off: pending
+Result: passed · Sign-off: UAT ok, 2026-12-31
 
 ## Environment
 
@@ -39,10 +39,10 @@ Agent: claude:sonnet, new session, prompt `.agents/prompt-uat-explore.md`, no di
 Findings:
 
 - X1 (withdrawn): the sign-in answered an error → the test server expected a proxy header that this browser does not send. Not a defect of the app.
-- X2 (low): the error page of an unknown address offers "Coba lagi" as the first action → open, the owner decides.
+- X2 (low): the error page of an unknown address offers "Coba lagi" as the first action → accepted by the owner: fixed in `ecf22db`.
 - X3 (high): after "Buang" on Back to the sign-in, the sheet and the draft stay ([picture](2026-12-31-admin-web-gaps/x3-buang-stuck.png)) → accepted: fixed
   in `cfe4904` and `35c3a4d`, both apps.
-- X4 (medium): the text "Data ini diubah oleh admin lain." on `/account` reads like a warning. It is older than this branch → open, the owner decides.
+- X4 (medium): the text "Data ini diubah oleh admin lain." on `/account` reads like a warning. It is older than this branch → accepted by the owner: fixed in `ecf22db`.
 - Older than this branch, not fixed: Back after a sign-out, or without a draft, can show the right page under a wrong address. No data shows.
 
 Not tried by hand: the end of a session with a draft (unit test only), the Back button of the browser itself, phone and tablet.
@@ -55,6 +55,7 @@ Not tried by hand: the end of a session with a draft (unit test only), the Back 
 | 2 | `35c3a4d` | Admin desktop suite | 72 | 1 |
 | 3 | `35c3a4d` | Portal `account.spec.ts` | 3 | 0 |
 | 4 | `35c3a4d` | the failed case and the cases of this change | 6 | 0 |
+| 5 | `ecf22db` | Admin `sign-in.spec.ts` and `a11y.spec.ts` | 27 | 0 |
 
 The failed case of run 2 (AC6 no session) met a deadlock of the database during a change of a temporary password. The Postgres log shows it at
 19:35:14: `admin_super_admin_guard()` waits at COMMIT for its advisory lock, and a parallel request that holds this lock waits for a row of
