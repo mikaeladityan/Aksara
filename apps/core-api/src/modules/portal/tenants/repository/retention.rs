@@ -77,7 +77,7 @@ pub(in crate::modules::portal::tenants) async fn expire_invitations(
 ) -> sqlx::Result<u64> {
     let done = sqlx::query!(
         "UPDATE portal_invitations
-            SET status = 'expired', ended_at = clock_timestamp(), updated_at = clock_timestamp()
+            SET status = 'expired', ended_at = expires_at, updated_at = clock_timestamp()
           WHERE tenant_id = $1 AND id IN (
                 SELECT id FROM portal_invitations
                  WHERE tenant_id = $1 AND status = 'open' AND expires_at <= clock_timestamp()

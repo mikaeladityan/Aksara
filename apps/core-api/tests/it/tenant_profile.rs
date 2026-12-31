@@ -6,6 +6,7 @@ use axum::{
     http::{Method, StatusCode},
     response::Response,
 };
+use futures::future::join_all;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -125,17 +126,17 @@ async fn parallel_requests_keep_both_limits(pool: PgPool) {
     create(&app, &budi, "Dua").await;
     let body = new_tenant("Balapan");
 
-    let (a, b, c, d) = tokio::join!(
-        create_with_key(&app, &budi, Uuid::now_v7(), &body),
-        create_with_key(&app, &budi, Uuid::now_v7(), &body),
-        create_with_key(&app, &budi, Uuid::now_v7(), &body),
-        create_with_key(&app, &budi, Uuid::now_v7(), &body),
-    );
+    let responses =
+        join_all((0..10).map(|_| create_with_key(&app, &budi, Uuid::now_v7(), &body))).await;
 
-    let created = [&a, &b, &c, &d]
-        .iter()
-        .filter(|r| r.status() == StatusCode::CREATED)
-        .count();
+    let mut created = 0;
+    for response in responses {
+        if response.status() == StatusCode::CREATED {
+            created += 1;
+        } else {
+            expect_code(response, StatusCode::CONFLICT, "owner_limit").await;
+        }
+    }
     assert_eq!(created, 1);
     assert_eq!(app.count("SELECT count(*) FROM tenants").await, 3);
 }
@@ -539,4 +540,32 @@ async fn a_sign_in_does_not_wait_for_a_write_of_the_last_lembaga(pool: PgPool) {
 
     assert!(signed_in.is_ok(), "the sign-in waited for the write");
     assert_eq!(write.status(), StatusCode::OK);
+}
+
+#[sqlx::test]
+async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
+    // H02, A10: PostgreSQL refuses NUL in text, so the validation must.
+    let app = TestApp::new(pool).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let tenant = create(&app, &budi, "Bimbel Cerdas").await;
+
+    for name in ["abc\0def", "Bimbel\nCerdas"] {
+        let created = create_with_key(&app, &budi, Uuid::now_v7(), &new_tenant(name)).await;
+        assert_eq!(
+            created.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{name:?}"
+        );
+        let edited = edit(&app, &budi, tenant, &profile(name, 1)).await;
+        assert_eq!(
+            edited.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{name:?}"
+        );
+    }
+    assert_eq!(
+        app.count("SELECT count(*) FROM tenants WHERE version = 1")
+            .await,
+        1
+    );
 }

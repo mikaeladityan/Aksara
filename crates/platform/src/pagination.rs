@@ -215,8 +215,8 @@ impl Cursor {
         Ok(URL_SAFE_NO_PAD.encode(json))
     }
 
-    /// Decodes a client cursor for this sort. A cursor that is too long, malformed, or made for
-    /// another sort is 400 with a fixed message. The cursor needs no signature: it only selects
+    /// Decodes a client cursor for this sort. A cursor that is too long, malformed, made for
+    /// another sort, or with a control character in its text is 400 with a fixed message. The cursor needs no signature: it only selects
     /// rows that the same query, with its own filters and scope, already allows.
     pub fn decode<K: SortKey>(raw: &str, sort: Sort<K>) -> Result<Self, PageError> {
         if raw.len() > MAX_CURSOR_LEN {
@@ -229,6 +229,7 @@ impl Cursor {
         if cursor.key != sort.key.name()
             || cursor.dir != sort.dir
             || cursor.value.kind() != sort.key.kind()
+            || matches!(&cursor.value, SortValue::Text(v) if v.chars().any(char::is_control))
         {
             return Err(PageError::InvalidCursor);
         }
@@ -462,6 +463,23 @@ mod tests {
                 matches!(&err, AppError::BadRequest(m) if m == "invalid cursor"),
                 "{raw}"
             );
+        }
+    }
+
+    #[test]
+    fn a_text_cursor_with_a_control_character_is_bad_request() {
+        for value in ["a\0b", "a\nb", "\u{7f}"] {
+            let cursor = Cursor {
+                key: "name".to_owned(),
+                dir: SortDir::Asc,
+                value: SortValue::Text(value.to_owned()),
+                id: Uuid::now_v7(),
+            };
+            let raw = cursor.encode().unwrap();
+
+            let err = Cursor::decode(&raw, BY_NAME).unwrap_err();
+
+            assert!(matches!(err, PageError::InvalidCursor), "{value:?}");
         }
     }
 

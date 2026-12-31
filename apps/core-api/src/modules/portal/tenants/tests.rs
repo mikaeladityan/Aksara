@@ -219,6 +219,18 @@ async fn the_cleanup_ends_and_deletes_only_the_rows_past_their_limit(pool: PgPoo
 }
 
 #[sqlx::test]
+async fn an_invitation_that_ended_8_days_ago_is_deleted_by_the_first_run(pool: PgPool) {
+    // BR12: the end is the expiry time, not the time of the run.
+    let budi = account(&pool, "budi@example.test").await;
+    let one = lembaga(&pool, "One", budi, None).await;
+    invitation(&pool, (one, budi), "stale@x.test", ("-8 days", None)).await;
+
+    service(&pool).purge_expired().await.unwrap();
+
+    assert_eq!(rows(&pool, one).await[2], 0);
+}
+
+#[sqlx::test]
 async fn the_cleanup_works_through_more_rows_than_one_batch(pool: PgPool) {
     // S22
     let budi = account(&pool, "budi@example.test").await;

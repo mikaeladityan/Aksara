@@ -22,8 +22,8 @@ use uuid::Uuid;
 use crate::common::{
     TestApp, body_json,
     tenants::{
-        account, call, create, expect_code, in_tenant, my_tenants, seed_member, sign_in, switch,
-        wait_for_a_blocked_statement,
+        account, call, create, create_with_key, expect_code, in_tenant, my_tenants, new_tenant,
+        seed_member, sign_in, switch, wait_for_a_blocked_statement,
     },
 };
 
@@ -1018,4 +1018,80 @@ async fn each_invitation_route_runs_the_same_statements_for_1_and_10_rows(pool: 
     let ten = route_statement_counts(&app, &pool, 10).await;
 
     assert_eq!(one, ten);
+}
+
+#[sqlx::test]
+async fn another_tenant_is_404_and_invisible(pool: PgPool) {
+    // AB1, T10: a live invitation id of another Lembaga.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let other = lembaga(&app, "dewi@example.test", "Lain").await;
+    let id = invited(&app, &other, SARI, &["teacher"]).await;
+
+    let again = resend(&app, &budi.token, budi.tenant, id, Uuid::now_v7()).await;
+    let gone = withdraw(&app, &budi.token, budi.tenant, id).await;
+
+    expect_code(again, StatusCode::NOT_FOUND, "not_found").await;
+    expect_code(gone, StatusCode::NOT_FOUND, "not_found").await;
+    assert_eq!(status_of(&pool, id).await, "open");
+    let list = in_tenant(
+        &app,
+        (Method::GET, INVITATIONS),
+        &budi.token,
+        budi.tenant,
+        None,
+    )
+    .await;
+    assert_eq!(body_json(list).await["items"], json!([]));
+}
+
+#[sqlx::test]
+async fn parallel_requests_never_give_a_fourth_seat(pool: PgPool) {
+    // T07, BR2, AB7: 10 creates, an accept, and a promotion of one account across two Lembaga.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let dewi = lembaga(&app, "dewi@example.test", "Lain").await;
+    let invitation = invited(&app, &dewi, SARI, &["owner"]).await;
+    let (sari_id, sari) = account(&app, SARI).await;
+    create(&app, &sari, "Satu").await;
+    let teacher = seed_member(&pool, budi.tenant, sari_id, &["teacher"]).await;
+    let body = new_tenant("Balapan");
+    let creates = join_all((0..10).map(|_| create_with_key(&app, &sari, Uuid::now_v7(), &body)));
+    let promotion = json!({ "roles": ["owner"], "reason": "Tugas baru", "version": 1 });
+    let uri = format!("/portal/tenant/members/{teacher}/roles");
+
+    let (created, accepted, promoted) = tokio::time::timeout(Duration::from_secs(30), async {
+        tokio::join!(
+            creates,
+            accept(&app, &sari, invitation),
+            in_tenant(
+                &app,
+                (Method::PUT, &uri),
+                &budi.token,
+                budi.tenant,
+                Some(&promotion)
+            )
+        )
+    })
+    .await
+    .unwrap();
+
+    let mut taken = 0;
+    for response in created.into_iter().chain([accepted, promoted]) {
+        if response.status().is_success() {
+            taken += 1;
+        } else {
+            expect_code(response, StatusCode::CONFLICT, "owner_limit").await;
+        }
+    }
+    assert_eq!(taken, 2);
+    let slots: Vec<i16> = sqlx::query_scalar(
+        "SELECT owner_slot FROM portal_members
+          WHERE account_id = $1 AND owner_slot IS NOT NULL ORDER BY owner_slot",
+    )
+    .bind(sari_id)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(slots, [1, 2, 3]);
 }

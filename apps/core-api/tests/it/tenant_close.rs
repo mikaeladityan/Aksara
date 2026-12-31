@@ -526,3 +526,21 @@ async fn close_and_reopen_run_the_same_statements_for_1_and_20_rows(pool: PgPool
 
     assert_eq!(one, twenty);
 }
+
+#[sqlx::test]
+async fn a_close_reason_with_a_control_character_is_refused(pool: PgPool) {
+    let app = TestApp::new(pool.clone()).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let tenant = create(&app, &budi, NAME).await;
+
+    for reason in ["alasan\0x", "alasan\u{7}x"] {
+        let body = closing(NAME, reason);
+        let response = in_tenant(&app, (Method::POST, CLOSE), &budi, tenant, Some(&body)).await;
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{reason:?}"
+        );
+    }
+    assert!(!is_closed(&pool, tenant).await);
+}

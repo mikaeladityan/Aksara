@@ -9,6 +9,8 @@
 use std::time::Duration;
 
 use axum::http::{Method, StatusCode};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use futures::future::join_all;
 use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -665,6 +667,27 @@ async fn an_inviter_who_loses_the_right_loses_the_open_invitations(pool: PgPool)
     );
 }
 
+/// One call wins. A later call finds no membership, no active Lembaga, or the last Pemilik.
+fn assert_one_won(responses: &[axum::response::Response]) {
+    let won = responses
+        .iter()
+        .filter(|r| r.status() == StatusCode::NO_CONTENT)
+        .count();
+    assert_eq!(won, 1);
+    for response in responses {
+        let status = response.status();
+        assert!(
+            [
+                StatusCode::NO_CONTENT,
+                StatusCode::CONFLICT,
+                StatusCode::NOT_FOUND
+            ]
+            .contains(&status),
+            "{status}"
+        );
+    }
+}
+
 #[sqlx::test]
 async fn two_owners_cannot_leave_together(pool: PgPool) {
     // AB5, BR6: one stays.
@@ -672,18 +695,17 @@ async fn two_owners_cannot_leave_together(pool: PgPool) {
     let (tenant, budi) = lembaga(&app, &pool).await;
     let sari = person(&app, &pool, tenant, "sari", &["owner"]).await;
 
-    let (a, b) = tokio::time::timeout(Duration::from_secs(20), async {
-        tokio::join!(
-            leave(&app, &budi.token, tenant),
-            leave(&app, &sari.token, tenant)
-        )
-    })
+    let responses = tokio::time::timeout(
+        Duration::from_secs(20),
+        join_all((0..10).map(|n| {
+            let token = if n % 2 == 0 { &budi.token } else { &sari.token };
+            leave(&app, token, tenant)
+        })),
+    )
     .await
     .unwrap();
 
-    let mut statuses = [a.status(), b.status()];
-    statuses.sort();
-    assert_eq!(statuses, [StatusCode::NO_CONTENT, StatusCode::CONFLICT]);
+    assert_one_won(&responses);
     assert_eq!(owners(&app).await, 1);
 }
 
@@ -695,18 +717,21 @@ async fn two_owners_cannot_remove_each_other(pool: PgPool) {
     let sari = person(&app, &pool, tenant, "sari", &["owner"]).await;
 
     let why = reason();
-    let (a, b) = tokio::time::timeout(Duration::from_secs(20), async {
-        tokio::join!(
-            remove(&app, &budi.token, tenant, sari.member, &why),
-            remove(&app, &sari.token, tenant, budi.member, &why)
-        )
-    })
+    let responses = tokio::time::timeout(
+        Duration::from_secs(20),
+        join_all((0..10).map(|n| {
+            let (token, target) = if n % 2 == 0 {
+                (&budi.token, sari.member)
+            } else {
+                (&sari.token, budi.member)
+            };
+            remove(&app, token, tenant, target, &why)
+        })),
+    )
     .await
     .unwrap();
 
-    let mut statuses = [a.status(), b.status()];
-    statuses.sort();
-    assert_eq!(statuses, [StatusCode::NO_CONTENT, StatusCode::NOT_FOUND]);
+    assert_one_won(&responses);
     assert_eq!(owners(&app).await, 1);
 }
 
@@ -807,4 +832,40 @@ async fn each_member_route_runs_the_same_statements_for_1_and_20_members(pool: P
     let twenty = route_statement_counts(&app, &pool, 20).await;
 
     assert_eq!(one, twenty);
+}
+
+#[sqlx::test]
+async fn a_reason_with_a_control_character_is_refused(pool: PgPool) {
+    let app = TestApp::new(pool.clone()).await;
+    let (tenant, budi) = lembaga(&app, &pool).await;
+    let sari = person(&app, &pool, tenant, "sari", &["teacher"]).await;
+    let why = "alasan\0x";
+    let roles = json!({ "roles": ["admin"], "reason": why, "version": 1 });
+
+    let changed = put_roles(&app, &budi.token, tenant, sari.member, &roles).await;
+    let removed = remove(
+        &app,
+        &budi.token,
+        tenant,
+        sari.member,
+        &json!({ "reason": why }),
+    )
+    .await;
+
+    assert_eq!(changed.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(removed.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(app.count("SELECT count(*) FROM portal_members").await, 2);
+}
+
+#[sqlx::test]
+async fn a_member_cursor_with_a_control_character_is_refused(pool: PgPool) {
+    let app = TestApp::new(pool.clone()).await;
+    let (tenant, budi) = lembaga(&app, &pool).await;
+    let json = json!({ "k": "name", "d": "a", "v": { "s": "a\0" }, "id": Uuid::nil() });
+    let cursor = URL_SAFE_NO_PAD.encode(json.to_string());
+
+    let uri = format!("{MEMBERS}?cursor={cursor}");
+    let response = in_tenant(&app, (Method::GET, &uri), &budi.token, tenant, None).await;
+
+    expect_code(response, StatusCode::BAD_REQUEST, "bad_request").await;
 }

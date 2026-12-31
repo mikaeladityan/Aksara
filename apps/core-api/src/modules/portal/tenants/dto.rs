@@ -74,8 +74,21 @@ fn error(code: &'static str, message: &'static str) -> ValidationError {
     ValidationError::new(code).with_message(message.into())
 }
 
+/// PostgreSQL refuses NUL in text and `jsonb`; a name and a reason hold no control character (H02).
+fn validate_no_control(text: &str) -> Result<(), ValidationError> {
+    if text.chars().any(char::is_control) {
+        Err(error(
+            "control",
+            "Teks tidak boleh memuat karakter kontrol.",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 /// 3 to 100 characters without the spaces around (BR1).
 fn validate_name(name: &str) -> Result<(), ValidationError> {
+    validate_no_control(name)?;
     if (NAME_MIN..=NAME_MAX).contains(&name.trim().chars().count()) {
         Ok(())
     } else {
@@ -85,6 +98,7 @@ fn validate_name(name: &str) -> Result<(), ValidationError> {
 
 /// 5 to 500 characters without the spaces around (BR25).
 fn validate_reason(reason: &str) -> Result<(), ValidationError> {
+    validate_no_control(reason)?;
     if (REASON_MIN..=REASON_MAX).contains(&reason.trim().chars().count()) {
         Ok(())
     } else {
