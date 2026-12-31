@@ -16,9 +16,9 @@ test.each([
   [`/${"a".repeat(500)}`, "/"],
   [`/${"é".repeat(100)}`, "/"],
 ])("a return page above 500 characters is the home page: %s", (page, target) => {
-  expect(redirectTarget(new URL(`http://localhost/login?redirect=${encodeURIComponent(page)}`))).toBe(
-    target,
-  );
+  expect(
+    redirectTarget(new URL(`http://localhost/login?redirect=${encodeURIComponent(page)}`)),
+  ).toBe(target);
 });
 
 test.each([
