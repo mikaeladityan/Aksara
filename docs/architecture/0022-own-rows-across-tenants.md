@@ -12,6 +12,8 @@ invitations before one Lembaga is active. Without another path, both lists are e
 - `portal_members` and `portal_invitations` get a second policy, for `SELECT` only. A member row is visible to its own account
   (`app.account_id`). An invitation is visible to the account with its email (`app.account_email`).
 - `platform::db::begin_account` starts a transaction and sets both values from the session, never from the request. It sets no Tenant.
+  One other caller exists: when a member becomes Pemilik, the service counts the seats of that member. It takes the account from a row of the own Lembaga,
+  reads only the seat numbers, and answers only `owner_limit`.
 - A write still needs `begin_tenant`. The account path finds the Tenant of an own row, and the write then runs in that Tenant.
 - `schema_security.rs` and `check-migrations` accept these two conditions on these two tables only. Every other policy stays the Tenant condition.
 - `check-migrations` also accepts one unique key that does not start with `tenant_id`: `(account_id, owner_slot)` of `portal_members`. It is a limit of the
