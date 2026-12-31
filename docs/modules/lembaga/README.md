@@ -1,6 +1,6 @@
 # Lembaga
 
-Status: designed, not built
+Status: planned ([2026-12-31-lembaga](../../plans/2026-12-31-lembaga.md))
 Owner modules: backend `apps/core-api/src/modules/portal/` with the new module `tenants` (ADR 0006), frontend `apps/portal-web` with the new feature `tenants`
 Docs: [ui](ui.md), [api](api.md), [data](data.md), [flow](flow.md), [ADR 0022](../../architecture/0022-own-rows-across-tenants.md)
 

@@ -68,4 +68,4 @@ The table lists only the further errors of a tenant route.
 
 | Date | Change | Breaking (H06) | Plan |
 |---|---|---|---|
-| 2026-12-31 | New routes under `/portal/tenants`, `/portal/tenant`, `/portal/me`, and `/portal/regions` | no | written by `feature-plan` |
+| 2026-12-31 | New routes under `/portal/tenants`, `/portal/tenant`, `/portal/me`, and `/portal/regions` | no | [plan](../../plans/2026-12-31-lembaga.md) |

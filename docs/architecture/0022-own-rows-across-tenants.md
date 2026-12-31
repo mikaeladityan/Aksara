@@ -1,6 +1,6 @@
 # 0022 An account reads its own rows across Tenants
 
-Status: Proposed 2026-12-31. The start bundle of the module `lembaga` asks the owner.
+Status: Accepted 2026-12-31 (owner). Not implemented yet.
 
 ## Context
 
