@@ -175,6 +175,15 @@ No screen needs a channel. A switch, a leave, and a close tell the other tabs (`
 
 ## States
 
-- `/` without a Lembaga and without an invitation: "Belum ada Lembaga." with "Buat Lembaga".
-- `/lembaga` without an active Lembaga leads to `/`.
-- Members, one person: the table shows that person, and the text "Undang orang lain untuk membantu."
+Every screen: a skeleton of its own layout on the first load, after 1 second (DS-M04). A failed load shows "Data belum bisa dimuat." with "Coba lagi" in the region that
+failed, and the shell stays. A 5xx has the shared text (FS06).
+
+| Screen | Empty | Load failed | No permission |
+|---|---|---|---|
+| `/` | "Belum ada Lembaga." with "Buat Lembaga". Without an invitation, that region does not show | per region: invitations, Lembaga | – (every signed-in person) |
+| `/invitations/[id]` | – | the error view with "Coba lagi" | an ended or a foreign invitation: "Undangan ini sudah tidak berlaku." with "Ke beranda" |
+| `/lembaga` | without an active Lembaga: leads to `/` | the error view with "Coba lagi" | no longer a member: leads to `/` with the text of `not_a_member` |
+| `/lembaga/members`, tab "Anggota" | never empty; with one person also "Undang orang lain untuk membantu." A filter without a match: "Tidak ada anggota yang cocok." with "Hapus filter" | the table region, also for 504 | without `members:read`: the 403 page, and no item in the sidebar |
+| `/lembaga/members`, tab "Undangan" | "Belum ada undangan." with "Undang anggota" | the table region, also for 504 | the same |
+| Switcher in the topbar | not shown without a Lembaga | the name of the app, and the page still works | – |
+| City choice in a form | "Tidak ada kota yang cocok." | "Daftar kota belum bisa dimuat." with "Coba lagi"; the form stays | – |

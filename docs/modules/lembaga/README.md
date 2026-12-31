@@ -168,6 +168,7 @@ Out of scope:
 | AB14 | Own rows only | An account reads members or invitations of others through the policy of ADR 0022 | No row, also without the filter in the query | D16 | `the_account_policy_shows_own_rows_only` | planned |
 | AB15 | Close against work | A close runs while an invitation, an accept, or a change of roles waits | The late one gets 404 and changes nothing | D14 | `a_close_beats_every_waiting_write` | planned |
 | AB16 | Deletion against a reopen | The job and a reopen run at the same moment on day 30 | Either open with all members, or gone; never half | D14, J03 | `a_reopen_and_the_deletion_never_mix` | planned |
+| AB17 | Repeated close | A close is sent twice, one after the other and in parallel | The first gives 204. The next gives 404 `not_a_member`. Each Pemilik gets one mail, and one audit row exists | S11, J03 | `a_repeated_close_sends_one_mail_per_owner` | planned |
 
 ## SOP decisions
 
@@ -178,7 +179,7 @@ Out of scope:
 | D11 | `tenants` hard after 30 days closed; members hard; invitations hard after 7 days | [data.md](data.md#delete-strategy-d11) |
 | D13 | A deferred trigger for BR6, a unique seat for BR2 | A service check alone loses a race |
 | D10, FD04 | Members and invitations are `paged`, 20 rows, without a search | user; a search on names comes when a Lembaga needs it |
-| S11 | `Idempotency-Key` on create, invite, and send again. Accept, decline, and close need none: a replay finds the changed state | Two Lembaga may share a name, and a mail is an external effect |
+| S11 | `Idempotency-Key` on create, invite, and send again. Accept, decline, leave, and close need none: each changes a state once under the lock of the Lembaga, and a replay gets 404 or 409 without a second effect (AB6, AB17) | Two Lembaga may share a name, and a mail is an external effect |
 | S14 | A reason for a change of roles, a removal, and a close. Nobody removes the own membership with this action | user (BR25) |
 | S15 | The slot of one address (60 seconds, 3 an hour) and a limit per client address on invite and send again | AB13; the numbers of portal-auth BR21 |
 | S22 | At most 100 rows for the two lists of an account | A person with more needs another screen |
@@ -196,7 +197,7 @@ Out of scope:
 | C5 | Data, lifecycle, delete strategy | Clear | BR12, BR20, BR21; the strategy per table comes with `data.md` |
 | C6 | States and transitions | Clear | Lembaga: open, closed, deleted. Invitation: open, then accepted, declined, withdrawn, or expired |
 | C7 | UX flow and list mode | Clear | user: last Lembaga first, member list `paged` |
-| C8 | Edge, failure, and abuse cases | Clear | AB1–AB16 |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB17 |
 | C9 | Integrations and background work | Clear | mail through the outbox (portal-auth); the deletion job |
 | C10 | Non-functional, privacy, compliance | Clear | Personal data; no pupil data in this module |
 | C11 | Impact on modules and the contract | Clear | Portal session, shell, permission registry, mail jobs |
@@ -207,7 +208,7 @@ Out of scope:
 
 ### Session 2026-12-31
 
-- Design: no question was open. The design adds AB12 to AB16 and the guard against a second tab. The start bundle shows them.
+- Design: no question was open. The design adds AB12 to AB17 and the guard against a second tab. The start bundle shows them.
 - PO1 to PO4 of `docs/prd/portal.md` are the start. PO4 is a proposal that needs the word of the owner.
 - Q: Who builds and reviews? → A: the roster of portal-auth: transport Orca; doc author this session; contract, be, and fe `claude:sonnet`; doc and code
   reviewer `codex:gpt-6-luna` high; review cap 5; push and draft PR; no GitHub tracking (user)

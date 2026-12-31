@@ -67,7 +67,8 @@ The mail holds no token. The right comes from the confirmed email of the account
 
 1. The session gives the account and `active_tenant_id`. No value gives 409 `no_active_tenant`.
 2. `X-Expected-Tenant` differs from it: 409 `tenant_changed`.
-3. One transaction with `begin_tenant` reads the membership and the state of the Lembaga. No row or a closed Lembaga gives 404 `not_a_member`.
+3. One transaction with `begin_tenant` reads the membership and the state of the Lembaga. No row or a closed Lembaga gives 404 `not_a_member`. A write reads both
+   again after it holds the lock of the Lembaga ([data.md](data.md#data-rules)).
 4. The roles become permission keys. The handler checks its key, and the service works in the same Lembaga.
 
 A sign-in copies `last_tenant_id` of the account into the new session, without a check. Step 3 checks it at the first use, so a stale value gives no access, and

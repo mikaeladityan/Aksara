@@ -38,7 +38,7 @@ Each tenant route can answer 401, 409 `no_active_tenant`, 404 `not_a_member`, an
   Admin Lembaga (BR5).
 - `already_member` and `already_invited` tell only about this Lembaga. No answer tells whether an email has a Portal account (BR9).
 - When the mail limit of one address is reached, the invitation still exists and the answer is the same. The mail does not leave (AB13).
-- `not_a_member` also covers a closed Lembaga. The next `GET /portal/me/tenants` then names no active one.
+- `not_a_member` also covers a closed Lembaga, so a repeated close or leave gets it. The next `GET /portal/me/tenants` then names no active one.
 
 ## List query
 
@@ -54,6 +54,7 @@ Each tenant route can answer 401, 409 `no_active_tenant`, 404 `not_a_member`, an
 | Name in `ui.md` | Source |
 |---|---|
 | `name`, `kind`, `city_code`, `created_at`, `version`, `status` | `tenants`; `status` is derived from `closed_at` |
+| `tenant_name` | `tenants.name`, in the answers about an invitation |
 | `city` | the name of `city_code` in the region list |
 | `delete_after` | derived: `closed_at` plus 30 days |
 | `roles`, `joined_at` | `portal_members` |
