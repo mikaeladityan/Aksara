@@ -1,7 +1,8 @@
 // The texts of the permission dialog. The one place that names a key by hand (FS12).
 import type { components } from "@aksara/api-client";
 
-type Permission = components["schemas"]["Permission"];
+// The contract enum also holds the Portal keys. An Admin Role never holds one (S20).
+type Permission = Extract<components["schemas"]["Permission"], `admin_${string}`>;
 type Module = Permission extends `${infer M}:${string}` ? M : never;
 
 /** The modules of the permission dialog. A new key without a text fails the check. */

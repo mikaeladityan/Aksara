@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO portal_members (tenant_id, id, account_id, roles, owner_slot)\n         VALUES ($1, $2, $3, ARRAY['owner'], $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4610f2a15f61e3d80400ea246d324ca8cefb15bc1c21049f1ace7682cb2289c7"
+}

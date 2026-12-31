@@ -22,6 +22,7 @@ use crate::modules::portal::auth::{
 };
 use platform::{
     auth::{PasswordError, password},
+    error::AppError,
     outbox,
 };
 
@@ -30,6 +31,7 @@ use platform::{
 enum MailKind {
     Registration,
     PasswordReset,
+    Invitation,
 }
 
 impl MailKind {
@@ -37,6 +39,7 @@ impl MailKind {
         match self {
             Self::Registration => "registration",
             Self::PasswordReset => "password_reset",
+            Self::Invitation => "invitation",
         }
     }
 }
@@ -254,6 +257,20 @@ impl PortalAuthService {
             .await?
             .ok_or(PortalAuthError::LinkInvalid)?;
         Ok((id, open))
+    }
+
+    /// The limit per client address of a request that sends a mail, for another module (S15).
+    pub(crate) async fn limit_mail_request(&self, ip: Option<IpAddr>) -> Result<(), AppError> {
+        Ok(self.check_mail_limit(ip).await?)
+    }
+
+    /// The slot of one address (BR21) for an invitation mail. `false`: send nothing (AB13).
+    pub(crate) async fn take_invitation_mail_slot(
+        &self,
+        conn: &mut PgConnection,
+        email: &str,
+    ) -> sqlx::Result<bool> {
+        take_slot(conn, MailKind::Invitation, email).await
     }
 
     async fn check_mail_limit(&self, ip: Option<IpAddr>) -> Result<(), PortalAuthError> {

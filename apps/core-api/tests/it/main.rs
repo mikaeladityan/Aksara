@@ -33,3 +33,8 @@ mod portal_schema;
 mod portal_secrets;
 mod portal_session;
 mod schema_security;
+mod tenant_close;
+mod tenant_invitations;
+mod tenant_members;
+mod tenant_profile;
+mod tenant_schema;

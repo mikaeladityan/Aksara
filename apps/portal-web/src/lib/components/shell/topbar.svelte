@@ -7,15 +7,20 @@
   import { page } from "$app/state";
   import { pageLabel } from "#lib/navigation.ts";
   import AccountMenu from "./account-menu.svelte";
+  import TenantSwitcher from "./tenant-switcher.svelte";
 
   type Props = {
     name: string;
     email: string;
+    tenants: { id: string; name: string }[];
+    activeId: string | null;
+    onSwitch: (id: string) => void;
     collapsed: boolean;
     onToggle: () => void;
     onSignedOut: () => void;
   };
-  let { name, email, collapsed, onToggle, onSignedOut }: Props = $props();
+  let { name, email, tenants, activeId, onSwitch, collapsed, onToggle, onSignedOut }: Props =
+    $props();
   const label = $derived(pageLabel(page.url.pathname));
 </script>
 
@@ -46,5 +51,6 @@
       <span aria-current="page" class="truncate font-bold">{label}</span>
     {/if}
   </nav>
+  <TenantSwitcher {tenants} {activeId} {onSwitch} />
   <AccountMenu {name} {email} {onSignedOut} />
 </header>

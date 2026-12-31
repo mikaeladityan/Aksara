@@ -124,6 +124,25 @@ pub async fn begin_tenant(
     Ok(tx)
 }
 
+/// Starts a transaction for the own rows of one account across Tenants (ADR 0022). Both values come from
+/// the session, never from the request. No Tenant is set.
+pub async fn begin_account(
+    pool: &PgPool,
+    account_id: Uuid,
+    email: &str,
+) -> sqlx::Result<Transaction<'static, Postgres>> {
+    let mut tx = pool.begin().await?;
+    sqlx::query!(
+        r#"SELECT set_config('app.account_id', $1, true) AS "account!",
+                  set_config('app.account_email', $2, true) AS "email!""#,
+        account_id.to_string(),
+        email,
+    )
+    .fetch_one(&mut *tx)
+    .await?;
+    Ok(tx)
+}
+
 /// Starts the read of one list request (ADR 0011): a read-only `REPEATABLE READ` snapshot, a
 /// `LIST_STATEMENT_TIMEOUT`, and a custom plan for each statement (BR2). The settings are local to
 /// the transaction, so no pooled connection keeps them. Read through `&mut *tx`, then commit.
@@ -348,7 +367,8 @@ mod tenant_tests {
     use uuid::Uuid;
 
     use super::{
-        RUNTIME_ROLE, STATEMENT_TIMEOUT, begin_tenant, ensure_runtime_role, runtime_options,
+        RUNTIME_ROLE, STATEMENT_TIMEOUT, begin_account, begin_tenant, ensure_runtime_role,
+        runtime_options,
     };
 
     /// One connection, set up like the API, on a database with one Tenant-owned table and two Tenants.
@@ -419,6 +439,37 @@ mod tenant_tests {
         assert_eq!(changed, 0);
         let code = insert.unwrap_err().into_database_error().unwrap();
         assert_eq!(code.code().as_deref(), Some("42501"));
+    }
+
+    #[sqlx::test]
+    async fn an_account_transaction_sets_the_account_and_no_tenant(pool: PgPool) {
+        let (runtime, _, _) = exams(&pool).await;
+        let account = Uuid::now_v7();
+        let read = "SELECT nullif(current_setting('app.account_id', true), ''),
+                           nullif(current_setting('app.account_email', true), ''),
+                           nullif(current_setting('app.tenant_id', true), '')";
+        type Settings = (Option<String>, Option<String>, Option<String>);
+
+        let mut tx = begin_account(&runtime, account, "a@example.test")
+            .await
+            .unwrap();
+        let inside: Settings = sqlx::query_as(read).fetch_one(&mut *tx).await.unwrap();
+        tx.commit().await.unwrap();
+        let after: Settings = sqlx::query_as(read).fetch_one(&runtime).await.unwrap();
+
+        assert_eq!(
+            inside,
+            (
+                Some(account.to_string()),
+                Some("a@example.test".to_owned()),
+                None
+            )
+        );
+        assert_eq!(
+            after,
+            (None, None, None),
+            "the pooled connection keeps nothing"
+        );
     }
 
     #[sqlx::test]

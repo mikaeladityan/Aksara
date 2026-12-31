@@ -2,3 +2,4 @@
 //! into `admin/` (ADR 0005).
 
 pub(crate) mod auth;
+pub(crate) mod tenants;

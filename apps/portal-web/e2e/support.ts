@@ -1,6 +1,7 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { type Browser, expect, type Page, test as base } from "@playwright/test";
-import { linkIn, SUBJECTS, waitForMail } from "./mail.ts";
+import { addMember, tenantId } from "./db.ts";
+import { invitationLink, linkIn, SUBJECTS, waitForMail } from "./mail.ts";
 
 export * from "./db.ts";
 export * from "./mail.ts";
@@ -150,3 +151,127 @@ export async function checkAxe(page: Page, screen: string) {
   }
   await page.emulateMedia({ colorScheme: "light" });
 }
+
+/** A name of a Lembaga that no other case uses. */
+export const newTenantName = (label = "Bimbel Cerdas") =>
+  `${label} ${crypto.randomUUID().slice(0, 8)}`;
+
+export const createSheet = (page: Page) => page.getByRole("dialog", { name: "Buat Lembaga" });
+
+/** Fills the sheet "Buat Lembaga" that is open: a Bimbel in Kota Surabaya. */
+export async function fillTenant(page: Page, name: string) {
+  const sheet = createSheet(page);
+  await sheet.getByRole("textbox", { name: "Nama Lembaga" }).fill(name);
+  await sheet.getByRole("combobox", { name: "Jenis" }).click();
+  await page.getByRole("option", { name: "Bimbel atau kursus" }).click();
+  await sheet.getByRole("combobox", { name: "Kota" }).click();
+  await page.getByRole("combobox", { name: "Cari" }).fill("Surabaya");
+  await page.getByRole("option", { name: /Kota Surabaya/ }).click();
+}
+
+/** From the home page, over the screens. Gives the id. The signed-in person becomes Pemilik. */
+export async function createTenant(page: Page, name = newTenantName()) {
+  await open(page, "/");
+  await page.getByRole("button", { name: "Buat Lembaga" }).first().click();
+  await fillTenant(page, name);
+  await createSheet(page).getByRole("button", { name: "Buat", exact: true }).click();
+  await page.waitForURL("/lembaga");
+  await expect(heading(page)).toHaveText(name);
+  return { name, id: tenantId(name) };
+}
+
+export type Tenant = Awaited<ReturnType<typeof createTenant>>;
+
+/** A new account that is signed in on `page`. */
+export async function signedIn(page: Page, name = "Budi Santoso"): Promise<Person> {
+  const person = await createAccount(page, { ...draft(), name });
+  await signIn(page, person);
+  return person;
+}
+
+/** A second person with an account, in a browser of their own. Not signed in. */
+export async function account(browser: Browser, name: string) {
+  const page = await newPerson(browser);
+  const person = await createAccount(page, { ...draft(), name });
+  return { page, person };
+}
+
+/** Makes a Lembaga the active one, from the home page. */
+export async function openTenant(page: Page, name: string) {
+  await open(page, "/");
+  await page.getByRole("button", { name: `Buka ${name}`, exact: true }).click();
+  await page.waitForURL("/lembaga");
+  await expect(heading(page)).toHaveText(name);
+}
+
+/** A second person who is signed in, with the Lembaga open, as a member with these roles. */
+export async function member(browser: Browser, tenant: Tenant, name: string, roles: string) {
+  const other = await account(browser, name);
+  addMember(tenant.id, other.person.email, roles);
+  await signIn(other.page, other.person);
+  await openTenant(other.page, tenant.name);
+  return other;
+}
+
+/** A signed-in Pemilik with a new Lembaga. */
+export async function owner(page: Page, name?: string) {
+  const person = await signedIn(page);
+  return { person, tenant: await createTenant(page, name) };
+}
+
+export const switcher = (page: Page) =>
+  page.getByRole("button", { name: /^(Lembaga: |Pilih Lembaga)/ });
+
+export async function switchTo(page: Page, name: string) {
+  await switcher(page).click();
+  await page.getByRole("menuitemradio", { name }).click();
+}
+
+/** Waits for the toast, and moves the pointer away: a toast that it rests on covers the buttons. */
+export async function done(page: Page, text: string) {
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: text })).toBeVisible();
+  await page.mouse.move(0, 0);
+}
+
+export const GONE = "Lembaga ini sudah tidak bisa Anda buka.";
+export const ENDED_INVITATION = "Undangan ini sudah tidak berlaku.";
+export const LAST_OWNER =
+  "Lembaga harus punya minimal satu Pemilik. Beri peran Pemilik ke anggota lain dulu.";
+export const REASON = "Tidak lagi mengajar di sini";
+
+/** The sheet "Ubah peran" of one row: the roles to add and to drop, and a reason. Does not save. */
+export async function editRoles(page: Page, name: string, add: string[], drop: string[]) {
+  await page.getByRole("button", { name: `Ubah peran ${name}`, exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Ubah peran" });
+  for (const role of add) await form.getByRole("checkbox", { name: role }).check();
+  for (const role of drop) await form.getByRole("checkbox", { name: role }).uncheck();
+  await form.getByRole("textbox", { name: "Alasan" }).fill(REASON);
+  return form;
+}
+
+export const question = (page: Page, title: string | RegExp) =>
+  page.getByRole("alertdialog", { name: title });
+
+export const sheet = (page: Page, title: string) => page.getByRole("dialog", { name: title });
+
+/** The row of a table that holds `text`. */
+export const row = (page: Page, table: "Anggota" | "Undangan", text: string) =>
+  page.getByRole("table", { name: table }).getByRole("row").filter({ hasText: text });
+
+export const openMembers = async (page: Page, query = "") => {
+  await open(page, `/lembaga/members${query}`);
+  await expect(heading(page)).toHaveText("Anggota");
+};
+
+/** Opens the sheet "Undang anggota", fills it, and sends it. */
+export async function invite(page: Page, email: string, roles: string[] = ["Pengajar"]) {
+  await page.getByRole("button", { name: "Undang anggota" }).first().click();
+  const form = sheet(page, "Undang anggota");
+  await form.getByRole("textbox", { name: "Email" }).fill(email);
+  for (const role of roles) await form.getByRole("checkbox", { name: role }).check();
+  await form.getByRole("button", { name: "Kirim undangan" }).click();
+}
+
+/** The invitation mail of an address, as a link. */
+export const mailedInvitation = async (email: string, count = 1) =>
+  invitationLink(await waitForMail(email, SUBJECTS.invitation, count));

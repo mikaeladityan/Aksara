@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        INSERT INTO portal_sessions (id, account_id, ip, user_agent, expires_at)\n        VALUES ($1, $2, $3::text::inet, $4, now() + make_interval(secs => $5::bigint::float8))\n        RETURNING id, host(ip) AS ip, user_agent, created_at, last_seen_at, expires_at\n        ",
+  "query": "\n        INSERT INTO portal_sessions (id, account_id, ip, user_agent, expires_at, active_tenant_id)\n        VALUES ($1, $2, $3::text::inet, $4, now() + make_interval(secs => $5::bigint::float8),\n                (SELECT last_tenant_id FROM portal_accounts WHERE id = $2))\n        RETURNING id, host(ip) AS ip, user_agent, created_at, last_seen_at, expires_at\n        ",
   "describe": {
     "columns": [
       {
@@ -83,5 +83,5 @@
       false
     ]
   },
-  "hash": "e267d86fd714c0061635e939a4ce901184e55138736988c21d4a0c6c08cecb98"
+  "hash": "e7cb6c7bcb03e3f6043a8a7d51d4ef60bb648897a702d82641bf61e12c5846b0"
 }

@@ -15,7 +15,10 @@ use crate::{
     config::Config,
     modules::{
         admin::{accounts::AdminAccountsService, auth::AdminAuthService},
-        portal::auth::{GoogleSignIn, PortalAuthService, PortalMailService},
+        portal::{
+            auth::{GoogleSignIn, PortalAuthService, PortalMailService},
+            tenants::{PortalTenantsService, TenantMailService},
+        },
     },
 };
 
@@ -30,6 +33,8 @@ pub struct AppState {
     pub(crate) admin_accounts: AdminAccountsService,
     pub(crate) portal_auth: PortalAuthService,
     pub(crate) portal_mail: PortalMailService,
+    pub(crate) portal_tenants: PortalTenantsService,
+    pub(crate) tenant_mail: TenantMailService,
     pub(crate) readiness: ReadinessCache,
 }
 
@@ -41,13 +46,19 @@ impl AppState {
         let mfa_sealer = config.mfa_sealer()?;
         let limiter: Arc<dyn RateLimitStore> = Arc::new(RedisRateLimitStore::new(redis.clone()));
         let mailer = Arc::new(SmtpMailer::new(&config.smtp_url, &config.mail_from)?);
+        let portal_auth = PortalAuthService::new(
+            db.clone(),
+            Arc::clone(&limiter),
+            tokens.clone(),
+            config.min_mail_answer,
+            GoogleSignIn::from_config(&config)?,
+        );
+        let portal_mail =
+            PortalMailService::new(db.clone(), tokens.clone(), mailer, &config.portal_origin);
         Ok(Self {
-            portal_mail: PortalMailService::new(
-                db.clone(),
-                tokens.clone(),
-                mailer,
-                &config.portal_origin,
-            ),
+            portal_tenants: PortalTenantsService::new(db.clone(), portal_auth.clone()),
+            tenant_mail: TenantMailService::new(db.clone(), portal_mail.clone()),
+            portal_mail,
             admin_auth: AdminAuthService::new(
                 db.clone(),
                 Arc::clone(&limiter),
@@ -55,13 +66,7 @@ impl AppState {
                 mfa_sealer.clone(),
             ),
             admin_accounts: AdminAccountsService::new(db.clone(), Arc::clone(&limiter)),
-            portal_auth: PortalAuthService::new(
-                db.clone(),
-                limiter,
-                tokens.clone(),
-                config.min_mail_answer,
-                GoogleSignIn::from_config(&config)?,
-            ),
+            portal_auth,
             db,
             config: Arc::new(config),
             redis,
@@ -83,6 +88,7 @@ impl AppState {
         );
         self.admin_accounts = AdminAccountsService::new(self.db.clone(), Arc::clone(&limiter));
         self.portal_auth = self.portal_auth.with_limiter(limiter);
+        self.portal_tenants = PortalTenantsService::new(self.db.clone(), self.portal_auth.clone());
         self
     }
 

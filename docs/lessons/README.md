@@ -26,3 +26,5 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L012 | 2026-12-31 | test | After a scratch worktree built into the shared target directory, touch the Rust sources before a RED run. | cargo, target, red, stale, worktree, test | active |
 | L013 | 2026-12-31 | test | A browser case of a confirm question presses both buttons and checks the address and the page after each one. | dialog, confirm, draft, back, playwright, uat | active |
 | L014 | 2026-12-31 | test | Set ADDRESS_HEADER on a UAT server only for the scripted run. A normal browser does not send that header. | uat, ADDRESS_HEADER, x-forwarded-for, sign-in, 500, orca | active |
+| L015 | 2027-01-01 | backend | Lock a row that other tables point to with FOR NO KEY UPDATE, never with FOR UPDATE. | postgres, lock, for update, foreign key, deadlock, sign-in | active |
+| L016 | 2027-01-01 | test | Run a statement count test through the router on one connection, with a session whose last_seen_at is fresh. | count_queries, t09, flaky, pool, connection, last_seen_at | active |

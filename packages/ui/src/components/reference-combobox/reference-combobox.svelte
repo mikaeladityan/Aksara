@@ -21,8 +21,14 @@
     selectedLabel?: string;
     search: (q: string | undefined) => Promise<Option[]>;
     placeholder: string;
+    /** The hint inside the search box. */
+    searchPlaceholder?: string;
     /** Adds a row that clears the value, for a filter. */
     emptyLabel?: string;
+    /** The text of a search without a match. */
+    emptyText?: string;
+    /** The text of a failed load. */
+    failedText?: string;
     name?: string;
     /** The search filters a loaded list: it runs on every letter, without the 3-letter rule. */
     local?: boolean;
@@ -36,7 +42,10 @@
     selectedLabel,
     search,
     placeholder,
+    searchPlaceholder,
     emptyLabel,
+    emptyText = "Tidak ada yang cocok.",
+    failedText = "Gagal memuat pilihan.",
     name,
     local = false,
     create,
@@ -125,6 +134,7 @@
       <Command.Input
         bind:value={() => query, type}
         aria-label="Cari"
+        placeholder={searchPlaceholder}
         aria-controls="{id}-list"
         aria-describedby={problem ? `${id}-hint` : undefined}
       />
@@ -148,7 +158,7 @@
           <p role="status" class="p-3 text-center text-sm text-muted-foreground">Memuat…</p>
         {:else if status === "failed"}
           <div role="alert" class="flex flex-col items-center gap-2 p-3 text-sm">
-            <p class="text-destructive">Gagal memuat pilihan.</p>
+            <p class="text-destructive">{failedText}</p>
             <Button variant="outline" size="sm" onclick={() => load(query.trim() || undefined)}>
               Coba lagi
             </Button>
@@ -174,7 +184,7 @@
             </Command.Item>
           {:else}
             <p role="status" class="p-3 text-center text-sm text-muted-foreground">
-              Tidak ada yang cocok.
+              {emptyText}
             </p>
           {/each}
         {/if}

@@ -13,8 +13,9 @@ server code calls the Rust API. The contract flows one way:
 Rust DTO → `utoipa` → `openapi.json` → `packages/api-client` (generated TS) → Svelte.
 
 **State on 2026-12-31.** Built: `apps/core-api` with Internal Admin sign-in, MFA, sessions, Accounts, and the organization
-(Divisions, Positions, Roles; ADR 0020), and Portal registration, sign-in, password reset, and Google (ADR 0021); `crates/platform`;
-`apps/admin-web` and `apps/portal-web` with the screens of them. Planned: object storage (`docs/prd/README.md`), then `apps/exam-web` and
+(Divisions, Positions, Roles; ADR 0020), Portal registration, sign-in, password reset, and Google (ADR 0021), and the Lembaga with members,
+roles, and invitations (stage 1, ADR 0022); `crates/platform`;
+`apps/admin-web` and `apps/portal-web` with the screens of them. Planned: MFA for the Portal, object storage (`docs/prd/README.md`), then `apps/exam-web` and
 `apps/exam-api` with its own database (ADR 0008).
 
 ## Communication rules
@@ -231,7 +232,7 @@ Binding catalog: `.agents/skills/backend-dev-flow/references/rules.md` (IDs G, C
   permission; an authenticated-only endpoint tests 401 and own-row scope (T02, T04).
 - Tenant-owned queries filter by the actor's Tenant from the token, never the request;
   cross-Tenant access returns 404 (S09). Row level security is the second protection: every such query runs in
-  `platform::db::begin_tenant` (D16, ADR 0019).
+  `platform::db::begin_tenant` (D16, ADR 0019). Own rows across Tenants: `begin_account` (ADR 0022).
 - Every `.await` can be the last line that runs: a needed effect goes into the transaction or the outbox (C07).
 - An audit row of a participant holds no value of personal data (S28, `docs/conventions/privacy.md`).
 - The server computes money, status, and owner fields; money and quota POSTs require an
@@ -408,7 +409,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 Decided: stack (ADR 0001), local services (0002), jobs (0003), one web app per identity (0005), layout and
 state owners (0007), a separate exam service (0008), UAT (0009), local merge without a remote (0012), object
 storage (0013), MFA and account recovery (0014), Portal scopes and roles (0015), participant access and exam
-address (0016), one key per task (0017), live updates (0018), row level security (0019), internal organization (0020), Portal sign-in and mail (0021). Product answers of the owner: `docs/prd/portal.md`, `docs/prd/exam.md`.
+address (0016), one key per task (0017), live updates (0018), row level security (0019), internal organization (0020), Portal sign-in and mail (0021), own rows across Tenants (0022). Product answers of the owner: `docs/prd/portal.md`, `docs/prd/exam.md`.
 
 <!-- lessons-learned:start -->
 ## Lessons learned

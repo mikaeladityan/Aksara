@@ -40,6 +40,9 @@ Each module README names its rows; this table collects them. A table with person
 | Portal account: name, email, Google `sub` | sign-in and contact | until the account is deleted (no screen for it yet) | Resend gets the email address and the text of the mail |
 | Open Portal registration: name, email | send the confirmation link | 7 days | Resend gets the email address and the text of the mail |
 | Hash of an email that asked for a mail | limit the mails | 1 day | nobody |
+| Membership of a Lembaga: account, roles, date | work in a Lembaga | until the person leaves, or 30 days after the Lembaga closes | the Pemilik and the Admin Lembaga see name and email |
+| Email of an invited person | send and match the invitation | 7 days after the invitation ends, up to a day longer; up to 48 hours in the store of the idempotency keys | the Pemilik and the Admin Lembaga; Resend gets the email address and the text of the mail |
+| Reason of a change of rights, which can hold a name | explain an audit row | 2 years | nobody |
 | Request log | find errors and attacks | 90 days [L] | the operations team |
 
 ## 4. Consent for imported pupils (owner, 2026-12-30) [L]

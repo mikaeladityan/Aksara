@@ -9,7 +9,7 @@
 //   D15  DROP, RENAME, SET NOT NULL, or a type change without a `-- D15: <why the old release works>` line
 //   D16  a table with tenant_id without forced row level security and a policy
 //   D17  a change of an existing table without SET LOCAL lock_timeout
-//   S09  tenant_id that may be NULL, or a unique index that does not start with it
+//   S09  tenant_id that may be NULL, or a unique index that does not start with it (ADR 0022: one seat key may)
 //   S17  no grant for the runtime role (also through PUBLIC), UPDATE on a whole table, TRUNCATE, a change of roles,
 //        an open SECURITY DEFINER function
 // A text parser can miss a form of SQL. For S17 and D16 the authority is the catalog test
@@ -24,6 +24,12 @@ export interface Problem {
   message: string;
 }
 
+interface Policy {
+  restrictive: boolean;
+  tenant: boolean;
+  forSelect: boolean;
+  own: boolean;
+}
 interface ForeignKey {
   columns: string[];
   onDelete: string | null;
@@ -34,7 +40,7 @@ interface Table {
   primaryKey: string[];
   /** Column lists of every index, unique constraint, and the primary key. */
   indexes: string[][];
-  uniques: string[][];
+  uniques: { columns: string[]; partial: boolean }[];
   foreignKeys: ForeignKey[];
   checks: string[];
   unnamed: number;
@@ -44,8 +50,8 @@ interface Table {
   truncate: boolean;
   rls: boolean;
   forced: boolean;
-  /** Policy name -> true when it is restrictive or holds exactly the Tenant condition. */
-  policies: Map<string, { restrictive: boolean; tenant: boolean }>;
+  /** Policy name -> what it is: restrictive, the Tenant condition, a read of own rows (ADR 0022). */
+  policies: Map<string, Policy>;
 }
 
 const ROLE = "aksara_app";
@@ -56,12 +62,30 @@ const RISKY = /\bDROP\s+(?:TABLE|COLUMN|TYPE)\b|\bRENAME\s+(?:COLUMN|TO)\b|\bSET
 
 /** The only condition that a permissive policy may have (ADR 0019). */
 const TENANT_CONDITION = "tenant_id = (select nullif(current_setting('app.tenant_id', true), '')::uuid)";
+/** ADR 0022: the two tables with a read policy for own rows, and the one condition of each. */
+const OWN_ROW_CONDITIONS = new Map([
+  ["portal_members", "account_id = (select nullif(current_setting('app.account_id', true), '')::uuid)"],
+  ["portal_invitations", "email = (select nullif(current_setting('app.account_email', true), ''))"],
+]);
+/** ADR 0022: the one unique key that does not start with tenant_id. It limits an account across Lembaga.
+ *  With a predicate it would limit some rows only, so it must have none. */
+const SEAT_KEY = { table: "portal_members", columns: "account_id,owner_slot" };
 const oneLine = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
-/** A condition of a policy: every USING and WITH CHECK, and at least one of them. */
+/** The conditions of a policy: every USING and WITH CHECK. */
+const conditionsOf = (statement: string) =>
+  [...statement.matchAll(/\b(?:USING|WITH\s+CHECK)\s*(?=\()/gi)].map((m) => oneLine(inParens(statement, m.index)));
+
+/** A Tenant policy holds at least one condition, and each one is the Tenant condition. */
 function isTenantPolicy(statement: string): boolean {
-  const conditions = [...statement.matchAll(/\b(?:USING|WITH\s+CHECK)\s*(?=\()/gi)].map((m) => oneLine(inParens(statement, m.index)));
+  const conditions = conditionsOf(statement);
   return conditions.length > 0 && conditions.every((c) => c === TENANT_CONDITION);
+}
+
+/** A read of own rows: FOR SELECT, on an allowed table, with its one USING condition. */
+function isOwnRowPolicy(table: string, forSelect: boolean, statement: string): boolean {
+  const conditions = conditionsOf(statement);
+  return forSelect && !/\bWITH\s+CHECK\b/i.test(statement) && conditions.length === 1 && conditions[0] === OWN_ROW_CONDITIONS.get(table);
 }
 
 /** Blanks comments, and optionally the content of strings. Dollar-quoted bodies stay: they hold the grants. */
@@ -128,7 +152,7 @@ function addConstraint(table: Table, text: string): void {
   }
   if (!named) table.unnamed += 1;
   if (/^UNIQUE/i.test(body)) {
-    table.uniques.push(names(inParens(body)));
+    table.uniques.push({ columns: names(inParens(body)), partial: false });
     table.indexes.push(names(inParens(body)));
   } else if (/^CHECK/i.test(body)) table.checks.push(inParens(body).toLowerCase());
   else if (/^FOREIGN\s+KEY/i.test(body)) table.foreignKeys.push({ columns: names(inParens(body)), onDelete: onDelete(body) });
@@ -148,7 +172,7 @@ function addColumn(table: Table, text: string): void {
   }
   const named = /\bCONSTRAINT\s+\S+\s+(?:CHECK|UNIQUE|REFERENCES)/i.test(rest);
   if (/\bUNIQUE\b/i.test(rest)) {
-    table.uniques.push([name]);
+    table.uniques.push({ columns: [name], partial: false });
     table.indexes.push([name]);
     if (!named) table.unnamed += 1;
   }
@@ -203,9 +227,12 @@ export function checkMigrations(dir: string): Problem[] {
       if (index) {
         const name = bare(index[3] ?? "");
         const columns = names(inParens(statement, index[0].length));
-        // A partial index serves a foreign key only for some rows.
-        if (!/\bWHERE\b/i.test(statement)) tables.get(name)?.indexes.push(columns);
-        if (index[1]) tables.get(name)?.uniques.push(columns);
+        // A partial index serves a foreign key only for some rows. The exception holds every row with a value:
+        // "column = value" never matches NULL, also in the lookup of ON DELETE SET NULL.
+        const predicate = statement.match(/\bWHERE\b([\s\S]*)$/i)?.[1];
+        if (predicate === undefined) tables.get(name)?.indexes.push(columns);
+        else if (oneLine(predicate) === `${columns[0]} is not null`) tables.get(name)?.indexes.push(columns.slice(0, 1));
+        if (index[1]) tables.get(name)?.uniques.push({ columns, partial: predicate !== undefined });
         if (index[2]) concurrent = true;
         else if (!created.has(name)) touchesExisting = true;
         continue;
@@ -235,14 +262,22 @@ export function checkMigrations(dir: string): Problem[] {
       }
       const policy = statement.match(/^(CREATE|ALTER|DROP)\s+POLICY\s+(?:IF\s+EXISTS\s+)?([\w"]+)\s+ON\s+([\w."]+)/i);
       if (policy) {
-        const policies = tables.get(bare(policy[3] ?? ""))?.policies;
+        const table = bare(policy[3] ?? "");
+        const policies = tables.get(table)?.policies;
         const name = bare(policy[2] ?? "");
         const verb = policy[1]?.toUpperCase();
         if (verb === "DROP") policies?.delete(name);
-        else if (verb === "CREATE") policies?.set(name, { restrictive: /\bAS\s+RESTRICTIVE\b/i.test(statement), tenant: isTenantPolicy(statement) });
-        else {
+        else if (verb === "CREATE") {
+          const forSelect = /\bFOR\s+SELECT\b/i.test(statement);
+          policies?.set(name, {
+            restrictive: /\bAS\s+RESTRICTIVE\b/i.test(statement),
+            tenant: isTenantPolicy(statement),
+            forSelect,
+            own: isOwnRowPolicy(table, forSelect, statement),
+          });
+        } else {
           const old = policies?.get(name);
-          if (old) policies?.set(name, { ...old, tenant: isTenantPolicy(statement) });
+          if (old) policies?.set(name, { ...old, tenant: isTenantPolicy(statement), own: isOwnRowPolicy(table, old.forSelect, statement) });
         }
       }
       const drop = statement.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([\w."]+)/i);
@@ -316,11 +351,14 @@ export function checkMigrations(dir: string): Problem[] {
     const tenant = table.columns.get("tenant_id");
     if (tenant && !NO_RLS.has(name)) {
       if (!tenant.notNull) add("S09", ".tenant_id: may be NULL");
-      for (const unique of table.uniques) if (unique[0] !== "tenant_id") add("S09", `: unique (${unique.join(", ")}) does not start with tenant_id`);
+      for (const { columns, partial } of table.uniques) {
+        const seat = name === SEAT_KEY.table && columns.join(",") === SEAT_KEY.columns && !partial;
+        if (columns[0] !== "tenant_id" && !seat) add("S09", `: unique (${columns.join(", ")}) does not start with tenant_id`);
+      }
       if (!table.rls || !table.forced) add("D16", ": row level security is not enabled and forced");
       const policies = [...table.policies];
       if (!policies.some(([, p]) => p.tenant && !p.restrictive)) add("D16", ": no policy on app.tenant_id");
-      for (const [policy, p] of policies) if (!p.restrictive && !p.tenant) add("D16", `: policy ${policy} allows more than the Tenant condition`);
+      for (const [policy, p] of policies) if (!p.restrictive && !p.tenant && !p.own) add("D16", `: policy ${policy} allows more than the Tenant condition`);
     }
   }
   return problems.sort((a, b) => a.file.localeCompare(b.file));

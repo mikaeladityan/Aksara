@@ -18,10 +18,50 @@ use platform::error::AppError;
 /// Request extension set by `authenticate_portal`. A handler that extracts it answers 401 without
 /// a live session.
 #[derive(Debug, Clone)]
-pub(super) struct PortalSession {
-    pub actor: PortalActor,
-    pub session_id: Uuid,
-    pub context: SessionContext,
+pub(crate) struct PortalSession {
+    pub(super) actor: PortalActor,
+    pub(super) session_id: Uuid,
+    pub(super) context: SessionContext,
+}
+
+impl PortalSession {
+    pub(crate) fn account_id(&self) -> Uuid {
+        self.context.account_id
+    }
+
+    pub(crate) fn session_id(&self) -> Uuid {
+        self.session_id
+    }
+
+    /// The email of the account, for the own-row reads of ADR 0022. From the session, never a request.
+    pub(crate) fn email(&self) -> &str {
+        &self.context.email
+    }
+
+    pub(crate) fn active_tenant_id(&self) -> Option<Uuid> {
+        self.context.active_tenant_id
+    }
+}
+
+#[cfg(test)]
+impl PortalSession {
+    /// A session without its row, for a test that calls a service of another module.
+    pub(crate) fn for_tests(account_id: Uuid, email: &str) -> Self {
+        Self {
+            actor: PortalActor::new(account_id, [], false),
+            session_id: Uuid::nil(),
+            context: SessionContext {
+                session_id: Uuid::nil(),
+                account_id,
+                name: String::new(),
+                email: email.to_owned(),
+                has_password: true,
+                google_linked: false,
+                active_tenant_id: None,
+                needs_touch: false,
+            },
+        }
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for PortalSession {

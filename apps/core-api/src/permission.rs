@@ -23,6 +23,21 @@ pub enum Permission {
     /// Change Divisions, Positions, Roles, and key sets.
     #[serde(rename = "admin_org:write")]
     AdminOrgWrite,
+    /// Edit the profile of the active Lembaga.
+    #[serde(rename = "tenants:write")]
+    TenantsWrite,
+    /// Close and reopen a Lembaga.
+    #[serde(rename = "tenants:close")]
+    TenantsClose,
+    /// Read the members and the invitations of the active Lembaga.
+    #[serde(rename = "members:read")]
+    MembersRead,
+    /// Invite, change, and remove members without a high role.
+    #[serde(rename = "members:write")]
+    MembersWrite,
+    /// The same for a Pemilik and an Admin Lembaga (BR5).
+    #[serde(rename = "members:admin")]
+    MembersAdmin,
 }
 
 impl Permission {
@@ -35,12 +50,27 @@ impl Permission {
         Self::AdminOrgWrite,
     ];
 
+    /// The keys of the Portal identity, in registry order. A role of a Lembaga maps to some of them in
+    /// code (ADR 0015); an Admin Role never holds one (S20).
+    pub const PORTAL: &[Self] = &[
+        Self::TenantsWrite,
+        Self::TenantsClose,
+        Self::MembersRead,
+        Self::MembersWrite,
+        Self::MembersAdmin,
+    ];
+
     pub const fn key(self) -> &'static str {
         match self {
             Self::AdminAccountsRead => "admin_accounts:read",
             Self::AdminAccountsWrite => "admin_accounts:write",
             Self::AdminOrgRead => "admin_org:read",
             Self::AdminOrgWrite => "admin_org:write",
+            Self::TenantsWrite => "tenants:write",
+            Self::TenantsClose => "tenants:close",
+            Self::MembersRead => "members:read",
+            Self::MembersWrite => "members:write",
+            Self::MembersAdmin => "members:admin",
         }
     }
 
@@ -49,7 +79,13 @@ impl Permission {
         match self {
             Self::AdminAccountsWrite => Some(Self::AdminAccountsRead),
             Self::AdminOrgWrite => Some(Self::AdminOrgRead),
-            Self::AdminAccountsRead | Self::AdminOrgRead => None,
+            Self::MembersWrite => Some(Self::MembersRead),
+            Self::MembersAdmin => Some(Self::MembersWrite),
+            Self::AdminAccountsRead
+            | Self::AdminOrgRead
+            | Self::TenantsWrite
+            | Self::TenantsClose
+            | Self::MembersRead => None,
         }
     }
 
@@ -58,7 +94,13 @@ impl Permission {
     pub const fn references(self) -> &'static [Reference] {
         match self {
             Self::AdminAccountsRead | Self::AdminAccountsWrite => &[Reference::Role],
-            Self::AdminOrgRead | Self::AdminOrgWrite => &[],
+            Self::AdminOrgRead
+            | Self::AdminOrgWrite
+            | Self::TenantsWrite
+            | Self::TenantsClose
+            | Self::MembersRead
+            | Self::MembersWrite
+            | Self::MembersAdmin => &[],
         }
     }
 
@@ -153,6 +195,17 @@ mod tests {
             );
         }
         assert_eq!(Permission::admin_from_key("portal_exams:read"), None);
+    }
+
+    #[test]
+    fn a_portal_key_resolves_to_no_admin_key() {
+        // S20: an Admin Role never holds a Portal key, and the other way round.
+        for permission in Permission::PORTAL {
+            assert_eq!(Permission::admin_from_key(permission.key()), None);
+            assert!(!Permission::ADMIN.contains(permission));
+            let json = serde_json::to_value(permission).unwrap();
+            assert_eq!(json, permission.key());
+        }
     }
 
     #[test]

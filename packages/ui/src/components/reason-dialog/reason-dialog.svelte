@@ -19,6 +19,10 @@
     variant?: "destructive" | "warning" | "default";
     reason: string;
     reasonError?: string;
+    /** The minimum of this reason; the hint says it. The caller's schema checks it. */
+    min?: number;
+    /** A second sentence under the field. */
+    note?: string;
     // The caller wraps the whole body in its own <form use:enhance>, so Superforms sees every field.
     form: Snippet<[body: Snippet]>;
     fields?: Snippet;
@@ -36,6 +40,8 @@
     variant = "default",
     reason = $bindable(""),
     reasonError,
+    min = REASON_MIN,
+    note,
     form,
     fields,
     message,
@@ -52,7 +58,7 @@
     <Field
       label="Alasan"
       required
-      hint="{REASON_MIN} sampai {REASON_MAX} karakter."
+      hint="{min} sampai {REASON_MAX} karakter.{note ? ` ${note}` : ''}"
       errors={reasonError ? [reasonError] : undefined}
     >
       {#snippet children(control)}

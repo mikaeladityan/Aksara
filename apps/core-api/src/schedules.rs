@@ -11,7 +11,10 @@ use platform::{
 };
 
 use crate::{
-    modules::{admin::auth::AdminAuthService, portal::auth::PortalAuthService},
+    modules::{
+        admin::auth::AdminAuthService,
+        portal::{auth::PortalAuthService, tenants::PortalTenantsService},
+    },
     state::AppState,
 };
 
@@ -19,6 +22,8 @@ use crate::{
 const ADMIN_SESSIONS_SCHEDULE: &str = "0 45 2 * * *";
 /// Daily at 02:50:00 UTC.
 const PORTAL_AUTH_SCHEDULE: &str = "0 50 2 * * *";
+/// Daily at 02:55:00 UTC.
+const PORTAL_TENANTS_SCHEDULE: &str = "0 55 2 * * *";
 
 /// The soft-delete tables, one entry per module that owns one, alphabetical (D11).
 const POLICIES: Policies = &[];
@@ -33,6 +38,8 @@ pub(crate) fn register<D: Dispatch + 'static>(
     let admin_auth = state.admin_auth.clone();
     let portal_auth_at = JiffSchedule::from_str(PORTAL_AUTH_SCHEDULE)?;
     let portal_auth = state.portal_auth.clone();
+    let portal_tenants_at = JiffSchedule::from_str(PORTAL_TENANTS_SCHEDULE)?;
+    let portal_tenants = state.portal_tenants.clone();
 
     Ok(monitor
         .register(move |_restarts| {
@@ -48,6 +55,13 @@ pub(crate) fn register<D: Dispatch + 'static>(
                 .data(portal_auth.clone())
                 .enable_tracing()
                 .build(run_portal_auth_purge)
+        })
+        .register(move |_restarts| {
+            WorkerBuilder::new("retention.portal_tenants")
+                .backend(CronScheduler::new(portal_tenants_at.clone()).with_timezone(TimeZone::UTC))
+                .data(portal_tenants.clone())
+                .enable_tracing()
+                .build(run_portal_tenants_purge)
         }))
 }
 
@@ -59,6 +73,17 @@ async fn run_portal_auth_purge(
     let started = std::time::Instant::now();
     let purged = service.purge_expired().await?;
     tracing::info!(purged, elapsed = ?started.elapsed(), "portal sign-in rows purged");
+    Ok(())
+}
+
+/// Daily: ends and deletes the old invitations, and deletes each Lembaga closed for too long (BR21).
+async fn run_portal_tenants_purge(
+    _tick: Tick<TimeZone>,
+    service: Data<PortalTenantsService>,
+) -> Result<(), BoxDynError> {
+    let started = std::time::Instant::now();
+    let purged = service.purge_expired().await?;
+    tracing::info!(purged, elapsed = ?started.elapsed(), "lembaga rows purged");
     Ok(())
 }
 
@@ -90,14 +115,14 @@ mod tests {
     use uuid::Uuid;
 
     use super::{
-        ADMIN_SESSIONS_SCHEDULE, PORTAL_AUTH_SCHEDULE, run_admin_session_purge,
-        run_portal_auth_purge,
+        ADMIN_SESSIONS_SCHEDULE, PORTAL_AUTH_SCHEDULE, PORTAL_TENANTS_SCHEDULE,
+        run_admin_session_purge, run_portal_auth_purge, run_portal_tenants_purge,
     };
     use crate::{
         config::Config,
         modules::{
             admin::auth::test_support::{age_session, seed_account, seed_session, service},
-            portal::auth::PortalAuthService,
+            portal::{auth::PortalAuthService, tenants::PortalTenantsService},
         },
     };
 
@@ -263,5 +288,38 @@ mod tests {
         );
         let accounts = "SELECT email FROM portal_accounts ORDER BY email";
         assert_eq!(left(&pool, accounts).await, ["ended@x.test", "live@x.test"]);
+    }
+
+    #[test]
+    fn portal_tenants_schedule_ticks_daily_at_0255() {
+        assert_eq!(
+            next_ticks(PORTAL_TENANTS_SCHEDULE, FIXED_INSTANT, 2),
+            [1_795_402_500, 1_795_488_900]
+        );
+    }
+
+    /// The cron handler itself deletes, so the schedule is wired to the right function (AC16, BR21).
+    #[sqlx::test]
+    async fn portal_tenants_purge_tick_deletes_a_lembaga_closed_for_more_than_30_days(
+        pool: PgPool,
+    ) {
+        exec(
+            &pool,
+            "INSERT INTO tenants (id, name, kind, city_code, closed_at)
+             VALUES (uuidv7(), 'Old Lembaga', 'course', '35.78', now() - interval '31 days'),
+                    (uuidv7(), 'Recent Lembaga', 'course', '35.78', now() - interval '29 days')",
+        )
+        .await;
+        let db = runtime_role_pool(&pool);
+        let service = PortalTenantsService::new(db, portal_service(&pool));
+
+        run_portal_tenants_purge(Tick::<TimeZone>::new(0), Data::new(service))
+            .await
+            .unwrap();
+
+        assert_eq!(
+            left(&pool, "SELECT name FROM tenants").await,
+            ["Recent Lembaga"]
+        );
     }
 }

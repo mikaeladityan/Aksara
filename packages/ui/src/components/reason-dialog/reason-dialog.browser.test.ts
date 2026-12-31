@@ -30,6 +30,13 @@ test("the reason is required, limited to 500 characters, and shows its error", a
     .toHaveAccessibleDescription("3 sampai 500 karakter. Alasan minimal 3 karakter.");
 });
 
+test("a caller can raise the minimum and add a note under the field", async () => {
+  await render(Fixture, { min: 5, note: "Jangan tulis nama atau email." });
+  await expect
+    .element(reason())
+    .toHaveAccessibleDescription("5 sampai 500 karakter. Jangan tulis nama atau email.");
+});
+
 test("Escape and Batal close without a question, a click outside does nothing", async () => {
   const onClose = vi.fn();
   const escaped = await render(Fixture, { onClose });
@@ -70,4 +77,23 @@ test("a message takes the focus and can offer a reload", async () => {
   await expect.element(page.getByRole("alert")).toHaveFocus();
   await page.getByRole("button", { name: "Muat ulang" }).click();
   expect(onReload).toHaveBeenCalledOnce();
+});
+
+const long = "N".repeat(100); // one word: nothing to break at
+const fits = (element: Element) => element.scrollWidth <= element.clientWidth;
+
+test("a long name wraps in the title, the consequence, and the hint", async () => {
+  await page.viewport(1280, 800);
+  await render(Fixture, { title: `Tutup ${long}?`, consequence: long, note: `Ketik “${long}”.` });
+  const box = page.getByRole("alertdialog").element();
+  expect(fits(box)).toBe(true);
+  const edge = box.getBoundingClientRect();
+  for (const name of ["Batal", "Tangguhkan"]) {
+    const button = page
+      .getByRole("button", { name, exact: true })
+      .element()
+      .getBoundingClientRect();
+    expect(button.left).toBeGreaterThanOrEqual(edge.left);
+    expect(button.right).toBeLessThanOrEqual(edge.right);
+  }
 });

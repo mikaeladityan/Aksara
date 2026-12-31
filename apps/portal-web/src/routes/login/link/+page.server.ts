@@ -8,6 +8,7 @@ import { redirectTarget, withRedirect } from "#lib/features/auth/redirect.ts";
 import { linkForm } from "#lib/features/auth/schema.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
 import { clearGoogleLink, readGoogleLink, writeSession } from "#lib/server/session.ts";
+import { signInTarget } from "#lib/server/sign-in-target.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
@@ -56,6 +57,6 @@ export const actions = {
 
     writeSession(event.cookies, session.token, new Date(session.expires_at));
     clearGoogleLink(event.cookies);
-    redirect(303, target);
+    redirect(303, await signInTarget(event, session.token, target));
   },
 } satisfies Actions;
