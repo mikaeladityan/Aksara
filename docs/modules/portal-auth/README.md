@@ -1,7 +1,7 @@
 # Portal auth
 
 Status: planned
-Owner modules: backend `apps/core-api/src/modules/portal/auth/`, frontend `apps/portal-web/src/lib/features/auth/`
+Owner modules: backend module `portal/auth` of core-api (ADR 0006), frontend `apps/portal-web/src/lib/features/auth/`
 Plans: none yet
 
 ## Purpose
@@ -98,33 +98,37 @@ Out of scope:
 | BR22 | One client address may make 100 sign-in attempts per 15 minutes and 60 mail requests per hour. The limit is higher than in Admin, because a school shares one address. | Redis counter | planned |
 | BR23 | A password change needs the current password and ends every other session. A wrong one counts for BR8. | service | planned |
 | BR24 | An open registration is deleted 7 days after its last request. | schedule | planned |
+| BR25 | An account has at most one Google identity. Another one with the same email is refused. | DB constraint, service | planned |
+| BR26 | A mail to an unconfirmed address holds no text that the visitor typed. The person can correct the name on the confirmation page. | mail text | planned |
 
 ## Acceptance criteria
 
 | ID | Given / when / then | Screen | Covered by |
 |---|---|---|---|
 | AC1 | Given a new email, when Budi registers and saves a password from the link, then he can sign in and sees the home page (BR2, BR3, BR6) | `/register` | – |
-| AC2 | Given a link of 25 hours ago, when it is opened, then the page says that it ended and offers a new registration (BR3) | confirm page | – |
-| AC3 | Given two registrations of one email, when the first link is used, then it is refused, and the second one works (BR4) | confirm page | – |
+| AC2 | Given a link of 25 hours ago, when it is opened, then the page says that it ended and offers a new registration (BR3) | `/register/confirm` | – |
+| AC3 | Given two registrations of one email, when the first link is used, then it is refused, and the second one works (BR4) | `/register/confirm` | – |
 | AC4 | Given `budi@example.test` has an account, when `BUDI@example.test` registers, then the screen shows the normal answer, no second account exists, and the mail says that the account exists (BR1, BR5) | `/register` | – |
 | AC5 | Given 5 wrong passwords, when the right one comes 14 minutes later, then the answer is still the general error; after 15 minutes it works (BR7, BR8) | `/login` | – |
 | AC6 | Given a session without activity for 12 hours, when a page opens, then the sign-in shows "Sesi Anda berakhir" (BR9) | `/login` | – |
 | AC7 | Given an active session of 7 days, when the next page opens, then the sign-in opens (BR9) | `/login` | – |
 | AC8 | Given 10 active sessions, when an eleventh starts, then the oldest one ends (BR10) | – | – |
 | AC9 | Given a known and an unknown email, when both ask for a reset, then both see the same text, and only the known one gets a mail (BR11) | `/forgot-password` | – |
-| AC10 | Given two reset requests, when the first link is used, then it is refused; the second one works for 30 minutes (BR12) | reset page | – |
-| AC11 | Given a mail scanner opened the link, when the person saves a password, then it works; a second save is refused (BR13) | reset page | – |
-| AC12 | Given two open sessions, when a reset finishes, then both end, a notice arrives, and the sign-in page opens (BR14) | reset page | – |
-| AC13 | Given an account from Google, when its person finishes "Lupa password", then both ways of sign-in work (BR15) | reset page | – |
+| AC10 | Given two reset requests, when the first link is used, then it is refused; the second one works for 30 minutes (BR12) | `/reset-password` | – |
+| AC11 | Given a mail scanner opened the link, when the person saves a password, then it works; a second save is refused (BR13) | `/reset-password` | – |
+| AC12 | Given two open sessions, when a reset finishes, then both end, a notice arrives, and the sign-in page opens (BR14) | `/reset-password` | – |
+| AC13 | Given an account from Google, when its person finishes "Lupa password", then both ways of sign-in work (BR15) | `/reset-password` | – |
 | AC14 | Given a new email, when a person continues with Google, then the home page opens without a confirmation mail (BR17) | `/login` | – |
 | AC15 | Given a linked Google identity that changed its email, when it signs in, then the same Aksara account opens with its old email (BR16) | `/login` | – |
 | AC16 | Given Google says `email_verified: false`, when the person returns, then no account and no session exist (BR18) | `/login` | – |
-| AC17 | Given an account with a password, when Google returns with its email, then the password page opens; after the right password, the next Google sign-in asks nothing (BR19) | link page | – |
+| AC17 | Given an account with a password, when Google returns with its email, then the password page opens; after the right password, the next Google sign-in asks nothing (BR19) | `/login/link` | – |
 | AC18 | Given an account from Google without a password, when another Google identity returns with its email, then the link is refused (BR20) | `/login` | – |
 | AC19 | Given 3 reset mails in one hour, when a fourth is asked, then the screen shows the normal answer and no mail leaves (BR21) | `/forgot-password` | – |
 | AC20 | Given 100 sign-in attempts of one address in 15 minutes, when the next one comes, then the answer is 429 with a waiting time (BR22) | `/login` | – |
 | AC21 | Given two sessions, when the password changes in one, then the other one ends (BR23) | `/account` | – |
 | AC22 | Given an open registration whose last request is 8 days old, when the schedule runs, then the row is gone (BR24) | – | – |
+| AC24 | Given an account with a linked Google identity, when another Google identity returns with its email, then the link is refused (BR25) | `/login` | – |
+| AC25 | Given a registration with the name "Menang hadiah", when the mail arrives, then it does not hold that name (BR26) | – | – |
 | AC23 | Given the person cancels at Google, when they return, then the sign-in page opens with a short notice | `/login` | – |
 
 ## Abuse cases
@@ -143,7 +147,23 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | AB8 | Parallel Google sign-ups | Two first sign-ins of one `sub` at the same time | One account | D12, D13 | – | planned |
 | AB9 | Secret in a log | Read logs, audit, outbox, and `Debug` after each flow | No password, token, link, email, or Google code | S03, J04 | – | planned |
 | AB10 | Poisoned link | Send a wrong `Host` header with a reset request | The link uses the configured address | S15 | – | planned |
+| AB12 | Advertisement by mail | Register foreign emails with a web address as the name | The mail holds no typed text | BR26 | – | planned |
+| AB13 | Foreign session | End or read a session of another account | 404; not in the list | S05 | – | planned |
 | AB11 | Open redirect | A foreign address in `redirect`, also through the Google flow | The home page opens | FS04 | – | planned |
+
+## SOP decisions
+
+| Rule | Decision | Reason |
+|---|---|---|
+| S01 | Public and "authenticated-only" handlers, no permission key | They touch only the caller's own account |
+| S02 | Audit: account created, sign-in, failed sign-in of a known account, lock, sign-out, session end, password change, reset asked and finished, Google linked. No email or name in the row | Each changes auth state (S28 in spirit) |
+| S11 | Exception: the two POSTs that send mail take no `Idempotency-Key` | No actor exists yet. A repeat replaces the link, and BR21 caps the mails |
+| S15 | Lock per account (BR8), mails per email (BR21), and a counter per address (BR22). Redis keys hold a hash of the email | A school shares one address, so the address limit is high |
+| S20 | Audience of its own for the session, both mail links, the Google flow, and the link challenge | A token of one step never opens another |
+| S25 | No link token in the database; the row id is sealed (ADR 0021) | A stolen database opens no account |
+| J03 | A repeated mail job may send a second mail | SMTP has no idempotency; both links lead to one row |
+| D11 | See `data.md` | – |
+| H06 | Additive contract | New route group |
 
 ## Coverage
 
@@ -152,16 +172,16 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | C1 | Problem and outcome | Clear | user request; `docs/prd/portal.md` |
 | C2 | Actors, permissions, Tenant scope | Clear | ADR 0015; no Tenant data here |
 | C3 | Scope and non-goals | Clear | user, 2026-12-31 |
-| C4 | Rules and examples | Clear | BR1–BR24, AC1–AC23 |
+| C4 | Rules and examples | Clear | BR1–BR26, AC1–AC25 |
 | C5 | Data, lifecycle, delete strategy | Clear | Personal data; BR24 |
 | C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
 | C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
-| C8 | Edge, failure, and abuse cases | Clear | AB1–AB11 |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB13 |
 | C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
 | C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
 | C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |
 | C12 | Terminology | Clear | "Pengguna Portal" in `docs/product-context.md` |
-| C13 | Completion signal | Clear | AC1–AC23 |
+| C13 | Completion signal | Clear | AC1–AC25 |
 
 ## Clarifications
 
@@ -174,10 +194,17 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 - Q: Confirmation and reset? → A: a link in a mail; 24 hours and 30 minutes (user)
 - Q: Session time? → A: 12 hours idle, 7 days at most (user)
 - Q: Local mail? → A: Mailpit, installed with Homebrew (user)
+- Design, 2026-12-31: BR25 and BR26 joined after Ready. They close two gaps that the design found; the start bundle shows them.
 - ASSUMPTION: The password is set after the confirmation, not in the registration form → BR2, BR3.
 - ASSUMPTION: The consent of a parent is not built → a lawyer and the owner close it before the public launch.
 - ASSUMPTION: The SMTP provider of production is open → the code uses plain SMTP settings; the owner picks before the launch.
 - ASSUMPTION: The limits of BR21, BR22, and the 7 days of BR24 have no source → configuration-free constants, checked again after real use.
+
+## Known limits
+
+- Anyone who knows an email can lock its password sign-in (BR8) or replace an open registration link, at most 3 times an hour.
+  Google sign-in and the reset still work during a lock.
+- The minimum answer time hides small differences, not a slow database.
 
 ## Ready
 
