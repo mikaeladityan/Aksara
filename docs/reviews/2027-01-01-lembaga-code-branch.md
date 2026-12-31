@@ -17,3 +17,8 @@ Verdict: APPROVED
   draft. The named cases use a question as a step of another rule.
 
 Limitations: the reviewers ran no test. The 61 cases ran green on this product code.
+
+## Round 3 — the fixes after the exploratory UAT run
+
+Reviewed commit: 4dec8ab (delta from caed6a4)
+Verdict: APPROVED, no finding, 1 slice of 1209 lines: the fixes X1, X4, X5, X6, X8, `ui.md`, and the UAT and QA reports.
