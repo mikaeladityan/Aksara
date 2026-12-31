@@ -9,6 +9,8 @@ export const SUBJECTS = {
   exists: "Akun Aksara Anda sudah ada",
   reset: "Buat password baru Aksara",
   changed: "Password Aksara Anda sudah diganti",
+  invitation: "Anda diundang ke sebuah Lembaga di Aksara",
+  closed: "Lembaga Anda di Aksara ditutup",
 } as const;
 
 type Summary = { ID: string; Subject: string; Created: string };
@@ -42,10 +44,23 @@ export async function waitForMail(email: string, subject: string, count = 1, sin
   return newest!;
 }
 
+/** The text of a mail. It can hold a token: never put it into a message of a failure. */
+export async function textOf(mail: Summary): Promise<string> {
+  return (await read<{ Text: string }>(`message/${mail.ID}`)).Text;
+}
+
+/** The link of a mail to one invitation. */
+export async function invitationLink(mail: Summary): Promise<string> {
+  const link = (await textOf(mail))
+    .split(/\s+/)
+    .find((word) => URL.parse(word)?.pathname.startsWith("/invitations/"));
+  if (!link) throw new Error("the mail has no link to an invitation");
+  return link;
+}
+
 /** The link of a mail whose path is `path`. */
 export async function linkIn(mail: Summary, path: string): Promise<string> {
-  const { Text } = await read<{ Text: string }>(`message/${mail.ID}`);
-  const link = Text.split(/\s+/).find((word) => URL.parse(word)?.pathname === path);
+  const link = (await textOf(mail)).split(/\s+/).find((word) => URL.parse(word)?.pathname === path);
   // The text of a mail holds a token, so the error does not quote it.
   if (!link) throw new Error(`the mail has no link to ${path}`);
   return link;
