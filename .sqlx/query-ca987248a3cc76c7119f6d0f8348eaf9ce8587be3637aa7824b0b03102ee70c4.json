@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_sessions SET revoked_at = clock_timestamp()\n          WHERE account_id = $1 AND revoked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca987248a3cc76c7119f6d0f8348eaf9ce8587be3637aa7824b0b03102ee70c4"
+}

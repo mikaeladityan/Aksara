@@ -31,6 +31,8 @@ env:
   TOKEN_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   MFA_KEY: fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
   ADMIN_BFF_SECRET: ci-only-admin-bff-secret-not-for-a-server
+  PORTAL_BFF_SECRET: ci-only-portal-bff-secret-not-for-a-server
+  PORTAL_ORIGIN: http://localhost:5185
 
 jobs:
   changes:

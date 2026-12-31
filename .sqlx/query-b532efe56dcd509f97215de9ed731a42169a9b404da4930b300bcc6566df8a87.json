@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        UPDATE portal_accounts\n           SET failed_login_count = CASE WHEN failed_login_count + 1 >= $2 THEN 0\n                                         ELSE failed_login_count + 1 END,\n               locked_until = CASE WHEN failed_login_count + 1 >= $2\n                                   THEN now() + make_interval(secs => $3::bigint::float8)\n                                   ELSE locked_until END,\n               updated_at = now()\n         WHERE id = $1\n        RETURNING (failed_login_count = 0) AS \"locked_now!\",\n                  COALESCE(GREATEST(CEIL(EXTRACT(EPOCH FROM (locked_until - now())))::bigint, 0), 0)\n                      AS \"lock_remaining_secs!\"\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "locked_now!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "lock_remaining_secs!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "b532efe56dcd509f97215de9ed731a42169a9b404da4930b300bcc6566df8a87"
+}
