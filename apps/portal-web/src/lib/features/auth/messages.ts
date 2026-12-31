@@ -1,0 +1,37 @@
+import { ApiError } from "@aksara/web-core/api-error";
+import { formatRelativeMinutes } from "@aksara/web-core/format";
+import type { NoticeReason } from "./schema.ts";
+
+export const INVALID_CREDENTIALS = "Email atau password salah.";
+export const CHECK_EMAIL = "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit.";
+export const COMMON_PASSWORD = "Password ini terlalu umum atau mirip nama dan email Anda.";
+const UNAVAILABLE = "Layanan masuk sedang terganggu. Coba lagi sebentar lagi.";
+
+const tooMany = (retryAfterSeconds: number | undefined) =>
+  retryAfterSeconds === undefined
+    ? "Terlalu banyak percobaan. Coba lagi nanti."
+    : `Terlalu banyak percobaan. Coba lagi dalam ${formatRelativeMinutes(retryAfterSeconds)}.`;
+
+/** Texts of every public form, by API code. A public request has no uncertain outcome. */
+export const publicTexts = (cause: unknown): Record<string, string> => ({
+  rate_limited: tooMany(cause instanceof ApiError ? cause.retryAfterSeconds : undefined),
+  service_unavailable: UNAVAILABLE,
+  timeout: UNAVAILABLE,
+});
+
+export const NOTICES: Record<NoticeReason, { tone: "info" | "success"; text: string }> = {
+  ended: { tone: "info", text: "Sesi Anda berakhir. Silakan masuk lagi." },
+  confirmed: { tone: "success", text: "Akun Anda aktif. Silakan masuk." },
+  reset: { tone: "success", text: "Password sudah diganti. Silakan masuk lagi." },
+  google_cancelled: { tone: "info", text: "Masuk dengan Google dibatalkan." },
+  google_failed: {
+    tone: "info",
+    text: "Google belum bisa dihubungi. Coba lagi, atau masuk dengan password.",
+  },
+  google_unverified: { tone: "info", text: "Email akun Google ini belum terverifikasi." },
+  google_other: {
+    tone: "info",
+    text: "Email ini terhubung ke akun Google lain. Masuk dengan password, atau buat password lewat Lupa password.",
+  },
+  link_expired: { tone: "info", text: "Waktu habis. Masuk lagi dengan Google." },
+};
