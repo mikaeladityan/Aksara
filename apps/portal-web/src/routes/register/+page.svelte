@@ -34,7 +34,8 @@
   {/snippet}
 
   {#if $message?.type === "success"}
-    <CheckEmail email={$form.email} text={$message.text} />
+    <!-- The form keeps its values, so the email never goes into the URL (FS11). -->
+    <CheckEmail email={$form.email} text={$message.text} onResend={() => ($message = undefined)} />
   {:else}
     <GoogleButton action={resolve("login/google") + page.url.search} />
     <form method="POST" {@attach fromAction(enhance)} class="flex flex-col gap-4">
