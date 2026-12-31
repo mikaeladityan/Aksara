@@ -20,7 +20,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | register | visitor | limits BR21, BR22 | outbox: confirmation mail, or the "account exists" mail | planned |
 | link used | holder of the link | row exists and is in time | account, audit; the registration is deleted | planned |
-| Google sign-up | Google identity | `email_verified`, no account with the email | account, identity, session, audit; the registration is deleted | planned |
+| Google sign-up | Google identity | `email_verified`, Google owns the address (BR17), no account with the email | account, identity, session, audit; the registration is deleted | planned |
 | reset finished | holder of the link | row exists and is in time | new hash, lock removed, every session ended, audit, outbox: notice | planned |
 | Google link | holder of the challenge | right password, not locked, password not changed since | identity, session, audit | planned |
 
@@ -75,8 +75,10 @@ sequenceDiagram
     A->>A: check iss, aud, exp, nonce, email_verified
     alt sub is known
         A-->>W: session
-    else email is new
+    else email is new and Google owns it
         A-->>W: account, identity, session
+    else email is new and Google does not own it
+        A-->>W: 409 google_confirm_email
     else email has an account with a password
         A-->>W: link challenge (10 minutes)
         U->>W: password

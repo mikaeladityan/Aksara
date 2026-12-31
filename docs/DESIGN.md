@@ -29,6 +29,10 @@ colors:
   brand: "#1FA97F"
   qr-background: "#FFFFFF"
   qr-foreground: "#000000"
+  google-blue: "#4285F4"
+  google-green: "#34A853"
+  google-yellow: "#FBBC05"
+  google-red: "#EA4335"
   success: "#167249"
   success-foreground: "#FFFFFF"
   warning: "#8A5900"
@@ -90,6 +94,7 @@ Lembaga or one event (a logo) comes with the Portal and never changes a semantic
 | Sidebar | `bg-sidebar`, `text-sidebar-foreground`, `text-sidebar-accent` | `#10213A`, `#EDF4F2`, `#5DB89A` | `#081120`, `#EDF4F2`, `#5DB89A` |
 | Logo mark, green part | `fill-brand` | `#1FA97F` | the same |
 | QR code (a scanner needs black on white) | `fill-qr-background`, `fill-qr-foreground` | `#FFFFFF`, `#000000` | the same |
+| Google mark (its brand rules fix the colors; use it for nothing else) | `fill-google-blue`, `-green`, `-yellow`, `-red` | `#4285F4`, `#34A853`, `#FBBC05`, `#EA4335` | the same |
 | Success | `bg-success`, `text-success` | `#167249` | `#4CC38A` |
 | Warning | `bg-warning`, `text-warning` | `#8A5900` | `#E0A83A` |
 | Information | `bg-info`, `text-info` | `#2A5C8F` | `#8DB8E3` |

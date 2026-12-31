@@ -32,6 +32,8 @@ password without help. Every later Portal module needs this account (`docs/prd/p
   OWASP Forgot Password Cheat Sheet, <https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html>
 - Practice: `sub` is the key of a Google identity, never the email. `state` and `nonce` protect the flow.
   Google, OpenID Connect, <https://developers.google.com/identity/openid-connect/openid-connect>
+- Practice: Google is authoritative only for `@gmail.com`, or for `email_verified` with `hd`. For another address it recommends a
+  password or another challenge. Google, <https://developers.google.com/identity/gsi/web/guides/verify-google-id-token>
 - Practice: an unconfirmed email lets an attacker prepare an account for a victim ("pre-hijacking"). Confirm the email
   before any use. MSRC, <https://msrc.microsoft.com/blog/2022/05/pre-hijacking-attacks>
 - Practice: PP 17/2025 Pasal 9 and 21 ask for the consent of a parent before a person under 18 has an account.
@@ -91,7 +93,8 @@ Out of scope:
 | BR14 | A finished reset ends every session, removes the lock, and sends a notice by mail. The person signs in again. | service | planned |
 | BR15 | An account that came from Google can get its first password through the reset. | service | planned |
 | BR16 | A Google identity is recognized by its `sub`. A changed Google email changes nothing in Aksara. | DB constraint, service | planned |
-| BR17 | Google with a new email creates a confirmed account at once, without a mail step. An open registration of that email is deleted. | service | planned |
+| BR17 | Google with a new email creates a confirmed account at once, when Google owns the address: `@gmail.com`, or a verified email with the `hd` claim (Google Workspace). An open registration of that email is deleted. | service | planned |
+| BR28 | Google with a new email that it does not own creates nothing. The person goes to the registration by mail link, and can link Google later (BR19). | service, BFF | planned |
 | BR18 | Aksara refuses a Google identity whose email is not verified by Google. | service | planned |
 | BR19 | When the Google email already has an account with a password, the person enters that password once. Then the link stays. This step ends after 10 minutes, and wrong passwords count for BR8. | service | planned |
 | BR20 | The refusal of BR25 points to the sign-in with a password and to "Lupa password". An account without a password always has a Google identity, so BR25 covers it. | service | planned |
@@ -130,6 +133,7 @@ Out of scope:
 | AC21 | Given two sessions, when the password changes in one, then the other one ends (BR23) | `/account` | – |
 | AC22 | Given an open registration whose last request is 8 days old, when the schedule runs, then the row is gone (BR24) | – | – |
 | AC24 | Given an account with a linked Google identity, when another Google identity returns with its email, then the link is refused (BR25) | `/login` | – |
+| AC27 | Given a new email that is neither Gmail nor Workspace, when the person returns from Google, then no account exists and `/register` explains the mail step; after the registration, Google links with the password (BR28, BR19) | `/register` | – |
 | AC26 | Given a double click on "Kirim tautan", when both requests arrive, then one mail arrives; a request 61 seconds later sends a new one (BR27) | `/forgot-password` | – |
 | AC25 | Given a registration with the name "Menang hadiah", when the mail arrives, then it does not hold that name (BR26) | – | – |
 | AC23 | Given the person cancels at Google, when they return, then the sign-in page opens with a short notice | `/login` | – |
@@ -155,6 +159,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | AB15 | Replayed reset request | The same for `POST /portal/auth/password-resets` | One mail; the first link still works | S11, T08, BR27 | – | planned |
 | AB16 | Replayed reset save | Send `POST /portal/auth/password-resets/confirm` twice, then 10 times in parallel | One change and one notice; the others get 404 `link_invalid` | S11, T08, BR13 | – | planned |
 | AB17 | Repeated mail job | Run one mail job twice, 10 times in parallel, and after a crash behind the SMTP answer | One mail; after a clear refusal the retry sends one | J03, S11, T08 | – | planned |
+| AB18 | Old owner of an address | A person who lost a company address signs up through an old Google identity of it | No account and no session | S23, BR28 | – | planned |
 | AB13 | Foreign session | End or read a session of another account | 404; not in the list | S05 | – | planned |
 | AB11 | Open redirect | A foreign address in `redirect`, also through the Google flow | The home page opens | FS04 | – | planned |
 
@@ -181,16 +186,16 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | C1 | Problem and outcome | Clear | user request; `docs/prd/portal.md` |
 | C2 | Actors, permissions, Tenant scope | Clear | ADR 0015; no Tenant data here |
 | C3 | Scope and non-goals | Clear | user, 2026-12-31 |
-| C4 | Rules and examples | Clear | BR1–BR27, AC1–AC26 |
+| C4 | Rules and examples | Clear | BR1–BR28, AC1–AC27 |
 | C5 | Data, lifecycle, delete strategy | Clear | Personal data; BR24 |
 | C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
 | C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
-| C8 | Edge, failure, and abuse cases | Clear | AB1–AB17 |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB18 |
 | C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
 | C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
 | C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |
 | C12 | Terminology | Clear | "Pengguna Portal" in `docs/product-context.md` |
-| C13 | Completion signal | Clear | AC1–AC26 |
+| C13 | Completion signal | Clear | AC1–AC27 |
 
 ## Clarifications
 
@@ -204,6 +209,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 - Q: Session time? → A: 12 hours idle, 7 days at most (user)
 - Q: Local mail? → A: Mailpit, installed with Homebrew (user)
 - Design, 2026-12-31: BR25, BR26, and BR27 joined after Ready, and BR20 got a clearer text. They close gaps that the design and its review found; the start bundle shows them.
+- Q: Google returns with a new email that it does not own (security finding F1)? → A: the person confirms the email by mail link first (user)
 - ASSUMPTION: The password is set after the confirmation, not in the registration form → BR2, BR3.
 - ASSUMPTION: The consent of a parent is not built → a lawyer and the owner close it before the public launch.
 - ASSUMPTION: The SMTP provider of production is open → the code uses plain SMTP settings; the owner picks before the launch.
