@@ -61,3 +61,9 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 - Q: Who can accept an invitation? → A: only an account with the invited email. A person without an account registers first with that email. The invitation also
   shows on the home page, lives 7 days, can be declined, and can be withdrawn (user)
 - Q: Which limits? → A: one account is Pemilik of at most 3 Lembaga. One Lembaga sends at most 20 invitations a day (user; the numbers have no source)
+- Q: Which data does a new Lembaga need? → A: name, type (school, campus, course, company, committee, other), and city. NPSN, address, and contact come with the
+  request of an event (user)
+- Q: Two Lembaga with one name? → A: allowed. The invitation page shows the city, the inviter, and "Belum diperiksa Tim Aksara" (user)
+- Q: What happens at a close? → A: only a Pemilik closes, by typing the name. Every Pemilik gets a mail. A Pemilik can reopen it for 30 days. Then it is
+  deleted (user)
+- Q: A list of Lembaga in Aksara Admin? → A: later, with the approval of events (user)
