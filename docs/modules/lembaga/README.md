@@ -1,6 +1,6 @@
 # Lembaga
 
-Status: planned ([2026-12-31-lembaga](../../plans/2026-12-31-lembaga.md))
+Status: stage 1 implemented ([2026-12-31-lembaga](../../plans/2026-12-31-lembaga.md))
 Owner modules: backend `apps/core-api/src/modules/portal/` with the new module `tenants` (ADR 0006), frontend `apps/portal-web` with the new feature `tenants`
 Docs: [ui](ui.md), [api](api.md), [data](data.md), [flow](flow.md), [ADR 0022](../../architecture/0022-own-rows-across-tenants.md)
 
@@ -65,10 +65,10 @@ No key has a reference to another module. The choice of a city is open to every 
 
 | Actor | Can | Scope (S05) | Status |
 |---|---|---|---|
-| Portal user | Create a Lembaga; see, accept, and decline own invitations; switch between own Lembaga; leave a Lembaga | own account | planned |
-| Pemilik | Everything of an Admin Lembaga; give and take every role; close and reopen the Lembaga | own Lembaga | planned |
-| Admin Lembaga | Edit the profile; see the members; invite, change, and remove Operator, Pengajar, and Pengawas | own Lembaga | planned |
-| Operator, Pengajar, Pengawas | Open the Lembaga; see its name and the own roles | own Lembaga | planned |
+| Portal user | Create a Lembaga; see, accept, and decline own invitations; switch between own Lembaga; leave a Lembaga | own account | implemented |
+| Pemilik | Everything of an Admin Lembaga; give and take every role; close and reopen the Lembaga | own Lembaga | implemented |
+| Admin Lembaga | Edit the profile; see the members; invite, change, and remove Operator, Pengajar, and Pengawas | own Lembaga | implemented |
+| Operator, Pengajar, Pengawas | Open the Lembaga; see its name and the own roles | own Lembaga | implemented |
 
 ## Personal data
 
@@ -102,31 +102,31 @@ Out of scope:
 
 | ID | Rule | Enforced in | Status |
 |---|---|---|---|
-| BR1 | A signed-in Portal user creates a Lembaga with a name (3 to 100 characters), a type, and a city. The creator becomes its Pemilik | service, DB | planned |
-| BR2 | One account is Pemilik of at most 3 Lembaga. A closed Lembaga counts until it is deleted. The rule also holds when a role or an invitation gives Pemilik | service | planned |
-| BR3 | Two Lembaga can have the same name | – | planned |
-| BR4 | A member holds one or more of the five roles: Pemilik, Admin Lembaga, Operator, Pengajar, Pengawas | DB | planned |
-| BR5 | A Pemilik manages every member. An Admin Lembaga manages only members and invitations without the role Pemilik or Admin Lembaga, and never gives those two roles | service | planned |
-| BR6 | A Lembaga always keeps at least one Pemilik | service, DB | planned |
-| BR7 | An invitation names one email and one or more roles that the inviter may give | service | planned |
-| BR8 | One Lembaga sends at most 20 invitation mails in 24 hours. A repeated mail counts | service | planned |
-| BR9 | An email has at most one open invitation per Lembaga. An email of a member is refused. The answer never tells whether the email has a Portal account | service, DB | planned |
-| BR10 | The invitation mail is neutral: it names neither the Lembaga nor the inviter | service | planned |
-| BR11 | Only an account with the invited email sees, accepts, or declines the invitation. For every other account it does not exist | service | planned |
-| BR12 | An invitation ends after 7 days, at an accept, at a decline, or at a withdrawal. An ended one gives no access | service | planned |
-| BR13 | The invitation shows the name, the type, the city, the inviter, the roles, and "Belum diperiksa Tim Aksara" | screen | planned |
-| BR14 | When the inviter leaves, is removed, or loses the right to give the roles, the open invitations of that person end | service | planned |
-| BR15 | The session holds the active Lembaga. A new sign-in opens the Lembaga that the person opened last, when the membership still exists | service | planned |
-| BR16 | Each request reads the membership and the roles again. A removal or a change of a role applies to the next request | service | planned |
-| BR17 | Only a Pemilik and an Admin Lembaga read the member list | service | planned |
-| BR18 | A member can leave a Lembaga. BR6 also holds here | service | planned |
-| BR19 | A Pemilik and an Admin Lembaga edit the name, the type, and the city | service | planned |
-| BR20 | Only a Pemilik closes a Lembaga, and types its name first. Every Pemilik gets a mail. Its open invitations end, and nobody can open the Lembaga | service | planned |
-| BR21 | A Pemilik can reopen a closed Lembaga for 30 days. After that the worker deletes it with its memberships and invitations | service, job | planned |
-| BR22 | Nobody reads or changes data of a Lembaga without a membership in it. The answer is 404 | service, RLS | planned |
-| BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | planned |
-| BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | planned |
-| BR25 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters without an `@`. The audit row keeps it | service | planned |
+| BR1 | A signed-in Portal user creates a Lembaga with a name (3 to 100 characters), a type, and a city. The creator becomes its Pemilik | service, DB | implemented |
+| BR2 | One account is Pemilik of at most 3 Lembaga. A closed Lembaga counts until it is deleted. The rule also holds when a role or an invitation gives Pemilik | service | implemented |
+| BR3 | Two Lembaga can have the same name | – | implemented |
+| BR4 | A member holds one or more of the five roles: Pemilik, Admin Lembaga, Operator, Pengajar, Pengawas | DB | implemented |
+| BR5 | A Pemilik manages every member. An Admin Lembaga manages only members and invitations without the role Pemilik or Admin Lembaga, and never gives those two roles | service | implemented |
+| BR6 | A Lembaga always keeps at least one Pemilik | service, DB | implemented |
+| BR7 | An invitation names one email and one or more roles that the inviter may give | service | implemented |
+| BR8 | One Lembaga sends at most 20 invitation mails in 24 hours. A repeated mail counts | service | implemented |
+| BR9 | An email has at most one open invitation per Lembaga. An email of a member is refused. The answer never tells whether the email has a Portal account | service, DB | implemented |
+| BR10 | The invitation mail is neutral: it names neither the Lembaga nor the inviter | service | implemented |
+| BR11 | Only an account with the invited email sees, accepts, or declines the invitation. For every other account it does not exist | service | implemented |
+| BR12 | An invitation ends after 7 days, at an accept, at a decline, or at a withdrawal. An ended one gives no access | service | implemented |
+| BR13 | The invitation shows the name, the type, the city, the inviter, the roles, and "Belum diperiksa Tim Aksara" | screen | implemented |
+| BR14 | When the inviter leaves, is removed, or loses the right to give the roles, the open invitations of that person end | service | implemented |
+| BR15 | The session holds the active Lembaga. A new sign-in opens the Lembaga that the person opened last, when the membership still exists | service | implemented |
+| BR16 | Each request reads the membership and the roles again. A removal or a change of a role applies to the next request | service | implemented |
+| BR17 | Only a Pemilik and an Admin Lembaga read the member list | service | implemented |
+| BR18 | A member can leave a Lembaga. BR6 also holds here | service | implemented |
+| BR19 | A Pemilik and an Admin Lembaga edit the name, the type, and the city | service | implemented |
+| BR20 | Only a Pemilik closes a Lembaga, and types its name first. Every Pemilik gets a mail. Its open invitations end, and nobody can open the Lembaga | service | implemented |
+| BR21 | A Pemilik can reopen a closed Lembaga for 30 days. After that the worker deletes it with its memberships and invitations | service, job | implemented |
+| BR22 | Nobody reads or changes data of a Lembaga without a membership in it. The answer is 404 | service, RLS | implemented |
+| BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | implemented |
+| BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | implemented |
+| BR25 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters without an `@`. The audit row keeps it | service | implemented |
 
 ## Acceptance criteria
 
@@ -159,23 +159,23 @@ Out of scope:
 
 | ID | Case | Attack | Expected result | Rule | Test | Status |
 |---|---|---|---|---|---|---|
-| AB1 | Cross-Tenant read | A member of Lembaga B calls an id of Lembaga A | 404; row level security also hides the row | BR22, S09, D16 | `another_tenant_is_404_and_invisible` | planned |
-| AB2 | Tenant in the request | A client sends a Lembaga id in a header, a body, or a query to read another one | It is ignored or refused; the session decides | S09 | `a_tenant_in_the_request_never_selects_one` | planned |
-| AB3 | Own promotion | An Admin Lembaga gives itself the role Pemilik, or invites a second own email as Pemilik | 403; nothing changes | BR5, S14 | `an_admin_cannot_give_or_reach_a_high_role` | planned |
-| AB4 | Forwarded invitation | Another account opens the link of an invitation | 404 | BR11 | `an_invitation_of_another_email_is_404` | planned |
-| AB5 | Last Pemilik race | Two Pemilik remove each other, or both leave, at the same moment | One succeeds; one Pemilik stays | BR6, D14 | `two_owners_cannot_leave_together` | planned |
-| AB6 | Double accept | Ten parallel accepts, or an accept against a withdrawal | One membership, or none; never both states | BR12, D12 | `parallel_accepts_make_one_member` | planned |
-| AB7 | Limit race | Parallel creates at 2 Lembaga, and parallel invitations at 19 mails | At most 3 and 20 | BR2, BR8 | `parallel_requests_keep_both_limits` | planned |
-| AB8 | Account search | Somebody invites many emails to learn who has an account | The same answer for each email; the daily limit holds | BR9 | `an_invite_answers_the_same_for_every_email` | planned |
-| AB9 | Text in a mail | A Lembaga is named "Hadiah: evil.example" | The mail does not hold the name | BR10 | `the_invitation_mail_holds_no_typed_text` | planned |
-| AB10 | Old rights | A removed member uses an open tab or an old session | 409 `no_active_tenant`, 404, or 403 at the next request | BR16 | `a_removed_member_loses_access_at_once` | planned |
-| AB11 | Hijacked Pemilik | A thief closes the Lembaga | Every Pemilik gets a mail; the data stays 30 days | BR20, BR21 | `a_close_mails_every_owner_and_keeps_the_data` | planned |
-| AB12 | Second tab | A person switches to Lembaga B in one tab, and sends the open form of Lembaga A in the other | 409 `tenant_changed`; nothing changes in B | S09 | `a_request_for_another_active_tenant_is_refused` | planned |
-| AB13 | Mail flood | Many Lembaga invite the same address again and again | At most 3 mails an hour reach one address; the answers do not change | S15 | `one_address_gets_a_bounded_number_of_mails` | planned |
-| AB14 | Own rows only | An account reads members or invitations of others through the policy of ADR 0022 | No row, also without the filter in the query | D16 | `the_account_policy_shows_own_rows_only` | planned |
-| AB15 | Close against work | A close runs while an invitation, an accept, or a change of roles waits | The late one gets 404 and changes nothing | D14 | `a_close_beats_every_waiting_write` | planned |
-| AB16 | Deletion against a reopen | The job and a reopen run at the same moment on day 30 | Either open with all members, or gone; never half | D14, J03 | `a_reopen_and_the_deletion_never_mix` | planned |
-| AB17 | Repeated close | A close is sent twice, one after the other and in parallel | The first gives 204. A later one gives 409 `no_active_tenant`, because the close cleared the session. A parallel one that waited gives 404 `not_a_member`. Each Pemilik gets one mail, and one audit row exists | S11, J03 | `a_repeated_close_sends_one_mail_per_owner` | planned |
+| AB1 | Cross-Tenant read | A member of Lembaga B calls an id of Lembaga A | 404; row level security also hides the row | BR22, S09, D16 | `another_tenant_is_404_and_invisible` | implemented |
+| AB2 | Tenant in the request | A client sends a Lembaga id in a header, a body, or a query to read another one | It is ignored or refused; the session decides | S09 | `a_tenant_in_the_request_never_selects_one` | implemented |
+| AB3 | Own promotion | An Admin Lembaga gives itself the role Pemilik, or invites a second own email as Pemilik | 403; nothing changes | BR5, S14 | `an_admin_cannot_give_or_reach_a_high_role` | implemented |
+| AB4 | Forwarded invitation | Another account opens the link of an invitation | 404 | BR11 | `an_invitation_of_another_email_is_404` | implemented |
+| AB5 | Last Pemilik race | Two Pemilik remove each other, or both leave, at the same moment | One succeeds; one Pemilik stays | BR6, D14 | `two_owners_cannot_leave_together` | implemented |
+| AB6 | Double accept | Ten parallel accepts, or an accept against a withdrawal | One membership, or none; never both states | BR12, D12 | `parallel_accepts_make_one_member` | implemented |
+| AB7 | Limit race | Parallel creates at 2 Lembaga, and parallel invitations at 19 mails | At most 3 and 20 | BR2, BR8 | `parallel_requests_keep_both_limits` | implemented |
+| AB8 | Account search | Somebody invites many emails to learn who has an account | The same answer for each email; the daily limit holds | BR9 | `an_invite_answers_the_same_for_every_email` | implemented |
+| AB9 | Text in a mail | A Lembaga is named "Hadiah: evil.example" | The mail does not hold the name | BR10 | `the_invitation_mail_holds_no_typed_text` | implemented |
+| AB10 | Old rights | A removed member uses an open tab or an old session | 409 `no_active_tenant`, 404, or 403 at the next request | BR16 | `a_removed_member_loses_access_at_once` | implemented |
+| AB11 | Hijacked Pemilik | A thief closes the Lembaga | Every Pemilik gets a mail; the data stays 30 days | BR20, BR21 | `a_close_mails_every_owner_and_keeps_the_data` | implemented |
+| AB12 | Second tab | A person switches to Lembaga B in one tab, and sends the open form of Lembaga A in the other | 409 `tenant_changed`; nothing changes in B | S09 | `a_request_for_another_active_tenant_is_refused` | implemented |
+| AB13 | Mail flood | Many Lembaga invite the same address again and again | At most 3 mails an hour reach one address; the answers do not change | S15 | `one_address_gets_a_bounded_number_of_mails` | implemented |
+| AB14 | Own rows only | An account reads members or invitations of others through the policy of ADR 0022 | No row, also without the filter in the query | D16 | `the_account_policy_shows_own_rows_only` | implemented |
+| AB15 | Close against work | A close runs while an invitation, an accept, or a change of roles waits | The late one gets 404 and changes nothing | D14 | `a_close_beats_every_waiting_write` | implemented |
+| AB16 | Deletion against a reopen | The job and a reopen run at the same moment on day 30 | Either open with all members, or gone; never half | D14, J03 | `a_reopen_and_the_deletion_never_mix` | implemented |
+| AB17 | Repeated close | A close is sent twice, one after the other and in parallel | The first gives 204. A later one gives 409 `no_active_tenant`, because the close cleared the session. A parallel one that waited gives 404 `not_a_member`. Each Pemilik gets one mail, and one audit row exists | S11, J03 | `a_repeated_close_sends_one_mail_per_owner` | implemented |
 
 ## SOP decisions
 

@@ -60,6 +60,7 @@ Other rules:
   `UPDATE ... SET last_seen_at = now() WHERE id = $1 AND last_seen_at < now() - interval '1 minute'`.
 - A check that depends on a row lock names its lock order in the migration or module docs
   (D14). Example: the Account row, then its sessions.
+- Lock a parent row with `FOR NO KEY UPDATE`. `FOR UPDATE` blocks every insert that points to it (L015).
 - A table filled from a seed command uses `ON CONFLICT DO NOTHING`. Migrations hold no data.
 
 ## 4. Hot path and storage

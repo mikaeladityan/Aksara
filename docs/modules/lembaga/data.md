@@ -1,6 +1,6 @@
 # Lembaga — Data
 
-Source of truth after migration: `apps/core-api/migrations/`. Status of every item: planned. In code a Lembaga is a `Tenant`.
+Source of truth after migration: `apps/core-api/migrations/`. Status of every item: implemented (stage 1). In code a Lembaga is a `Tenant`.
 
 ## Model
 

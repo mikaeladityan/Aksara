@@ -12,8 +12,8 @@ another entity → change the existing module with `backend-endpoint`.
 Before you start, read `../backend-dev-flow/SKILL.md` (preflight + rule summary) and
 `../backend-dev-flow/references/rules.md`. The templates below are a complete `event_packages` example;
 copy the pattern, rename, and cut what the feature does not need. `event_packages` has no
-`tenant_id`: a Tenant-owned module adds it (S09) and waits until the Portal session carries the Lembaga
-(`docs/prd/portal.md`, modules 1 and 2).
+`tenant_id`: a Tenant-owned module adds it (S09) and follows
+`apps/core-api/src/modules/portal/tenants/`: the gate in `access.rs`, then the lock of the `tenants` row for every write.
 
 ## Steps
 

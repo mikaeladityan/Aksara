@@ -1,6 +1,6 @@
 # Lembaga — Flows
 
-Status of every flow: planned.
+Status of every flow: implemented (stage 1).
 
 ## Lembaga
 

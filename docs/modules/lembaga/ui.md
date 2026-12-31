@@ -1,7 +1,7 @@
 # Lembaga — UI
 
 App: `apps/portal-web` (ADR 0005). Design rules: `docs/DESIGN.md`. Feature code: the new feature `tenants` in `apps/portal-web`.
-Status of every item: planned.
+Status of every item: implemented (stage 1).
 
 ## Screen flow
 
