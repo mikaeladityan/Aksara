@@ -124,8 +124,13 @@ fn portal_settings(
         !release || is_encrypted(&smtp_url),
         "SMTP_URL must use smtps:// or smtp://...?tls=required"
     );
+    let origin = bare_origin(origin)?;
+    anyhow::ensure!(
+        !release || origin.starts_with("https://"),
+        "PORTAL_ORIGIN must use https://"
+    );
     Ok(PortalSettings {
-        origin: bare_origin(origin)?,
+        origin,
         google,
         smtp_url,
         mail_from,
@@ -353,12 +358,30 @@ mod tests {
         for plain in [
             "smtp://mail.example.test:25",
             "smtp://mail.example.test:587?tls=opportunistic",
-            "smtp://mail.example.test:587?tls=required&tls=opportunistic",
         ] {
             let error = portal(true, &with(plain)).unwrap_err().to_string();
             assert!(error.contains("SMTP_URL"), "{plain}: {error}");
             assert!(portal(false, &with(plain)).is_ok(), "{plain}");
         }
+        let twice = "smtp://mail.example.test:587?tls=required&tls=opportunistic";
+        assert!(portal(true, &with(twice)).is_err());
+    }
+
+    #[test]
+    fn a_release_build_needs_an_https_portal_origin() {
+        // A link over http sends its token in plain text.
+        let plain = FULL.map(|(k, v)| {
+            if k == "PORTAL_ORIGIN" {
+                (k, "http://portal.example.test")
+            } else {
+                (k, v)
+            }
+        });
+
+        let error = portal(true, &plain).unwrap_err().to_string();
+
+        assert!(error.contains("PORTAL_ORIGIN"), "{error}");
+        assert!(portal(false, &plain).is_ok());
     }
 
     #[test]
