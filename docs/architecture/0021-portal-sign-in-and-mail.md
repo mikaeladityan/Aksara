@@ -24,6 +24,8 @@ real job of the worker.
   (<https://developers.google.com/identity/openid-connect/openid-connect>). So no JWT or RSA library is needed. An ID token
   from a browser is never accepted.
 - **An identity is `(provider, sub)`.** The email only finds a possible account, and its password then proves the owner.
+- **Google proves an address only where it is authoritative** (`@gmail.com`, or `hd`). Any other new address goes through our own mail link
+  (owner, 2026-12-31).
 - **Google is optional in development.** A release build refuses to start without the Google and SMTP settings, and
   refuses a Google address other than the real one. Tests and UAT use a local fake.
 

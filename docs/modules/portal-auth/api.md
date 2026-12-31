@@ -3,8 +3,8 @@
 After the contract lock, `apps/core-api/openapi.json` is the source of truth. This file lists endpoints,
 permissions, and error cases. It does not copy DTO fields.
 
-"BFF" means: the route needs the secret header of the Portal BFF and `X-Client-IP`, has a body limit of 8 KiB, and can
-answer 413, 422, 429 with `Retry-After`, and 503 when Redis fails (closed).
+"BFF" means: the route trusts `X-Client-IP` only with the secret header of the Portal BFF, else it counts the socket address (as admin-auth
+BR13). It has a body limit of 8 KiB, and can answer 413, 422, 429 with `Retry-After`, and 503 when Redis fails (closed).
 
 | Method | Path | Purpose | Permission | Success | Errors | Status |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@ answer 413, 422, 429 with `Retry-After`, and 503 when Redis fails (closed).
 | POST | `/portal/auth/password-resets/open` | Check a token. Changes nothing. BFF | none | 204 | 404 `link_invalid` | planned |
 | POST | `/portal/auth/password-resets/confirm` | Save the new password. BFF | none | 204 | 404 `link_invalid`, 422 `password_too_common` | planned |
 | POST | `/portal/auth/google/start` | Return the Google address and a sealed flow token. BFF | none | 200 | 503 `google_unavailable` | planned |
-| POST | `/portal/auth/google/finish` | Trade the code. Answers a session or a link challenge. BFF | none | 200 | 401 `google_flow_invalid`, 409 `google_other_identity`, 422 `google_email_unverified`, 503 `google_unavailable` | planned |
+| POST | `/portal/auth/google/finish` | Trade the code. Answers a session or a link challenge. BFF | none | 200 | 401 `google_flow_invalid`, 409 `google_other_identity`, 409 `google_confirm_email`, 422 `google_email_unverified`, 503 `google_unavailable` | planned |
 | POST | `/portal/auth/google/link` | Link with the password and start a session. BFF | none | 200 | 401 `invalid_credentials`, 401 `challenge_expired`, 409 `google_other_identity` | planned |
 | GET | `/portal/me` | Own profile | authenticated | 200 | 401 | planned |
 | POST | `/portal/me/password` | Change the password, end other sessions. BFF | authenticated | 204 | 401, 409 `no_password`, 422 `wrong_password`, `same_password`, `password_too_common` | planned |
