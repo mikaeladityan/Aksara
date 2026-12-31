@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE admin_sessions SET revoked_at = clock_timestamp()\n          WHERE account_id = $1 AND id <> $2 AND revoked_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "509581fe7f30f4809982a5b632bc9b923a7eba85f3e9c0f979c3a1b7ba03f07a"
+}

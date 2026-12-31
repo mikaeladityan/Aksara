@@ -325,13 +325,14 @@ pub(super) async fn revoke_session(
     Ok(result.rows_affected() == 1)
 }
 
-/// Revokes every live session of the `Account`. Returns the count.
+/// Revokes every live session of the `Account`. Returns the count. The stamp is
+/// `clock_timestamp()`: a sign-in that held the `Account` lock made a session after `now()` (D07).
 pub(super) async fn revoke_all_sessions(
     conn: &mut PgConnection,
     account_id: Uuid,
 ) -> sqlx::Result<u64> {
     let result = sqlx::query!(
-        "UPDATE admin_sessions SET revoked_at = now()
+        "UPDATE admin_sessions SET revoked_at = clock_timestamp()
           WHERE account_id = $1 AND revoked_at IS NULL",
         account_id,
     )
@@ -341,13 +342,14 @@ pub(super) async fn revoke_all_sessions(
 }
 
 /// Revokes every live session of the `Account` except `keep_session_id` (BR8). Returns the count.
+/// The stamp is `clock_timestamp()`, as in [`revoke_all_sessions`].
 pub(super) async fn revoke_other_sessions(
     db: impl PgExecutor<'_>,
     account_id: Uuid,
     keep_session_id: Uuid,
 ) -> sqlx::Result<u64> {
     let result = sqlx::query!(
-        "UPDATE admin_sessions SET revoked_at = now()
+        "UPDATE admin_sessions SET revoked_at = clock_timestamp()
           WHERE account_id = $1 AND id <> $2 AND revoked_at IS NULL",
         account_id,
         keep_session_id,
