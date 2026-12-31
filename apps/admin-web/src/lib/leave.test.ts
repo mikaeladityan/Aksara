@@ -13,7 +13,14 @@ describe("leaveStep", () => {
     ["a session that ended", true, page("/login?reason=ended"), false, false, "pass"],
     ["a sign-out", true, page("/login"), false, false, "pass"],
     ["Back to the sign-in", true, page("/login"), true, false, "ask"],
-    ["Back to the sign-in of an ended session", true, page("/login?reason=ended"), true, false, "ask"],
+    [
+      "Back to the sign-in of an ended session",
+      true,
+      page("/login?reason=ended"),
+      true,
+      false,
+      "ask",
+    ],
   ] as const)("%s", (_, dirty, to, back, willUnload, expected) => {
     expect(leaveStep({ dirty, to, back, willUnload })).toBe(expected);
   });
