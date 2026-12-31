@@ -23,6 +23,9 @@ None found.
    Fix: under the lock, check that the session of the caller is live (`revoked_at IS NULL` and
    `expires_at > clock_timestamp()`). Answer 401 when it is not. Add one test per path with the lock held.
 
+   Disposition: a follow-up, not fixed here. It is older than this branch, and it changes the auth rules, which needs a higher tier
+   (`bug-fix` §6). `docs/modules/admin-auth/README.md` lists it under Known limits.
+
 ### Coverage (owasp.md)
 
 - Idempotency: n/a: no money, quota, document, or external effect. A repeated revoke changes no row.

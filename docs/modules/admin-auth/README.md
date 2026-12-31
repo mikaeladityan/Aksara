@@ -158,5 +158,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
   is claimed for Argon2 verify calls, not for time.
 - A reset `Account` gets 403 `password_change_required` on every authenticated route except
   `/admin/me`, `/admin/me/password`, and `/admin/auth/logout` (admin-accounts BR2).
+- A password change, an MFA confirmation, and a renewal of the recovery codes do not check their own session again under the `Account` lock.
+  A request that waits while an operator ends all sessions still finishes. It needs the current password or a TOTP code. This waits for a follow-up.
 - A Playwright trace records typed values, so it also holds the seeded password. It stays under
   `.uat/<topic>/` with mode `0700` and is never uploaded (ADR 0009).

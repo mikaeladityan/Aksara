@@ -41,6 +41,16 @@ Coverage: C4 Clear (BR8, BR4), C8 Clear (L008; reproduced: 5 of 5 actions answer
 
 ## Record
 
+Bug: an action that ends the sessions of an `Account` answers 500 when a sign-in commits at the same time.
+Root cause: two revoke statements stamped `now()`, which is older than the new session — evidence: `/tmp/admin-weak-points/T1-red.log`.
+Fix: `clock_timestamp()` in both statements (`7f62c56`).
+Test: `a_password_change_also_ends_a_session_made_while_it_waited` and
+`an_operator_action_also_ends_a_session_made_while_it_waited` — 500 for all five actions before, pass after.
+Verification: fmt, clippy, the rules script, `cargo sqlx prepare --check`, and the Admin tests pass.
+Security: F1, low, older than this branch: a follow-up. `docs/reviews/2026-12-31-admin-session-revoke-security.md`.
+Review: PENDING
+Related risks: the MFA confirmation uses the fixed statement and has no race test of its own.
+
 UAT: n/a — no screen changes; the HTTP tests cover the race
 
 Lessons: none — L008 already owns the rule
