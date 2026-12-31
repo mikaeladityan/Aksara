@@ -8,6 +8,7 @@ import {
   createDivision,
   expect,
   open,
+  signOut,
   toast,
   toastCount,
   unique,
@@ -97,6 +98,20 @@ test("AC6 organization: a draft order asks before it is lost", async ({ page }) 
   await away.click();
   await question.getByRole("button", { name: "Buang" }).click();
   await expect(page).toHaveURL("/accounts");
+  expect(await names()).toEqual(before);
+});
+
+test("AC6 organization: a sign-out with a draft order asks nothing", async ({ browser }) => {
+  const before = await names();
+  const { page } = await actorWith(browser, ["admin_org:read", "admin_org:write"]);
+  await open(page, TAB);
+  await up(page, before[2]!).click();
+  await expect(save(page)).toBeVisible();
+
+  // The session is over before the page changes, so a question would hold a dead page open.
+  await signOut(page);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Masuk" })).toBeVisible();
   expect(await names()).toEqual(before);
 });
 

@@ -310,6 +310,31 @@ test("AC14 Back on the account page keeps the new codes until the check mark", a
   await expect(page).toHaveURL("/account");
 });
 
+test("AC16 Back to the sign-in asks before it drops a draft", async ({ page, browser }) => {
+  const account = await readyAccount(browser);
+  await open(page, "/login?redirect=%2Faccount");
+  await signIn(page, account);
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ganti password" });
+  const current = sheet.getByRole("textbox", { name: "Password sekarang" });
+  await current.fill("isian yang belum disimpan");
+
+  // The code step lies between the two pages, so this is a jump of two in the history list.
+  await page.evaluate(() => history.go(-2));
+  const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+  await question.getByRole("button", { name: "Batal" }).click();
+  await expect(page).toHaveURL("/account");
+  await expect(current).toHaveValue("isian yang belum disimpan");
+});
+
+test("AC17 an unknown page shows Indonesian text only", async ({ page }) => {
+  const response = await page.goto("/halaman-yang-tidak-ada");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
+  await expect(page.getByText("Periksa alamatnya, atau kembali ke beranda.")).toBeVisible();
+  await expect(page.getByText("Not Found")).toHaveCount(0);
+});
+
 test("AC6 a cross-site post is refused", async ({ page, browser, baseURL }) => {
   const account = await readyAccount(browser);
   await open(page, "/login");

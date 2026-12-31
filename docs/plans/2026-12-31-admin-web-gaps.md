@@ -18,7 +18,7 @@ Modules: [admin-auth](../modules/admin-auth/README.md)
 - `Origin`, expected by FS07. Cause: `apps/admin-web/src/routes/bff/preferences/+server.ts:12` has no check, and SvelteKit covers forms only.
   Fix: the check of the Portal. The risk is low: the cookie is `SameSite=Lax`. `/bff/accounts` only reads.
 - Error text, expected by FS06. Cause: `apps/admin-web/src/hooks.server.ts` and `hooks.client.ts` keep the text of the framework, such as
-  "Not Found". Fix: `frameworkText` of the Portal moves to `packages/web-core/src/api-error.ts`, next to `GENERIC`, the only thing it imports
+  "Not Found". Fix: `pageErrorText` (the `frameworkText` of the Portal, with a neutral name after review r1) moves to `packages/web-core/src/api-error.ts`, next to `GENERIC`, the only thing it imports
   (L011 holds). Both apps use it. For a 404 of the framework the Admin page shows a help line, not its title twice.
 
 Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract change), C13 Clear (T1–T3)
@@ -46,14 +46,14 @@ Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract c
 Bug: Back drops a draft, a JSON post checks no `Origin`, and the error page shows English text.
 Root cause: `leave.ts` passed every navigation to `/login`. `/bff/preferences` had no check of its own. `handleError` kept the text of the
 framework — evidence: `/tmp/admin-weak-points/fe-T1-red-admin.log`, `fe-T1-red-portal.log`, `fe-T2-red.log`, `fe-T3-red.log`.
-Fix: `d713e5b` and `72cb29d` (T1), `422a5ee` (T2), `ab87895` (T3).
+Fix: `d713e5b` and `72cb29d` (T1), `422a5ee` (T2), `ab87895` and `61ffa73` (T3).
 Test: `leave.test.ts` in both apps — 2 cases failed in each app before, 9 pass after. `preferences.test.ts` — 3 failed before, 9 pass after.
 `hooks.server.test.ts` of the Admin app — 2 failed before, 18 pass after.
 Verification: `lint:web`, `turbo run check test build`, and `verify-greps` exit 0: ui 114, web-core 73, admin 784, portal 254 passed.
 Security: none — checked: `docs/reviews/2026-12-31-admin-web-gaps-security.md`.
-Review: PENDING
+Review: `docs/reviews/2026-12-31-admin-web-gaps-code-branch-r1.md` and `-r2.md`
 Related risks: `POST /bff/accounts` checks no `Origin`. It only reads, so FS07 does not ask for it.
 
 UAT: PENDING — a screen changes: Back with a draft, sign-out with an order draft, unknown page
 
-Lessons: PENDING
+Lessons: none — the empty review diff was a one-step slip, and the reviewers read the corrected file

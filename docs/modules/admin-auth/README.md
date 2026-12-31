@@ -87,6 +87,8 @@ with the Portal), SSO, passkeys, and a remembered device.
 | AC13 | Given a signed-in admin, when they open `/login?redirect=%2Faccount`, then the browser goes to `/account` | `AC13 a signed-in admin who opens the sign-in goes to a safe target` |
 | AC14 | Given a new `Account`, when it signs in first, then it changes the password, enrolls MFA, sees the recovery codes once, and only then opens another page | API: `an_account_without_mfa_opens_only_the_enrollment`, `the_password_change_comes_before_the_enrollment`; browser: `AC14 a new account: password, QR, codes, and only then another page` |
 | AC15 | Given a forgotten password, when another admin sets a temporary one, then the owner still needs the MFA code and must change the password | `a_temporary_password_does_not_skip_the_code` |
+| AC16 | Given a sheet with a draft on `/account`, when the browser goes back to `/login`, then the page asks "Buang perubahan?" first. A session end and a sign-out ask nothing | `AC16 Back to the sign-in asks before it drops a draft`, `leaveStep` tests |
+| AC17 | Given an address without a page, when it opens, then the error page shows Indonesian text only | `AC17 an unknown page shows Indonesian text only` |
 
 ## Abuse cases
 
