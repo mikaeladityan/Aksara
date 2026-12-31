@@ -1,0 +1,95 @@
+# Plan: Portal auth
+
+Date: 2026-12-31 · Branch: `feature/portal-auth` (flow §2.0) · Tier: Full
+Modules: [portal-auth](../modules/portal-auth/README.md) · Decision: [ADR 0021](../architecture/0021-portal-sign-in-and-mail.md)
+
+## Change brief
+
+- The first Portal module: registration by mail link, sign-in, password reset, Google, own account
+  ([rules](../modules/portal-auth/README.md#business-rules), [screens](../modules/portal-auth/ui.md), [API](../modules/portal-auth/api.md),
+  [tables](../modules/portal-auth/data.md), [flows](../modules/portal-auth/flow.md)).
+- New: the route group `/portal/*`, seven tables, the mail sender, the first real worker jobs, and the app `apps/portal-web`.
+- Two new Rust libraries: `lettre` (SMTP) and `reqwest` (Google).
+- `Ready: 2026-12-31, user`. The start bundle shows these open points for the approval:
+  - ASSUMPTION: the password is set after the confirmation (accepted at Ready).
+  - ASSUMPTION: no consent of a parent. It blocks the public launch.
+  - ASSUMPTION: the SMTP provider of production is open.
+  - ASSUMPTION: the limits of BR21, BR22, BR24, and BR27 have no source.
+  - New after Ready: BR25, BR26, BR27, and the text of BR20.
+  - S11 exceptions of three routes, and "at most once" for each mail (README → SOP decisions, J03).
+- Not in scope: MFA, Lembaga, change of the email, deletion of the account, HTML mail, a deploy.
+
+## Tasks
+
+| # | Track | Layer | Files | REQUIRED SKILL | Rules | Verification | Depends |
+|---|---|---|---|---|---|---|---|
+| T1 | contract | platform | `crates/platform/src/{mail,lib}.rs`, `crates/platform/src/auth/token.rs`, `crates/platform/Cargo.toml`, `Cargo.toml`, `Cargo.lock`, `apps/core-api/Cargo.toml`, `apps/core-api/src/config.rs`, `.env.example`, `.github/workflows/ci.yml` | `backend-auth`, `backend-jobs`, `backend-testing` | S03, S04, S20, S25, C04 | `cargo test -p platform` and `cargo test -p core-api config` (fail first); `cargo deny check`; `bun scripts/check-ci-env.ts` | – |
+| T2 | contract | migration | `apps/core-api/migrations/` (one new pair), `portal_schema.rs` in `apps/core-api/tests/it/`, `apps/core-api/tests/it/main.rs` | `backend-database`, `backend-testing` | D01, D07, D11, D13, D15, S17 | `cargo test -p core-api --test it portal_schema` (constraints and grants, fails first); `bun run check:migrations` | T1 |
+| T3 | contract | module scaffold | new module folder `portal/auth` (ADR 0006), `apps/core-api/src/modules/mod.rs`, `app.rs`, `state.rs`, `portal_session.rs` in `apps/core-api/tests/it/` | `backend-module`, `backend-auth`, `backend-testing` | A01, A04, A05, S01, S05, S15, S20, S25, D12 | `cargo test -p core-api portal::auth` and `cargo test -p core-api --test it portal_session` (login, logout, me, sessions, password; AC5–AC8, AC20, AC21, AB2, AB7, AB13; fail first) | T2 |
+| T4 | contract | endpoint | module `portal/auth`, `portal_links.rs` in `apps/core-api/tests/it/` | `backend-endpoint`, `backend-testing` | S11, S15, D03, D12, J02, T07, T08 | `cargo test -p core-api --test it portal_links` (AC1–AC4, AC9–AC13, AC19, AC26, AB1–AB4, AB14–AB16; fail first) | T3 |
+| T5 | contract | endpoint | module `portal/auth`, `portal_google.rs` in `apps/core-api/tests/it/`, `apps/core-api/tests/it/common/` | `backend-endpoint`, `backend-auth`, `backend-testing` | C04, S20, S21, S23, D12, D13 | `cargo test -p core-api --test it portal_google` (AC14–AC18, AC24, AB5, AB6, AB8; fail first), see N2 | T4 |
+| T6 | contract | openapi | `apps/core-api/openapi.json`, `.sqlx/`, `packages/api-client/src/index.ts` | `frontend-api-client`, `backend-verify` | H06, H07 | `bun turbo run openapi --filter=core-api && bun turbo run build --filter=@aksara/api-client`; `cargo test -p core-api --test it openapi_contract`; `bun turbo run check --filter=admin-web` | T5 |
+| T7 | be | jobs | `apps/core-api/src/{jobs,schedules}.rs`, module `portal/auth`: `jobs.rs`, `mail.rs` | `backend-jobs`, `backend-testing` | J01, J03, J04, J05, J07, J12, S03 | `cargo test -p core-api portal::auth::jobs` and `cargo test -p core-api schedules` (AC22, AC25, AB9, AB10, AB12, AB17; fail first) | T6 |
+| T8 | be | tests | `uat_google.rs` in `apps/core-api/src/bin/`, `apps/core-api/Cargo.toml`, `apps/core-api/package.json` | `backend-testing` | S24, G01 | `cargo test -p core-api --bin uat_google` (fails first), see N2 | T7 |
+| T9 | fe | ui | `packages/web-core/`, `packages/ui/`, and in `apps/admin-web/src/lib/` the callers of each moved helper | `frontend-ui`, `frontend-testing` | FA01, FA08 | `bunx vitest run` in `packages/web-core`; `bun turbo run check test --filter=admin-web`, see N3 | T6 |
+| T10 | fe | route | `apps/portal-web/` (config, hooks, session, shell, `(app)` layout, home, logout, `/health`), `bun.lock`, `scripts/planned-paths.json`, `.claude/settings.json`, `.github/workflows/ci.yml` | `frontend-route`, `frontend-auth`, `frontend-ui`, `frontend-testing` | FA02, FA05, FA07, FS01, FS02, FS08, FS13, FU02 | `bunx vitest run --project server` in `apps/portal-web` (session, guard, CSP; fails first); `bun turbo run check build --filter=portal-web` | T9 |
+| T11 | fe | form | in `apps/portal-web/src/`: the feature `auth`, routes `login`, `register`, `forgot-password`, `reset-password` | `frontend-forms`, `frontend-auth`, `frontend-ui`, `sap-fiori`, `frontend-testing` | FF02, FF06, FS04, FS06, FS11, FU04 | server and browser tests of each form, notice, and dead link (AC1–AC4, AC6, AC9–AC12, AC20; fail first) | T10 |
+| T12 | fe | form | in `apps/portal-web/src/routes/login/`: `google`, `link` | `frontend-auth`, `frontend-forms`, `frontend-testing` | FS02, FS04, FS08 | server tests of start, callback, link, every `reason`, and both cookies (AC14–AC18, AC23, AC24, AB5, AB11; fail first) | T11 |
+| T13 | fe | route | in `apps/portal-web/src/routes/`: `(app)/account`, `bff/sessions`, `bff/preferences` | `frontend-route`, `frontend-forms`, `frontend-api-client`, `frontend-ui` | FS01, FD04, FD10, FF08 | server and browser tests of the profile, the password sheet, and the session table (AC8, AC13, AC21; fail first) | T12 |
+| T14 | fe | tests | `apps/portal-web/e2e/`, `apps/portal-web/playwright.config.ts` | `frontend-testing` | FQ06, FU10 | Playwright on the UAT database with Mailpit and the fake Google: AC1–AC4, AC9–AC18, AC21, AC23, AC24, AC26, axe in both themes, desktop size | T8, T13 |
+| T15 | docs | docs | `docs/modules/portal-auth/`, `docs/modules/README.md`, `docs/prd/`, `docs/product-context.md`, `docs/conventions/{privacy,operations}.md`, `docs/architecture/0021-portal-sign-in-and-mail.md`, `AGENTS.md`, `README.md` | `module-documentation` | – | `bun run check:refs`; no row says `planned`; the public launch lists its blockers | T14 |
+
+Notes (only decisions a skill template cannot show):
+- N1: The checks of a public route run in this order: body, address limit in Redis, mail slot, work. Argon2 runs before the transaction (S22).
+- N2: The Google address is a setting. `uat_google` is a small local server that plays Google: it answers `start`, the code, and the
+  token with test identities. A release build accepts only the real Google address, and `uat_google` never ships.
+- N3: Only helpers without identity and without Svelte move to `packages/web-core`: `lib/server/form.ts`, `lib/query/structure.ts`, and
+  `features/auth/device.ts`. `lib/query/client.ts` and `tabs.ts` move only when they pass the same test. Session, hooks, shell, and routes
+  get their own copy in `apps/portal-web` (ADR 0005). The admin tests stay green with no change of an assertion.
+- N4: The CSP of `apps/portal-web` adds `https://accounts.google.com` to `form-action`. T12 proves it in the browser project: without it Chromium
+  blocks the redirect.
+- N5: The `portal-web` dev server uses port 5185 and joins `bun run dev`. The Portal BFF has its own secret, different from the Admin one.
+- N6: The one live check with the real Google needs the client of the owner. It is a manual UAT row, not a gate of the build.
+- N7: T14 is the only task that needs both tracks. The orchestrator merges `be` into the `fe` branch before T14.
+
+## Ownership
+
+| Track | Owner | Worktree / branch | May write | Must not write |
+|---|---|---|---|---|
+| contract, then be | claude:sonnet | `feature/portal-auth`, then `feature/portal-auth-be` | `crates/platform/`, `apps/core-api/`, `Cargo.toml`, `Cargo.lock`, `.sqlx/`, `.env.example`, `packages/api-client/`; `.github/workflows/ci.yml` in T1 only | the web apps, `packages/ui/`, `packages/web-core/` |
+| fe | claude:sonnet | `feature/portal-auth-fe` | `apps/portal-web/`, `packages/web-core/`, `packages/ui/`, the callers in `apps/admin-web/src/` of T9, `bun.lock`, `scripts/planned-paths.json`, `.claude/settings.json`; `.github/workflows/ci.yml` in T10 only | `apps/core-api/`, `crates/`, `openapi.json` |
+| docs | orchestrator | `feature/portal-auth`, after the tracks merge | `docs/`, `AGENTS.md`, `README.md` | `apps/`, `packages/`, `crates/` |
+
+## Execution Context
+
+- Execution mode: `PENDING`
+- Session environment: `Env: local-dev · Harness: orca 1.4.327 · Session: claude:opus-5-6`
+- Transport: `orca`
+- Orchestrator: Claude Code, this session
+- Doc author: Claude Code, this session
+- Doc reviewer: `codex:gpt-6-luna` high (user)
+- Main executor (contract, or the only track): `claude:sonnet` (user)
+- Parallel executors: `be = claude:sonnet`, `fe = claude:sonnet` (user)
+- Code reviewer: `codex:gpt-6-luna` high (user)
+- Review cap: `5` (default, shown to the user)
+- Finish: push and draft PR with a CI check; the merge waits for the user (user)
+- GitHub tracking: `no` (user)
+- UAT: `runs`
+- Team mode: `solo`
+- Positions: `n/a`
+- QA report: `n/a — solo mode`
+- Contract SHA: `PENDING`
+- Fork SHA (track worktrees start here): `PENDING`
+- Base commit: `PENDING`
+- Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
+  Vite 5185; UAT `aksara_dev_uat_portal_auth`, Redis 12; Mailpit 1025 and 8025. Checked on 2026-12-31: the indexes are empty and the ports free
+
+## Ledger
+
+| Stage | Task | Agent:model | Commit in → out | Command | Exit | Evidence |
+|---|---|---|---|---|---|---|
+
+## Record
+
+UAT: PENDING
+UAT sign-off: PENDING
