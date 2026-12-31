@@ -40,7 +40,7 @@ Sidebar group "Lembaga", only with an active Lembaga: "Profil Lembaga", and "Ang
 ### Home `/`
 
 ```wireframe
-Sidebar @sidebar | Beranda | Buat Lembaga @primary
+Sidebar @sidebar | Selamat datang, Budi | Buat Lembaga @primary
 Undangan untuk Anda: Pengajar di Bimbel Cerdas, sisa 5 hari | Lihat undangan
 Lembaga Anda
 Bimbel Cerdas, Bimbel, Kota Surabaya, Pemilik | Buka
@@ -155,6 +155,8 @@ There is no search in stage 1. A name or an email never goes into the URL (FS11)
 | invite | 409 `already_member`, `already_invited` → `email`; 429 `invitation_limit` → form message with the wait; 403 → `roles` |
 | change roles, remove, leave | 409 `last_owner`, `owner_limit`, `stale_version` → form message |
 | close | 422 `name_mismatch` → the name field |
+
+Under each field "Alasan": "Jangan tulis nama atau email." An `@` in a reason gives the field error "Hapus email dari alasan."
 
 ## Messages
 
