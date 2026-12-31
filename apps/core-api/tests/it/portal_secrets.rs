@@ -1,5 +1,5 @@
-//! AB9: after each flow, no audit row and no outbox row holds an email, a name, a password, a
-//! token, or a Google code (S03, J04).
+//! AB9: after each HTTP flow, no log line, audit row, or outbox row holds an email, a name, a
+//! password, a token, or a Google code (S03, J04).
 
 // clippy's allow-unwrap-in-tests covers #[test] fns, not these helpers.
 #![expect(
@@ -16,14 +16,14 @@ use axum::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use core_api::config::Config;
-use platform::oidc::fakes::FakeExchanger;
+use platform::{oidc::fakes::FakeExchanger, test_support::capture_logs};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use url::Url;
 use uuid::Uuid;
 
-use crate::common::{ADMIN_PASSWORD, PORTAL_BFF_SECRET, TestApp, body_json};
+use crate::common::{ADMIN_PASSWORD, LogSink, PORTAL_BFF_SECRET, TestApp, body_json};
 
 const EMAIL: &str = "zulaikha.pencari@example.test";
 const GOOGLE_EMAIL: &str = "wirawan.pelacak@example.test";
@@ -33,6 +33,7 @@ const PASSWORD: &str = "the first long passphrase of all";
 const CHANGED_PASSWORD: &str = "the second long passphrase of all";
 const RESET_PASSWORD: &str = "the third long passphrase of all";
 const CODE: &str = "google-code-that-must-not-be-stored";
+const WRONG_PASSWORD: &str = "not the password at all";
 
 /// The app and every value that no stored row may hold.
 struct Run {
@@ -125,7 +126,7 @@ impl Run {
 
     /// Sign-in, a wrong password, a password change, one ended session, and sign-out.
     async fn sign_in_flows(&mut self) {
-        let wrong = json!({ "email": EMAIL, "password": "not the password at all" });
+        let wrong = json!({ "email": EMAIL, "password": WRONG_PASSWORD });
         let uri = "/portal/auth/login";
         self.ok(uri, None, wrong, StatusCode::UNAUTHORIZED).await;
         let token = self.login(PASSWORD).await;
@@ -225,7 +226,7 @@ async fn rows(pool: &PgPool, sql: &'static str) -> Vec<String> {
 }
 
 #[sqlx::test]
-async fn no_audit_row_and_no_outbox_row_holds_a_secret_or_personal_data(pool: PgPool) {
+async fn no_log_line_audit_row_or_outbox_row_holds_a_secret_or_personal_data(pool: PgPool) {
     // AB9, S03, J04
     let google = Arc::new(FakeExchanger::default());
     let app = TestApp::with_google(pool.clone(), Config::for_tests(), google.clone()).await;
@@ -238,6 +239,7 @@ async fn no_audit_row_and_no_outbox_row_holds_a_secret_or_personal_data(pool: Pg
         CHANGED_PASSWORD,
         RESET_PASSWORD,
         ADMIN_PASSWORD,
+        WRONG_PASSWORD,
     ];
     let mut run = Run {
         app,
@@ -245,10 +247,21 @@ async fn no_audit_row_and_no_outbox_row_holds_a_secret_or_personal_data(pool: Pg
         secrets: secrets.map(str::to_owned).to_vec(),
     };
 
+    let sink = LogSink::default();
+    let writer = sink.clone();
+    let guard = capture_logs(
+        tracing_subscriber::fmt()
+            .json()
+            .with_env_filter("trace")
+            .with_writer(move || writer.clone())
+            .finish(),
+    );
+
     run.register_and_confirm().await;
     run.sign_in_flows().await;
     run.reset_flow().await;
     run.google_flows().await;
+    drop(guard);
 
     let audit = rows(&pool, "SELECT a::text FROM audit_logs a").await;
     let outbox = rows(&pool, "SELECT o::text FROM outbox_jobs o").await;
@@ -275,10 +288,25 @@ async fn no_audit_row_and_no_outbox_row_holds_a_secret_or_personal_data(pool: Pg
     ] {
         assert!(outbox.iter().any(|row| row.contains(queue)), "{queue}");
     }
-    for row in audit.iter().chain(&outbox) {
-        let row = row.to_lowercase();
+    // The capture is not empty: each kind of flow left its request line (L006).
+    let log = sink.text();
+    for route in [
+        "/portal/auth/registrations/confirm",
+        "/portal/auth/login",
+        "/portal/me/password",
+        "/portal/me/sessions/{id}",
+        "/portal/auth/logout",
+        "/portal/auth/password-resets/confirm",
+        "/portal/auth/google/finish",
+        "/portal/auth/google/link",
+    ] {
+        assert!(log.contains(route), "{route}");
+    }
+    let rows = audit.iter().chain(&outbox).map(String::as_str);
+    for line in rows.chain(log.lines()) {
+        let line = line.to_lowercase();
         for secret in &run.secrets {
-            assert!(!row.contains(&secret.to_lowercase()), "{secret} in {row}");
+            assert!(!line.contains(&secret.to_lowercase()), "{secret} in {line}");
         }
     }
 }
