@@ -5,13 +5,20 @@
   import AppShell from "#lib/components/shell/app-shell.svelte";
   import { endSession } from "#lib/components/shell/sign-out.ts";
   import { switchTenant } from "#lib/components/shell/switch-tenant.ts";
-  import { connectTabs, setRefresh, setTenantChange, useQueryClient } from "#lib/query/tabs.ts";
+  import {
+    connectTabs,
+    setRefresh,
+    setTabsReload,
+    setTenantChange,
+    useQueryClient,
+  } from "#lib/query/tabs.ts";
   import type { LayoutProps } from "./$types";
 
   let { data, children }: LayoutProps = $props();
   const client = useQueryClient();
   let tabs: ReturnType<typeof connectTabs> | undefined;
   setRefresh((...keys) => tabs?.refresh(...keys));
+  setTabsReload(() => tabs?.tenantChanged());
 
   // The other tabs load again: they show the Lembaga that the session had. This tab keeps no data of it (FD05, FD10).
   async function changeTenant(path: "/" | "/lembaga", text?: string) {

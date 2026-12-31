@@ -20,6 +20,7 @@
   import SentInvitationTable from "#lib/features/tenants/components/sent-invitation-table.svelte";
   import { ROLE_LABELS } from "#lib/features/tenants/labels.ts";
   import { membersQuery } from "#lib/features/tenants/list-url.ts";
+  import { rolesSaved } from "#lib/features/tenants/roles-saved.ts";
   import type { MemberRow, SentInvitation } from "#lib/features/tenants/members.server.ts";
   import {
     memberListOptions,
@@ -29,12 +30,13 @@
   } from "#lib/features/tenants/queries.ts";
   import { memberSearch, ROLES, type MemberSearch } from "#lib/features/tenants/schema.ts";
   import { leaveIfGone } from "#lib/features/tenants/tenant-gone.ts";
-  import { useRefresh, useTenantChange } from "#lib/query/tabs.ts";
+  import { useRefresh, useTabsReload, useTenantChange } from "#lib/query/tabs.ts";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
   const refresh = useRefresh();
   const changeTenant = useTenantChange();
+  const reloadOtherTabs = useTabsReload();
 
   const search = $derived(data.search);
   const onMembers = $derived(search.tab === "members");
@@ -105,12 +107,15 @@
     refresh(tenantKeys.members(data.tenantId), tenantKeys.sent(data.tenantId));
   const refreshSent = () => refresh(tenantKeys.sent(data.tenantId));
 
-  async function rolesSaved() {
-    const own = edited?.own;
+  async function saved() {
+    const own = edited?.own === true;
     editing = false;
-    // The own roles decide what this page and the sidebar show.
-    if (own) await invalidate(TENANT_NAMES);
-    refreshMembers();
+    // The own roles decide what this page, the sidebar, and the other tabs show.
+    await rolesSaved(own, {
+      reloadOtherTabs,
+      readAgain: () => invalidate(TENANT_NAMES),
+      refreshLists: refreshMembers,
+    });
   }
 
   const rows = $derived(members.data?.items);
@@ -264,7 +269,7 @@
       canHigh={data.high}
       onFetch={async () =>
         (await members.refetch()).data?.items.find((row) => row.id === edited?.id)}
-      onSaved={rolesSaved}
+      onSaved={saved}
       onStale={refreshMembers}
       onGone={gone}
       onClose={() => (editing = false)}

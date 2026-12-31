@@ -2,7 +2,7 @@
 <script lang="ts">
   import { QueryClient, QueryClientProvider } from "@tanstack/svelte-query";
   import type { Component } from "svelte";
-  import { setRefresh, setTenantChange } from "#lib/query/tabs.ts";
+  import { setRefresh, setTabsReload, setTenantChange } from "#lib/query/tabs.ts";
 
   // `page` and `props` are names of render options, so these two differ.
   type Props = { view: Component<never>; given: object };
@@ -12,6 +12,7 @@
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   setRefresh(() => {});
+  setTabsReload(() => {});
   setTenantChange(async () => {});
 </script>
 

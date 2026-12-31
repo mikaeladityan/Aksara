@@ -65,6 +65,10 @@
     },
   );
 
+  // The key went before with other values. That first call can have sent the invitation, and no send with this key
+  // passes again (DS-M07).
+  const reused = $derived($message?.code === "idempotency_key_reused");
+
   /** The sheet asks this before it closes. */
   export const isDirty = () => isTainted($tainted);
 </script>
@@ -89,11 +93,15 @@
       {/snippet}
     </Field>
     <RoleChoices {canHigh} errors={$errors.roles?._errors} bind:value={$form.roles} />
-    {#if lost}
+    {#if lost || reused}
       <Alert variant="info" role="status">
         <AlertDescription>
           <p class="font-bold">Status pengiriman belum pasti</p>
-          <p>Kirim ulang, atau periksa daftar undangan dulu.</p>
+          <p>
+            {reused
+              ? "Undangan pertama mungkin sudah terkirim. Periksa daftar undangan."
+              : "Kirim ulang, atau periksa daftar undangan dulu."}
+          </p>
           <Button variant="outline" size="sm" class="mt-2 flex text-foreground" onclick={onCheck}>
             Periksa Data
           </Button>
@@ -105,8 +113,10 @@
   </div>
   <Sheet.Footer class="flex-row justify-end border-t border-border">
     <Button variant="outline" onclick={onCancel}>Batal</Button>
-    <SubmitButton variant="success" submitting={$submitting}>
-      {lost ? "Kirim Ulang" : "Kirim undangan"}
-    </SubmitButton>
+    {#if !reused}
+      <SubmitButton variant="success" submitting={$submitting}>
+        {lost ? "Kirim Ulang" : "Kirim undangan"}
+      </SubmitButton>
+    {/if}
   </Sheet.Footer>
 </form>

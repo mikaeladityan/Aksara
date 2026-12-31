@@ -7,6 +7,9 @@ export type Refresh = (...keys: QueryKey[]) => void;
 /** `refresh(key)` after a mutation: this tab, and every other tab of the same person (FD05, FD10). */
 export const [useRefresh, setRefresh] = createContext<Refresh>();
 
+/** After a change of the own roles: the other tabs hold old keys, and load again. This tab stays (FD10). */
+export const [useTabsReload, setTabsReload] = createContext<() => void>();
+
 /** After a switch, a leave, or a close: drops the cache, tells the other tabs, and opens `path` (FD05, FD10). */
 export const [useTenantChange, setTenantChange] =
   createContext<(path: "/" | "/lembaga", notice?: string) => Promise<void>>();

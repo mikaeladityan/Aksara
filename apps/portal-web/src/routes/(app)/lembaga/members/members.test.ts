@@ -201,6 +201,28 @@ describe("roles", () => {
     expect(result.form.message?.text).toContain(text);
   });
 
+  test("without members:write it calls nothing (FS01)", async () => {
+    const api = fakeFetch({ status: 200, body: member });
+    const result = await formResult(submitRoles({ tenants: readOnly }));
+    expect(result.status).toBe(403);
+    expect(api.requests).toHaveLength(0);
+  });
+
+  test("without a session it is 401 and calls nothing", async () => {
+    const api = fakeFetch({ status: 200, body: member });
+    await expect(submitRoles({ actor: null })).rejects.toMatchObject({ status: 401 });
+    expect(api.requests).toHaveLength(0);
+  });
+
+  // The API decides who reaches a high role (BR5). The BFF sends the call on.
+  test("an Admin Lembaga who posts a high role reads the refusal at the roles (AC9)", async () => {
+    const api = fakeFetch({ status: 403, body: { code: "forbidden" } });
+    const result = await formResult(actions.roles(sent(change, ["owner"], { tenants: admin })));
+    expect(result.status).toBe(403);
+    expect(JSON.stringify(result.form.errors.roles)).toContain("tidak punya izin");
+    expect(api.requests).toHaveLength(1);
+  });
+
   test("a form of another Lembaga changes nothing (AB12)", async () => {
     const api = fakeFetch({ status: 200, body: member });
     const result = await formResult(submitRoles({ tenants: switched }));
@@ -234,6 +256,12 @@ describe("remove", () => {
     const api = fakeFetch({ status: 204 });
     const result = await formResult(send("remove", remove, options));
     expect(result.form.message?.code).toBe(code);
+    expect(api.requests).toHaveLength(0);
+  });
+
+  test("without a session it is 401 and calls nothing", async () => {
+    const api = fakeFetch({ status: 204 });
+    await expect(send("remove", remove, { actor: null })).rejects.toMatchObject({ status: 401 });
     expect(api.requests).toHaveLength(0);
   });
 

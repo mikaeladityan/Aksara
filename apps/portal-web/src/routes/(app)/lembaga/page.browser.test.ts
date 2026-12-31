@@ -8,8 +8,10 @@ import { render } from "vitest-browser-svelte";
 import TenantCloseDialog from "#lib/features/tenants/components/tenant-close-dialog.svelte";
 import TenantLeaveDialog from "#lib/features/tenants/components/tenant-leave-dialog.svelte";
 import TenantProfileView from "#lib/features/tenants/components/tenant-profile-view.svelte";
-import { closeTenantForm } from "#lib/features/tenants/schema.ts";
-import { profileBody, TENANT_A, TENANT_B } from "#lib/testing/tenants.ts";
+import { closeTenantForm, editDefaults, editTenantForm } from "#lib/features/tenants/schema.ts";
+import Fixture from "#lib/testing/page.fixture.svelte";
+import { activeTenant, profileBody, TENANT_A, TENANT_B } from "#lib/testing/tenants.ts";
+import Page from "./+page.svelte";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -124,15 +126,6 @@ describe("close", () => {
       .toHaveAccessibleDescription("5 sampai 500 karakter. Jangan tulis nama atau email.");
   });
 
-  test("Batal sends nothing", async () => {
-    const sent = posts();
-    const { onCancel } = await open();
-    await typed().fill("Bimbel Cerdas");
-    await button("Batal").click();
-    expect(onCancel).toHaveBeenCalledOnce();
-    expect(sent).toHaveLength(0);
-  });
-
   test("an email in the reason stays in the dialog", async () => {
     const sent = posts();
     await open();
@@ -181,14 +174,6 @@ describe("leave", () => {
     return { screen, onCancel };
   }
 
-  test("Batal sends nothing", async () => {
-    const sent = posts();
-    const { onCancel } = await open();
-    await dialog().getByRole("button", { name: "Batal" }).click();
-    expect(onCancel).toHaveBeenCalledOnce();
-    expect(sent).toHaveLength(0);
-  });
-
   test("the verb sends the Lembaga that the dialog was made for (AB12)", async () => {
     const sent = posts();
     const { screen } = await open();
@@ -203,5 +188,39 @@ describe("leave", () => {
     await open();
     await dialog().getByRole("button", { name: "Keluar dari Lembaga" }).click();
     await expect.element(dialog().getByRole("alert")).toHaveTextContent("Gagal terkirim.");
+  });
+});
+
+// The page owns the open state of both questions, so the dialog leaves only through the page (L013).
+describe("Batal on the page", () => {
+  async function open() {
+    const sent: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: unknown, init?: RequestInit) => {
+        if (init?.method === "POST") sent.push(String(init.body));
+        return Response.json(profileBody);
+      }),
+    );
+    const data = {
+      tenantId: TENANT_A,
+      active: activeTenant(TENANT_A, ["tenants:write", "tenants:close"]),
+      editForm: await superValidate(editDefaults, zod4(editTenantForm), { errors: false }),
+      closeForm: await superValidate(zod4(closeTenantForm)),
+    };
+    await render(Fixture, { view: Page as never, given: { data } });
+    return sent;
+  }
+
+  test.each([
+    ["Tutup Lembaga", "Tutup Bimbel Cerdas?"],
+    ["Keluar dari Lembaga", "Keluar dari Bimbel Cerdas?"],
+  ])("%s: the dialog is gone and nothing was sent", async (action, title) => {
+    const sent = await open();
+    const dialog = () => page.getByRole("alertdialog", { name: title });
+    await button(action).click();
+    await dialog().getByRole("button", { name: "Batal" }).click();
+    await expect.element(dialog()).not.toBeInTheDocument();
+    expect(sent).toHaveLength(0);
   });
 });

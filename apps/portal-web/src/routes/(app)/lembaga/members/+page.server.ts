@@ -82,7 +82,10 @@ export const actions = {
       if (!form.valid) return fail(422, { form });
       await changeRoles(event, form.data);
     } catch (cause) {
-      return failForm(form, cause, event.locals.requestId, { text: { stale_version: STALE } });
+      return failForm(form, cause, event.locals.requestId, {
+        text: { stale_version: STALE },
+        field: { forbidden: "roles" }, // the API decides who reaches a high role (BR5)
+      });
     }
     return message(form, { type: "success", text: "Peran disimpan." });
   },

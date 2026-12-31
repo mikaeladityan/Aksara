@@ -45,8 +45,9 @@ const json = (body: string | undefined) =>
   String(new URLSearchParams(body).get("__superform_json"));
 
 describe("invite", () => {
-  async function open(canHigh = false) {
+  async function open(canHigh = false, message?: { type: "error"; text: string; code: string }) {
     const data = await superValidate(zod4(inviteMemberForm), { errors: false });
+    data.message = message;
     const onClose = vi.fn();
     const screen = await render(MemberInviteSheet, {
       data,
@@ -93,14 +94,32 @@ describe("invite", () => {
     await screen.rerender({ tenantId: TENANT_B });
     await button("Kirim undangan").click();
     await expect.element(page.getByText("Status pengiriman belum pasti")).toBeVisible();
+    await screen.rerender({ tenantId: TENANT_A });
+    await screen.rerender({ tenantId: TENANT_B }); // the page moves again before the retry
     await button("Kirim Ulang").click();
     await expect.poll(() => sent.length).toBe(2);
     const [first, second] = sent.map((body) => json(body));
-    expect(first).toContain(TENANT_A);
-    expect(first).not.toContain(TENANT_B);
+    for (const body of [first, second]) {
+      for (const part of [TENANT_A, "guru@example.test", "teacher"]) expect(body).toContain(part);
+      expect(body).not.toContain(TENANT_B);
+    }
     const key = /[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}/.exec(first!)?.[0];
     expect(key).toBeDefined();
     expect(second).toContain(key);
+  });
+
+  // After a lost answer, a changed email goes with the same key. The first invitation can exist (DS-M07).
+  test("422 idempotency_key_reused offers Periksa Data, and no second send", async () => {
+    await open(false, {
+      type: "error",
+      text: "Permintaan ditolak.",
+      code: "idempotency_key_reused",
+    });
+    await expect.element(page.getByText("Status pengiriman belum pasti")).toBeVisible();
+    await expect.element(button("Periksa Data")).toBeVisible();
+    await expect.element(button("Kirim Ulang")).not.toBeInTheDocument();
+    await expect.element(button("Kirim undangan")).not.toBeInTheDocument();
+    await expect.element(page.getByText("Permintaan ditolak.")).not.toBeInTheDocument();
   });
 
   test("Batal on a changed sheet asks: Batal keeps the draft, Buang closes", async () => {
