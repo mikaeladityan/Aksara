@@ -103,7 +103,11 @@ Notes (only decisions a skill template cannot show):
 | task | T5 | claude:sonnet | 15e2803 → 6461686 | `cargo test -p core-api --test it portal_google`; `cargo deny check` | 0 | RED 16 of 16, then 16 passed |
 | task | T6 | claude:sonnet | 6461686 → 6116693 | openapi, api-client build, `openapi_contract` | 0 | 15 paths added, none changed. Against the interim contract of the fe track: three Google paths added, nothing else |
 | launch | T7–T8, security | claude:sonnet | 6116693 → | Orca worker in `portal-auth-be` | running | – |
-| launch | T9–T11 | claude:sonnet | 15e2803 → | Orca worker in `portal-auth-fe` | running | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree) |
+| launch | T9–T11 | claude:sonnet | 15e2803 → 1070f1e | Orca worker in `portal-auth-fe` | succeeded | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree). The orchestrator reran the tests of `portal-web`: 120 passed |
+| task | T9 | claude:sonnet | 15e2803 → 8058adb | `bunx vitest run` in `packages/web-core`; admin check and test | 0 | 73 and 774 passed; one admin dialog test was flaky once and green alone and on the rerun |
+| task | T10 | claude:sonnet | 8058adb → 5985384 | portal server and browser tests; check; build | 0 | RED 6 files, then 61 passed |
+| task | T11 | claude:sonnet | 5985384 → 1070f1e | the T11 command of the plan | 0 | RED 6 files, then 70 passed; pictures seen by the orchestrator |
+| launch | T12–T13 | claude:sonnet | 1070f1e → | Orca worker in `portal-auth-fe`, contract 6116693 merged | running | – |
 
 ## Record
 
