@@ -196,7 +196,8 @@ The callback and the link page map each API answer to one `reason`:
 | API answer | `reason` |
 |---|---|
 | Google returned `error` (the person cancelled) | `google_cancelled` |
-| 401 `google_flow_invalid`, 503 `google_unavailable`, no flow cookie | `google_failed` |
+| 503 `google_unavailable`, 429, any other failure | `google_failed` |
+| 401 `google_flow_invalid`, no flow cookie (ended, or used once and opened again with Back) | `link_expired` |
 | 422 `google_email_unverified` | `google_unverified` |
 | 409 `google_other_identity` | `google_other` |
 | 409 `google_confirm_email` | `google_confirm`, on `/register` |
@@ -208,7 +209,7 @@ The callback and the link page map each API answer to one `reason`:
 
 | Form | Server error | Text |
 |---|---|---|
-| sign-in, link | 401 `invalid_credentials` | "Email atau password salah." (link page: "Password salah.") |
+| sign-in, link | 401 `invalid_credentials` | "Email atau password salah. Setelah 5 kali salah, tunggu 15 menit atau pakai Lupa password." (link page: "Password salah." and the same second sentence). Always the full text, so it tells nothing about a lock |
 | link | 401 `challenge_expired` | back to `/login`: "Waktu habis. Masuk lagi dengan Google." |
 | any public form | 429 | "Terlalu banyak percobaan. Coba lagi dalam <n> menit." |
 | any public form | 503 | "Layanan masuk sedang terganggu. Coba lagi sebentar lagi." |
@@ -221,9 +222,10 @@ The callback and the link page map each API answer to one `reason`:
 | `reason=google_failed` | – | "Google belum bisa dihubungi. Coba lagi, atau masuk dengan password." |
 | `reason=google_unverified` | – | "Email akun Google ini belum terverifikasi." |
 | `reason=google_other` | – | "Email ini terhubung ke akun Google lain. Masuk dengan password, atau buat password lewat Lupa password." |
-| `reason=google_confirm` | – | "Konfirmasi email ini dulu. Daftar di bawah, buka tautan di email, lalu hubungkan Google saat masuk." |
+| `reason=google_confirm` | – | "Email akun Google Anda perlu dikonfirmasi. Daftar di bawah dengan email itu, buka tautannya, lalu hubungkan Google saat masuk." |
 | `reason=link_expired` | – | "Waktu habis. Masuk lagi dengan Google." |
-| register and forgot result | – | "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit." |
+| register and forgot result | – | "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit.", with the button "Kirim ulang" that opens the form again with the typed email |
+| error page 404 | – | "Halaman tidak ditemukan", "Periksa alamatnya, atau kembali ke beranda.", only the button "Ke beranda" |
 
 ## BFF behavior
 
