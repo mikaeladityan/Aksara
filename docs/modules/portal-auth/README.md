@@ -1,0 +1,184 @@
+# Portal auth
+
+Status: planned
+Owner modules: backend `apps/core-api/src/modules/portal/auth/`, frontend `apps/portal-web/src/lib/features/auth/`
+Plans: none yet
+
+## Purpose
+
+A person creates one Portal account, signs in with a password or with Google, and recovers a forgotten
+password without help. Every later Portal module needs this account (`docs/prd/portal.md`, module 1).
+
+## Problem and impact
+
+- **Problem:** nobody outside the Aksara team can sign in. No Lembaga can start its own work.
+- **Who:** every future Portal user: Pemilik, Admin Lembaga, Operator, Pengajar, Pengawas, and people who join open events.
+- **Outcome:** a person goes from the registration form to a signed-in Portal page alone.
+- **Success signal:** the acceptance criteria pass in the UAT, with mail read from a real SMTP inbox (Mailpit).
+- **Non-goals:** see "Out of scope".
+- **Affected:** `crates/platform` (mail), the worker, new `portal_` tables, and the new app `apps/portal-web`.
+
+## Codebase findings
+
+- **Exists:** Admin sign-in with sessions, lockout, and rate limits (`docs/modules/admin-auth/README.md` BR1–BR33).
+- **Reuse:** `crates/platform/src/auth/` (Argon2id, common passwords, `TokenCodec` with an audience),
+  `rate_limit.rs`, `client_ip.rs`, `audit.rs`, `outbox.rs`, `retention.rs`, `schedules.rs`;
+  `packages/web-core` (`safe-redirect.ts`, `bff.ts`, `api-error.ts`); `packages/ui`.
+- **Affected:** `apps/core-api/src/jobs.rs`: `AppDispatch` refuses every queue today. Mail is the first real job.
+- **Not found:** a mail sender, an OAuth client, `modules/portal/`, `apps/portal-web`.
+- **Limit of reuse:** auth, session, and routes stay in each app (ADR 0005). `/portal/*` accepts only its own audience (S20).
+- Practice: the answer of a password reset is the same for a known and an unknown account. Tokens are random, single-use,
+  and stored safely. A `GET` never uses up a token. The person signs in again after the reset, and gets a notice by mail.
+  OWASP Forgot Password Cheat Sheet, <https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html>
+- Practice: `sub` is the key of a Google identity, never the email. `state` and `nonce` protect the flow.
+  Google, OpenID Connect, <https://developers.google.com/identity/openid-connect/openid-connect>
+- Practice: an unconfirmed email lets an attacker prepare an account for a victim ("pre-hijacking"). Confirm the email
+  before any use. MSRC, <https://msrc.microsoft.com/blog/2022/05/pre-hijacking-attacks>
+- Practice: PP 17/2025 Pasal 9 and 21 ask for the consent of a parent before a person under 18 has an account.
+  Pasal 22 asks for an age check that fits the risk. Read on 2026-12-31 at
+  <https://jdih.komdigi.go.id/produk_hukum/unduh/id/965/t/peraturan+pemerintah+nomor+17+tahun+2025>
+
+## Actors and permissions
+
+| Actor | Can | Permission key | References (`rbac` §2) | Scope (S05) | Status |
+|---|---|---|---|---|---|
+| Visitor | Register, confirm, sign in, ask for a reset | none (public) | – | – | planned |
+| Portal user | Read the own profile; change the own password; list and end own sessions; sign out | none (authenticated) | – | own account | planned |
+
+## Personal data
+
+| Data | Purpose | Kept | Who receives it |
+|---|---|---|---|
+| Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; the SMTP provider receives the email address and the name |
+| Name and email of an open registration | send the confirmation link | 7 days | the SMTP provider |
+| Google `sub` | recognize the Google identity | until the account is deleted | nobody |
+
+## Scope
+
+In scope:
+- Registration with a confirmation link, sign-in, sign-out, and password reset.
+- Sign-in and registration with Google, and the link to an existing account.
+- Own account page: profile, password change, own sessions.
+- Mail through SMTP, sent by the worker.
+- The new app `apps/portal-web` with these screens and an empty signed-in home page.
+
+Out of scope:
+- An age question and the consent of a parent. The owner decided this on 2026-12-31. **It blocks the public launch.**
+- MFA. It comes with the module `lembaga`, before real pupil data enters.
+- Lembaga, membership, and roles (module 2).
+- Change of the email, deletion of the account, removal of the Google link, and a suspend by the Aksara team.
+  The deletion must exist before the public launch (UU 27/2022 Pasal 43).
+- Microsoft, Apple, and other providers.
+
+## Business rules
+
+| ID | Rule | Enforced in | Status |
+|---|---|---|---|
+| BR1 | One email has at most one Portal account. Letter case does not matter. | DB constraint | planned |
+| BR2 | The registration form asks for a name and an email, never for a password. | form, service | planned |
+| BR3 | A registration sends a confirmation link that lives 24 hours. The page of the link asks for the new password. The account exists only after that step. | service | planned |
+| BR4 | A new registration of the same email makes the older confirmation link invalid. | service | planned |
+| BR5 | The registration of an email that has an account shows the same answer. The mail then says that the account exists and links to the sign-in and the reset. | service | planned |
+| BR6 | A password follows the rules of admin-auth BR1, BR2, and BR32. | `ValidatedJson`, service | planned |
+| BR7 | An unknown email, a wrong password, a locked account, and an account without a password give the same 401 with the same Argon2id cost. | service | planned |
+| BR8 | 5 wrong passwords in a row lock the password sign-in of an account for 15 minutes. | service | planned |
+| BR9 | A session ends after 12 hours without activity, and at the latest after 7 days. | session lookup | planned |
+| BR10 | An account has at most 10 active sessions. A new sign-in ends the oldest. | service | planned |
+| BR11 | "Lupa password" always shows the same answer. Only an existing account gets a mail. | service | planned |
+| BR12 | A reset link lives 30 minutes. A new reset request makes the older link invalid. | service | planned |
+| BR13 | A link works once. Opening its page does not use it; saving the password does. | service | planned |
+| BR14 | A finished reset ends every session, removes the lock, and sends a notice by mail. The person signs in again. | service | planned |
+| BR15 | An account that came from Google can get its first password through the reset. | service | planned |
+| BR16 | A Google identity is recognized by its `sub`. A changed Google email changes nothing in Aksara. | DB constraint, service | planned |
+| BR17 | Google with a new email creates a confirmed account at once, without a mail step. An open registration of that email is deleted. | service | planned |
+| BR18 | Aksara refuses a Google identity whose email is not verified by Google. | service | planned |
+| BR19 | When the Google email already has an account with a password, the person enters that password once. Then the link stays. This step ends after 10 minutes, and wrong passwords count for BR8. | service | planned |
+| BR20 | When that account has no password, Aksara refuses the link and points to "Lupa password". | service | planned |
+| BR21 | One email gets at most 3 mails per kind and hour. A request above the limit shows the normal answer and sends nothing. | service | planned |
+| BR22 | One client address may make 100 sign-in attempts per 15 minutes and 60 mail requests per hour. The limit is higher than in Admin, because a school shares one address. | Redis counter | planned |
+| BR23 | A password change needs the current password and ends every other session. A wrong one counts for BR8. | service | planned |
+| BR24 | An open registration is deleted 7 days after its last request. | schedule | planned |
+
+## Acceptance criteria
+
+| ID | Given / when / then | Screen | Covered by |
+|---|---|---|---|
+| AC1 | Given a new email, when Budi registers and saves a password from the link, then he can sign in and sees the home page (BR2, BR3, BR6) | `/register` | – |
+| AC2 | Given a link of 25 hours ago, when it is opened, then the page says that it ended and offers a new registration (BR3) | confirm page | – |
+| AC3 | Given two registrations of one email, when the first link is used, then it is refused, and the second one works (BR4) | confirm page | – |
+| AC4 | Given `budi@example.test` has an account, when `BUDI@example.test` registers, then the screen shows the normal answer, no second account exists, and the mail says that the account exists (BR1, BR5) | `/register` | – |
+| AC5 | Given 5 wrong passwords, when the right one comes 14 minutes later, then the answer is still the general error; after 15 minutes it works (BR7, BR8) | `/login` | – |
+| AC6 | Given a session without activity for 12 hours, when a page opens, then the sign-in shows "Sesi Anda berakhir" (BR9) | `/login` | – |
+| AC7 | Given an active session of 7 days, when the next page opens, then the sign-in opens (BR9) | `/login` | – |
+| AC8 | Given 10 active sessions, when an eleventh starts, then the oldest one ends (BR10) | – | – |
+| AC9 | Given a known and an unknown email, when both ask for a reset, then both see the same text, and only the known one gets a mail (BR11) | `/forgot-password` | – |
+| AC10 | Given two reset requests, when the first link is used, then it is refused; the second one works for 30 minutes (BR12) | reset page | – |
+| AC11 | Given a mail scanner opened the link, when the person saves a password, then it works; a second save is refused (BR13) | reset page | – |
+| AC12 | Given two open sessions, when a reset finishes, then both end, a notice arrives, and the sign-in page opens (BR14) | reset page | – |
+| AC13 | Given an account from Google, when its person finishes "Lupa password", then both ways of sign-in work (BR15) | reset page | – |
+| AC14 | Given a new email, when a person continues with Google, then the home page opens without a confirmation mail (BR17) | `/login` | – |
+| AC15 | Given a linked Google identity that changed its email, when it signs in, then the same Aksara account opens with its old email (BR16) | `/login` | – |
+| AC16 | Given Google says `email_verified: false`, when the person returns, then no account and no session exist (BR18) | `/login` | – |
+| AC17 | Given an account with a password, when Google returns with its email, then the password page opens; after the right password, the next Google sign-in asks nothing (BR19) | link page | – |
+| AC18 | Given an account from Google without a password, when another Google identity returns with its email, then the link is refused (BR20) | `/login` | – |
+| AC19 | Given 3 reset mails in one hour, when a fourth is asked, then the screen shows the normal answer and no mail leaves (BR21) | `/forgot-password` | – |
+| AC20 | Given 100 sign-in attempts of one address in 15 minutes, when the next one comes, then the answer is 429 with a waiting time (BR22) | `/login` | – |
+| AC21 | Given two sessions, when the password changes in one, then the other one ends (BR23) | `/account` | – |
+| AC22 | Given an open registration whose last request is 8 days old, when the schedule runs, then the row is gone (BR24) | – | – |
+| AC23 | Given the person cancels at Google, when they return, then the sign-in page opens with a short notice | `/login` | – |
+
+## Abuse cases
+
+No table here is Tenant-owned, so the cross-Tenant case does not apply.
+
+| ID | Case | Attack | Expected result | Rule | Test | Status |
+|---|---|---|---|---|---|---|
+| AB1 | Prepared account | Register the email of a victim and wait until the victim confirms | The victim sets the password; the attacker holds nothing | BR2, BR3 | – | planned |
+| AB2 | Account search | Compare the answers of sign-in, registration, and reset for known and unknown emails | Same status, body, and Argon2id cost | S15 | – | planned |
+| AB3 | Mail flood | Ask for 100 resets of one email | At most 3 mails per hour | S15, BR21 | – | planned |
+| AB4 | Link race | Send one reset token in two parallel requests | One success | D12, BR13 | – | planned |
+| AB5 | Forged Google return | Wrong or repeated `state`, wrong `nonce`, or a code of another browser | No session, no account | S20 | – | planned |
+| AB6 | Takeover by Google email | A Google identity with the email of an existing account | No session before the password of that account | BR19 | – | planned |
+| AB7 | Wrong audience | An Admin token on `/portal/*`, or a Portal token on `/admin/*` | 401 | S20 | – | planned |
+| AB8 | Parallel Google sign-ups | Two first sign-ins of one `sub` at the same time | One account | D12, D13 | – | planned |
+| AB9 | Secret in a log | Read logs, audit, outbox, and `Debug` after each flow | No password, token, link, email, or Google code | S03, J04 | – | planned |
+| AB10 | Poisoned link | Send a wrong `Host` header with a reset request | The link uses the configured address | S15 | – | planned |
+| AB11 | Open redirect | A foreign address in `redirect`, also through the Google flow | The home page opens | FS04 | – | planned |
+
+## Coverage
+
+| # | Category | Status | Source |
+|---|---|---|---|
+| C1 | Problem and outcome | Clear | user request; `docs/prd/portal.md` |
+| C2 | Actors, permissions, Tenant scope | Clear | ADR 0015; no Tenant data here |
+| C3 | Scope and non-goals | Clear | user, 2026-12-31 |
+| C4 | Rules and examples | Clear | BR1–BR24, AC1–AC23 |
+| C5 | Data, lifecycle, delete strategy | Clear | Personal data; BR24 |
+| C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
+| C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB11 |
+| C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
+| C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
+| C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |
+| C12 | Terminology | Clear | "Pengguna Portal" in `docs/product-context.md` |
+| C13 | Completion signal | Clear | AC1–AC23 |
+
+## Clarifications
+
+### Session 2026-12-31
+
+- Q: Who may create an account? → A: everybody for now, no age limit (user)
+- Q: Which OAuth provider? → A: Google only (user)
+- Q: Google returns with the email of an existing account? → A: ask for the password once (user)
+- Q: MFA for Portal accounts? → A: later, in the module `lembaga` (user)
+- Q: Confirmation and reset? → A: a link in a mail; 24 hours and 30 minutes (user)
+- Q: Session time? → A: 12 hours idle, 7 days at most (user)
+- Q: Local mail? → A: Mailpit, installed with Homebrew (user)
+- ASSUMPTION: The password is set after the confirmation, not in the registration form → BR2, BR3.
+- ASSUMPTION: The consent of a parent is not built → a lawyer and the owner close it before the public launch.
+- ASSUMPTION: The SMTP provider of production is open → the code uses plain SMTP settings; the owner picks before the launch.
+- ASSUMPTION: The limits of BR21, BR22, and the 7 days of BR24 have no source → configuration-free constants, checked again after real use.
+
+## Ready
+
+Ready: 2026-12-31, user — the Definition of Ready holds. The user accepted the four ASSUMPTION rows.
