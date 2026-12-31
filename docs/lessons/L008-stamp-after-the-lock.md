@@ -17,7 +17,7 @@ After a wait for a row lock, write a time with clock_timestamp(), never with now
 
 ## Guard
 
-`backend-database` rule D07 cites L008. A test in `portal_links.rs` holds the lock during a sign-in.
+Rule D07 in `.agents/skills/backend-dev-flow/references/rules.md` cites L008. A test in `portal_links.rs` holds the lock during a sign-in.
 
 ## Evidence
 

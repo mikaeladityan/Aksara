@@ -17,7 +17,7 @@ A page with a form, or one that leads to a form without a reload, uses strict-or
 
 ## Guard
 
-`frontend-dev-flow` rule FS08 cites L009. `hooks.server.test.ts` checks the header, and an e2e case presses the button right after a confirmation.
+Rule FS08 in `.agents/skills/frontend-dev-flow/references/rules.md` cites L009. `hooks.server.test.ts` checks the header, and an e2e case presses the button right after a confirmation.
 
 ## Evidence
 

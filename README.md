@@ -4,8 +4,8 @@ Aksara is a multi-tenant SaaS platform for computer-based exams: campuses, schoo
 training institutions, and event committees prepare questions, register participants, run an exam, and
 read the results. Product scope: [docs/product-context.md](docs/product-context.md).
 
-**State on 2026-12-30:** the API has Internal Admin sign-in, sessions, and account management (Division →
-Jabatan → permission keys → account). The web app is an empty shell. Status per module:
+**State on 2026-12-31:** Aksara Admin has sign-in with MFA, accounts, and the organization. Aksara Portal has registration, sign-in,
+password reset, and Google; the Lembaga and the events come next. Status per module:
 [docs/prd/README.md](docs/prd/README.md).
 
 ## Parts
