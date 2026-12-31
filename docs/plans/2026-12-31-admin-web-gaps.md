@@ -46,14 +46,15 @@ Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract c
 Bug: Back drops a draft, a JSON post checks no `Origin`, and the error page shows English text.
 Root cause: `leave.ts` passed every navigation to `/login`. `/bff/preferences` had no check of its own. `handleError` kept the text of the
 framework — evidence: `/tmp/admin-weak-points/fe-T1-red-admin.log`, `fe-T1-red-portal.log`, `fe-T2-red.log`, `fe-T3-red.log`.
-Fix: `d713e5b` and `72cb29d` (T1), `422a5ee` (T2), `ab87895` and `61ffa73` (T3).
+Fix: `d713e5b` and `72cb29d` and, after UAT finding X3, `cfe4904` and `35c3a4d` (T1), `422a5ee` (T2), `ab87895` and `61ffa73` (T3).
 Test: `leave.test.ts` in both apps — 2 cases failed in each app before, 9 pass after. `preferences.test.ts` — 3 failed before, 9 pass after.
 `hooks.server.test.ts` of the Admin app — 2 failed before, 18 pass after.
 Verification: `lint:web`, `turbo run check test build`, and `verify-greps` exit 0: ui 114, web-core 73, admin 784, portal 254 passed.
 Security: none — checked: `docs/reviews/2026-12-31-admin-web-gaps-security.md`.
-Review: `docs/reviews/2026-12-31-admin-web-gaps-code-branch-r1.md` and `-r2.md`
+Review: `docs/reviews/2026-12-31-admin-web-gaps-code-branch-r1.md` (REVISE), `-r2.md` and `-r3.md` (APPROVED at `35c3a4d`)
 Related risks: `POST /bff/accounts` checks no `Origin`. It only reads, so FS07 does not ask for it.
 
-UAT: PENDING — a screen changes: Back with a draft, sign-out with an order draft, unknown page
+UAT: [2026-12-31-admin-web-gaps](../uat/2026-12-31-admin-web-gaps.md)
+UAT sign-off: PENDING
 
-Lessons: none — the empty review diff was a one-step slip, and the reviewers read the corrected file
+Lessons: PENDING — recorded after the merge of the backend branch, which adds L012
