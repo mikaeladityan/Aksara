@@ -197,6 +197,13 @@ pub(crate) fn register_mail_workers(
     )
 }
 
+/// Where a refused mail waits: its queue, the refusals before this run, and its next payload.
+struct Retry<J> {
+    queue: &'static str,
+    tries: u8,
+    next: J,
+}
+
 /// Ends a run. A refused mail goes back to the outbox with a longer pause each time, then to the
 /// dead set; the send released its claim (J03). A permanent failure goes there at once. A database
 /// error keeps the retry of the queue (J05). A link mail that waits past the end of its link finds
@@ -205,9 +212,7 @@ async fn settle<J: Serialize>(
     service: &PortalMailService,
     attempt: &Attempt,
     sent: Result<(), MailJobError>,
-    queue: &str,
-    tries: u8,
-    next: &J,
+    retry: Retry<J>,
 ) -> Result<(), BoxDynError> {
     let Err(error) = sent else {
         return Ok(());
@@ -216,11 +221,12 @@ async fn settle<J: Serialize>(
         MailJobError::Invalid | MailJobError::Link => Err(permanent(error)),
         MailJobError::Database(_) => Err(give_up_after(attempt, error.into())),
         MailJobError::Refused => {
-            let Some(pause) = RETRY_PAUSES.get(usize::from(tries)) else {
+            let Some(pause) = RETRY_PAUSES.get(usize::from(retry.tries)) else {
                 return Err(permanent(error));
             };
+            let Retry { queue, tries, next } = retry;
             service
-                .send_later(queue, next, *pause)
+                .send_later(queue, &next, *pause)
                 .await
                 .map_err(|later| give_up_after(attempt, later.into()))?;
             tracing::warn!(queue, tries, "a mail was refused; it is tried again later");
@@ -237,12 +243,15 @@ async fn confirmation_mail(
     let sent = service
         .send_confirmation(job.registration_id, job.mail_id)
         .await;
-    let next = ConfirmationMailJob {
-        tries: job.tries.saturating_add(1),
-        ..job
+    let retry = Retry {
+        queue: CONFIRMATION_MAIL_QUEUE,
+        tries: job.tries,
+        next: ConfirmationMailJob {
+            tries: job.tries.saturating_add(1),
+            ..job
+        },
     };
-    let queue = CONFIRMATION_MAIL_QUEUE;
-    settle(&service, &attempt, sent, queue, job.tries, &next).await
+    settle(&service, &attempt, sent, retry).await
 }
 
 async fn account_exists_mail(
@@ -253,12 +262,15 @@ async fn account_exists_mail(
     let sent = service
         .send_account_exists(job.account_id, job.mail_id)
         .await;
-    let next = AccountExistsMailJob {
-        tries: job.tries.saturating_add(1),
-        ..job
+    let retry = Retry {
+        queue: ACCOUNT_EXISTS_MAIL_QUEUE,
+        tries: job.tries,
+        next: AccountExistsMailJob {
+            tries: job.tries.saturating_add(1),
+            ..job
+        },
     };
-    let queue = ACCOUNT_EXISTS_MAIL_QUEUE;
-    settle(&service, &attempt, sent, queue, job.tries, &next).await
+    settle(&service, &attempt, sent, retry).await
 }
 
 async fn reset_mail(
@@ -267,11 +279,15 @@ async fn reset_mail(
     attempt: Attempt,
 ) -> Result<(), BoxDynError> {
     let sent = service.send_reset(job.reset_id, job.mail_id).await;
-    let next = ResetMailJob {
-        tries: job.tries.saturating_add(1),
-        ..job
+    let retry = Retry {
+        queue: RESET_MAIL_QUEUE,
+        tries: job.tries,
+        next: ResetMailJob {
+            tries: job.tries.saturating_add(1),
+            ..job
+        },
     };
-    settle(&service, &attempt, sent, RESET_MAIL_QUEUE, job.tries, &next).await
+    settle(&service, &attempt, sent, retry).await
 }
 
 async fn password_changed_mail(
@@ -282,12 +298,15 @@ async fn password_changed_mail(
     let sent = service
         .send_password_changed(job.account_id, job.mail_id)
         .await;
-    let next = PasswordChangedMailJob {
-        tries: job.tries.saturating_add(1),
-        ..job
+    let retry = Retry {
+        queue: PASSWORD_CHANGED_MAIL_QUEUE,
+        tries: job.tries,
+        next: PasswordChangedMailJob {
+            tries: job.tries.saturating_add(1),
+            ..job
+        },
     };
-    let queue = PASSWORD_CHANGED_MAIL_QUEUE;
-    settle(&service, &attempt, sent, queue, job.tries, &next).await
+    settle(&service, &attempt, sent, retry).await
 }
 
 #[cfg(test)]
