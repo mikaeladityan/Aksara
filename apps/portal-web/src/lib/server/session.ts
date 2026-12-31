@@ -60,6 +60,12 @@ export const writeGoogleLink = (cookies: Cookies, link: z.infer<typeof linkValue
   writeStep(cookies, GOOGLE_LINK, link);
 export const clearGoogleLink = (cookies: Cookies) => clear(cookies, GOOGLE_LINK);
 
+/** A sign-in or a sign-out ends both steps: the next person on this computer must not find them. */
+export function clearGoogleSteps(cookies: Cookies) {
+  clearGoogleLink(cookies);
+  clear(cookies, GOOGLE_FLOW);
+}
+
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 /** The chosen theme. Only a known word goes into the page. */

@@ -11,7 +11,11 @@ afterEach(() => {
 
 test.each([204, 401, 503])("signs out when the API answers %i", async (status) => {
   const { requests } = fakeFetch({ status });
-  const cookies = cookieJar({ "__Host-portal-session": "session-token" });
+  const cookies = cookieJar({
+    "__Host-portal-session": "session-token",
+    "__Host-portal-link": "{}",
+    "__Host-portal-google": "{}",
+  });
   const api = createApi({
     token: "session-token",
     requestId: "r1",
@@ -25,7 +29,11 @@ test.each([204, 401, 503])("signs out when the API answers %i", async (status) =
   expect(requests.map((request) => `${request.method} ${request.url}`)).toEqual([
     "POST http://api.test/portal/auth/logout",
   ]);
-  expect(cookies.deleted.map((call) => call.name)).toEqual(["__Host-portal-session"]);
+  expect(cookies.deleted.map((call) => call.name)).toEqual([
+    "__Host-portal-session",
+    "__Host-portal-link",
+    "__Host-portal-google",
+  ]);
 });
 
 test("a GET changes nothing and goes home", async () => {

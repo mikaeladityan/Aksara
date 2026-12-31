@@ -52,6 +52,17 @@ test("the right password starts a session and returns to the safe target", async
   expect(await requests[0]?.json()).toEqual(form);
 });
 
+// The next person on a shared computer must not read the address of the last one on /login/link.
+test("the right password drops the unfinished Google steps", async () => {
+  fakeFetch(session);
+  const cookies = cookieJar({ "__Host-portal-link": "{}", "__Host-portal-google": "{}" });
+  await outcome(submit("", cookies));
+  expect(cookies.deleted.map((call) => call.name)).toEqual([
+    "__Host-portal-link",
+    "__Host-portal-google",
+  ]);
+});
+
 test("a foreign redirect target opens the home page (AB11)", async () => {
   fakeFetch(session);
   expect(await outcome(submit("?redirect=https%3A%2F%2Fevil.test"))).toEqual({

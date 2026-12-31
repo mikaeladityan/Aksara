@@ -7,7 +7,7 @@ import { INVALID_CREDENTIALS, NOTICES, publicTexts } from "#lib/features/auth/me
 import { redirectTarget } from "#lib/features/auth/redirect.ts";
 import { loginForm, noticeReason } from "#lib/features/auth/schema.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
-import { writeSession } from "#lib/server/session.ts";
+import { clearGoogleSteps, writeSession } from "#lib/server/session.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async (event) => {
@@ -43,6 +43,7 @@ export const actions = {
     }
 
     writeSession(event.cookies, answer.token, new Date(answer.expires_at));
+    clearGoogleSteps(event.cookies);
     redirect(303, redirectTarget(event.url));
   },
 } satisfies Actions;

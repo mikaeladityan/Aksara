@@ -1,5 +1,5 @@
 import { redirect } from "@sveltejs/kit";
-import { clearSession } from "#lib/server/session.ts";
+import { clearGoogleSteps, clearSession } from "#lib/server/session.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => redirect(303, "/");
@@ -10,6 +10,7 @@ export const actions = {
     // The cookie goes away also when the API does not answer.
     await event.locals.api.POST("/portal/auth/logout").catch(() => null);
     clearSession(event.cookies);
+    clearGoogleSteps(event.cookies);
     redirect(303, "/login");
   },
 } satisfies Actions;
