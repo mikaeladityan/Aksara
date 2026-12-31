@@ -38,6 +38,13 @@ Entry points reviewed: 14. The Portal has no permission keys: each protected one
   Put `data-sveltekit-reload` on their links, the dead-link button included. Keep `no-referrer`.
   Test first: an e2e case that presses the Google button on `/login` directly after a confirmation, with no `goto` between.
 
+Disposition: accepted, with another fix (`badf548`). The two mail pages send `Referrer-Policy: strict-origin`, not `no-referrer`. The path and
+the token still never leave the page, and a form post keeps its `Origin`. The submit button no longer waits for the script, and the `noscript`
+line is gone. Chromium proof with the built app and a fake API (`/tmp/portal-auth/fe/origin-proof.mjs`): before the change, a native post and the
+Google button after a save sent `Origin: null` and got 403 on both pages. After it, both send the origin and get 303, and no referrer holds the
+mail path or the token. An e2e case in `google.spec.ts` presses the Google button right after a confirmation; it has not run against a stack.
+`docs/modules/portal-auth/ui.md` still says `no-referrer`: T15 updates it.
+
 ### Should fix
 
 **2. `apps/portal-web/src/routes/login/+page.server.ts:46` and `routes/logout/+page.server.ts:12` — the link cookie survives (FS02)**
@@ -48,11 +55,15 @@ Entry points reviewed: 14. The Portal has no permission keys: each protected one
   B cannot link or sign in without the password of A.
 - Fix: call `clearGoogleLink` in the password sign-in and in sign-out. Test first: both actions delete the cookie.
 
+Disposition: accepted (`421196c`). The password sign-in and the sign-out clear `__Host-portal-link` and `__Host-portal-google`.
+
 **3. `apps/portal-web/src/lib/query/client.ts:42` — no test shows that a second account loses the data of the first (FD05)**
 
 - Severity: Low. The code is right: `(app)/+layout.ts` and `login/+page.ts` call `useAccount`. No test fails when a call goes away.
 - Scenario: a later change drops the call. The next person in the same tab sees the session list of the last one for up to 30 s.
 - Fix: add the test that the security checklist names (two accounts in one tab).
+
+Disposition: accepted (`75045c4`). `src/lib/query/client.test.ts` runs two accounts in one tab. It fails without either `useAccount` call.
 
 ### Nit
 
@@ -63,6 +74,9 @@ Entry points reviewed: 14. The Portal has no permission keys: each protected one
   `apps/admin-web` has the same code.
 - Fix: refuse a request whose `Origin` is not `event.url.origin`, in both apps, or record the exception in the rule.
 
+Disposition: accepted for the Portal only (`2e8943c`). `/bff/preferences` refuses a foreign, `null`, or missing `Origin` with 403.
+`apps/admin-web` stays as it is.
+
 **5. `apps/portal-web/src/env.ts:9` and `vite.config.ts:13` — `GOOGLE_ORIGIN` can differ between build and run (FS08)**
 
 - Scenario: the build reads one value into the CSP, and the server reads another one. The browser then blocks the redirect to Google, and
@@ -71,11 +85,15 @@ Entry points reviewed: 14. The Portal has no permission keys: each protected one
 - Fix: in T15, name `GOOGLE_ORIGIN` as a build and run value in `docs/conventions/operations.md`, and say that a release build leaves it
   unset. Name the Portal values of `ORIGIN`, `ADDRESS_HEADER`, and `XFF_DEPTH` there too.
 
+Disposition: accepted as a text. The orchestrator writes it in T15. No code.
+
 **6. `apps/portal-web/src/routes/login/google/+page.server.ts:32` — the return page has no length limit (FS04)**
 
 - Scenario: a crafted `/login?redirect=/aaa…` of several kilobytes makes the flow cookie larger than a browser keeps. The Google sign-in then
   ends with `google_failed`. Nothing leaks.
 - Fix: in `redirectTarget`, fall back to `/` above a fixed length, such as 500 characters.
+
+Disposition: accepted (`08bbe3a`). `redirectTarget` falls back to `/` when the safe target is longer than 500 characters.
 
 ### Coverage (by exception)
 
@@ -108,4 +126,4 @@ Entry points reviewed: 14. The Portal has no permission keys: each protected one
 
 ### Dispositions
 
-PENDING. This pass fixes nothing.
+Written under each finding. Fixed on 2026-12-31 by the fe worker (claude:sonnet). The cross-model code review is still to do.
