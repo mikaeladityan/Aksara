@@ -1,8 +1,14 @@
 //! SQL of the Lembaga tables (A05). A function with a `tenant_id` runs inside `begin_tenant`; the
 //! own-row reads run inside `begin_account` (ADR 0022). Each query still filters (S09).
 
+mod invitations;
 mod members;
 
+pub(super) use invitations::{
+    end_invitation, expire_invitation_of, find_invitation, find_own_invitation,
+    has_member_with_email, has_open_invitation, insert_invitation, insert_member, insert_send,
+    list_invitations, list_own_invitations, renew_invitation, send_wait_secs,
+};
 pub(super) use members::{
     count_owners, delete_member, find_member, find_member_of_account, list_members,
     set_list_tenant, set_roles, withdraw_invitations_of,

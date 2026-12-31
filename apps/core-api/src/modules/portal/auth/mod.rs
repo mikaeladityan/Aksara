@@ -19,7 +19,7 @@ mod tests;
 
 pub(crate) use authenticate::{PortalSession, authenticate_portal};
 pub(crate) use google::GoogleSignIn;
-pub(crate) use jobs::{MailQueues, register_mail_workers};
+pub(crate) use jobs::{MailQueues, push_job, register_mail_workers};
 pub(crate) use mail::PortalMailService;
 pub(crate) use routes::router;
 pub(crate) use service::PortalAuthService;

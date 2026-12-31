@@ -22,5 +22,15 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(handlers::members::portal_change_member_roles))
         .routes(routes!(handlers::members::portal_remove_member))
         .routes(routes!(handlers::members::portal_leave_tenant))
+        .routes(routes!(
+            handlers::invitations::portal_list_invitations,
+            handlers::invitations::portal_invite
+        ))
+        .routes(routes!(handlers::invitations::portal_resend_invitation))
+        .routes(routes!(handlers::invitations::portal_withdraw_invitation))
+        .routes(routes!(handlers::invitations::portal_my_invitations))
+        .routes(routes!(handlers::invitations::portal_my_invitation))
+        .routes(routes!(handlers::invitations::portal_accept_invitation))
+        .routes(routes!(handlers::invitations::portal_decline_invitation))
         .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
 }

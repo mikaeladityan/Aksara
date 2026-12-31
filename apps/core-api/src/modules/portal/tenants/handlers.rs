@@ -2,6 +2,7 @@
 //! authenticated-only: they touch the rows of the caller only. A tenant route takes its Lembaga from the
 //! session (`Member`), never from the request.
 
+pub(super) mod invitations;
 pub(super) mod members;
 
 use axum::{Json, extract::State, http::StatusCode};

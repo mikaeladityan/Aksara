@@ -29,6 +29,21 @@ pub(super) enum TenantError {
     /// S14.
     #[error("this action does not apply to the own membership")]
     OwnMembership,
+    #[error("invitation not found")]
+    InvitationNotFound,
+    /// BR12.
+    #[error("this invitation is not valid any more")]
+    InvitationEnded,
+    #[error("this email is a member already")]
+    AlreadyMember,
+    #[error("this email has an open invitation")]
+    AlreadyInvited,
+    /// BR8.
+    #[error("the daily limit of invitations is reached")]
+    InvitationLimit { retry_after_secs: u64 },
+    /// The limit per client address (S15).
+    #[error(transparent)]
+    Limit(#[from] AppError),
     #[error("unknown city")]
     UnknownCity,
     #[error("idempotency key reused")]
@@ -62,6 +77,14 @@ impl From<TenantError> for AppError {
             TenantError::MemberNotFound => AppError::NotFound(err.to_string()),
             TenantError::LastOwner => coded(StatusCode::CONFLICT, "last_owner", &err),
             TenantError::OwnMembership => coded(StatusCode::CONFLICT, "own_membership", &err),
+            TenantError::InvitationNotFound => AppError::NotFound(err.to_string()),
+            TenantError::InvitationEnded => coded(StatusCode::CONFLICT, "invitation_ended", &err),
+            TenantError::AlreadyMember => coded(StatusCode::CONFLICT, "already_member", &err),
+            TenantError::AlreadyInvited => coded(StatusCode::CONFLICT, "already_invited", &err),
+            TenantError::InvitationLimit { .. } => {
+                coded(StatusCode::TOO_MANY_REQUESTS, "invitation_limit", &err)
+            }
+            TenantError::Limit(inner) => inner,
             TenantError::ExpectedTenant => AppError::BadRequest(err.to_string()),
             TenantError::Forbidden => AppError::Forbidden,
             TenantError::StaleVersion => AppError::StaleVersion,

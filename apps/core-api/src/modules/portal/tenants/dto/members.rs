@@ -37,7 +37,7 @@ pub(in crate::modules::portal::tenants) struct TenantMemberListQuery {
     pub limit: Option<u16>,
 }
 
-fn validate_roles(roles: &[PortalRole]) -> Result<(), ValidationError> {
+pub(super) fn validate_roles(roles: &[PortalRole]) -> Result<(), ValidationError> {
     let distinct: HashSet<_> = roles.iter().map(|role| role.code()).collect();
     if roles.is_empty() || distinct.len() != roles.len() {
         Err(error(

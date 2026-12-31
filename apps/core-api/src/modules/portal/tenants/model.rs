@@ -76,6 +76,65 @@ impl SortKey for MemberSort {
     }
 }
 
+/// An open invitation of one Lembaga with the name of its inviter.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub(super) struct InvitationRow {
+    pub id: Uuid,
+    pub email: String,
+    pub roles: Vec<String>,
+    pub inviter_name: String,
+    pub expires_at: OffsetDateTime,
+}
+
+/// One invitation of the caller. `live`: open, not expired, and its Lembaga is open.
+#[derive(Debug, Clone)]
+pub(super) struct OwnInvitationRow {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    pub tenant_name: String,
+    pub kind: String,
+    pub city_code: String,
+    pub inviter_name: String,
+    pub roles: Vec<String>,
+    pub expires_at: OffsetDateTime,
+    pub live: bool,
+}
+
+/// The one sort of the invitation list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum InvitationSort {
+    ExpiresAt,
+}
+
+impl SortKey for InvitationSort {
+    const KEYS: &'static [(&'static str, Self)] = &[("expires_at", Self::ExpiresAt)];
+
+    fn column(self) -> &'static str {
+        "expires_at"
+    }
+
+    fn kind(self) -> SortKind {
+        SortKind::Time
+    }
+}
+
+/// Which part of the invitation list to read.
+#[derive(Debug)]
+pub(super) struct InvitationPage<'a> {
+    pub sort: Sort<InvitationSort>,
+    pub cursor: Option<&'a Cursor>,
+    pub limit: u16,
+}
+
+/// A new invitation before its insert.
+#[derive(Debug)]
+pub(super) struct NewInvitation<'a> {
+    pub id: Uuid,
+    pub email: &'a str,
+    pub roles: &'a [String],
+    pub invited_by: Uuid,
+}
+
 /// Which part of the member list to read.
 #[derive(Debug)]
 pub(super) struct MemberPage<'a> {

@@ -268,7 +268,7 @@ async fn find_target(
 }
 
 /// BR5: only `members:admin` reaches a Pemilik or an Admin Lembaga, or gives those roles.
-fn require_reach(
+pub(super) fn require_reach(
     actor: &Member,
     held: &[PortalRole],
     given: &[PortalRole],

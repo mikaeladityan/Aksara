@@ -6,6 +6,7 @@ mod access;
 mod dto;
 mod error;
 mod handlers;
+mod jobs;
 mod model;
 mod regions;
 mod repository;
@@ -13,5 +14,6 @@ mod roles;
 mod routes;
 mod service;
 
+pub(crate) use jobs::TenantQueues;
 pub(crate) use routes::router;
 pub(crate) use service::PortalTenantsService;

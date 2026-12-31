@@ -1,7 +1,12 @@
 //! Request and response bodies (H02, H04).
 
+mod invitations;
 mod members;
 
+pub(super) use invitations::{
+    InvitationRequest, MyInvitationDetailDto, MyInvitationDto, MyInvitationList,
+    TenantInvitationDto, TenantInvitationListQuery,
+};
 pub(super) use members::{
     TenantMemberDto, TenantMemberListQuery, TenantMemberRolesRequest, TenantReasonRequest,
 };
