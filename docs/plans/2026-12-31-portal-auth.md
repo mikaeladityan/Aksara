@@ -58,7 +58,7 @@ Notes (only decisions a skill template cannot show):
 
 | Track | Owner | Worktree / branch | May write | Must not write |
 |---|---|---|---|---|
-| contract, then be | claude:sonnet | `feature/portal-auth-be` from the start; `feature/portal-auth` takes the contract SHA by fast-forward | `crates/platform/`, `apps/core-api/`, `Cargo.toml`, `Cargo.lock`, `.sqlx/`, `.env.example`, `packages/api-client/`; `.github/workflows/ci.yml` in T1 only | the web apps, `packages/ui/`, `packages/web-core/` |
+| contract, then be | claude:sonnet | `feature/portal-auth-be` from the start; `feature/portal-auth` merges the contract SHA | `crates/platform/`, `apps/core-api/`, `Cargo.toml`, `Cargo.lock`, `.sqlx/`, `.env.example`, `packages/api-client/`; `.github/workflows/ci.yml` in T1 only | the web apps, `packages/ui/`, `packages/web-core/` |
 | fe | claude:sonnet | `feature/portal-auth-fe` | `apps/portal-web/`, `packages/web-core/`, `packages/ui/`, the callers in `apps/admin-web/src/` of T9, `bun.lock`, `scripts/planned-paths.json`, `.claude/settings.json`; `.github/workflows/ci.yml` in T10 only | `apps/core-api/`, `crates/`, `openapi.json` |
 | docs | orchestrator | `feature/portal-auth`, after the tracks merge | `docs/`, `AGENTS.md`, `README.md` | `apps/`, `packages/`, `crates/` |
 
@@ -94,7 +94,11 @@ Notes (only decisions a skill template cannot show):
 | review-PLAN | – | codex:gpt-6-luna | d261c9f → 4d4e7f2 | Orca reviewer | r1–r2 APPROVED 4d4e7f2 | `docs/reviews/2026-12-31-portal-auth-plan-r{1..2}.md` |
 | launch | probe | claude:sonnet | e9c38ca → c6b6684 | Orca worker probe, Claude Code 2.1.358 | pass | Two commits and every exit code; throwaway worktree removed |
 | verify | baseline | orchestrator | e9c38ca | `cargo test --workspace` | 0 | 462 passed; the first run failed on an unquoted value in the new `.env`, not on the code |
-| launch | T1–T3 | claude:sonnet | e9c38ca → | Orca worker in `portal-auth-be` | running | – |
+| launch | T1–T3 | claude:sonnet | e9c38ca → e88ede3 | Orca worker in `portal-auth-be` | succeeded | The orchestrator reran `cargo test -p core-api portal`: 30 passed. No admin file changed |
+| task | T1 | claude:sonnet | e9c38ca → ac4dd4e | `cargo test -p platform`; `cargo test -p core-api config`; `cargo deny check` | 0 | 137 and 11 passed. One license exception, 0BSD for `quoted_printable` only. A release build asks for TLS mail and an https origin |
+| task | T2 | claude:sonnet | ac4dd4e → 8d84d77 | `cargo test -p core-api --test it portal_schema` | 0 | RED 5 of 5, then 5 passed |
+| task | T3 | claude:sonnet | 8d84d77 → e88ede3 | `cargo test -p core-api --test it portal_session` | 0 | RED 16 of 16, then 16 passed; two race tests proven by mutation |
+| launch | T4–T6 | claude:sonnet | e88ede3 → | Orca worker in `portal-auth-be` | running | – |
 
 ## Record
 
