@@ -1,8 +1,10 @@
 // The form actions of one own invitation: accept and decline (AC7, AC8, AC18).
+import { QueryClient } from "@tanstack/svelte-query";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { publicEvent } from "#lib/testing/action.ts";
 import { actorBody, fakeFetch } from "#lib/testing/fake.ts";
 import { actions } from "./+page.server.ts";
+import { load } from "./+page.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,5 +54,30 @@ test("accept names the limit of the Pemilik", async () => {
   expect(await send("accept")).toMatchObject({
     status: 409,
     data: { error: "Satu akun bisa menjadi Pemilik di paling banyak 3 Lembaga." },
+  });
+});
+
+describe("load", () => {
+  const open = async (id: string) => {
+    const fetch = vi.fn(async () => Response.json({ invitation: null }));
+    const event = {
+      parent: async () => ({ queryClient: new QueryClient() }),
+      fetch,
+      url: new URL(`http://app.test/invitations/x`),
+      params: { id },
+    };
+    return { result: await load(event as never), fetch }; // reason: the route's own event type
+  };
+
+  test("an id of the address that is one reads the invitation", async () => {
+    const { result, fetch } = await open(ID);
+    expect(result).toEqual({ id: ID });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  test.each(["x", "../tenant?tenant=x#"])("%s sends no request (FF05)", async (id) => {
+    const { result, fetch } = await open(id);
+    expect(result).toEqual({ id: null });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

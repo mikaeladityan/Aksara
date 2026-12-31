@@ -56,6 +56,9 @@
     can({ permissions, references: [] }, "POST /portal/tenant/invitations"),
   );
 
+  // Nothing renders a key, so a plain map is enough (FS09).
+  const resendKeys = new Map<string, string>();
+
   let inviting = $state(false);
   // The row stays while its sheet closes.
   let edited = $state.raw<MemberRow>();
@@ -207,6 +210,7 @@
             tenantId={data.tenantId}
             {canWrite}
             canHigh={data.high}
+            keys={resendKeys}
             onInvite={() => (inviting = true)}
             onWithdraw={(row) => (withdrawing = row)}
             onResent={() => {

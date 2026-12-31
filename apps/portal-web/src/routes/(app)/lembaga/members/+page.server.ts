@@ -18,7 +18,7 @@ import {
 } from "#lib/features/tenants/schema.ts";
 import { requireActor } from "#lib/server/actor.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
-import { requireOperation, requireTenant } from "#lib/server/permission.ts";
+import { requireOperation, requireTenant, requireTenantCall } from "#lib/server/permission.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Invite = z.infer<typeof inviteMemberForm>;
@@ -57,12 +57,14 @@ async function rowAction<Done extends string>(
   return { [done]: true } as Record<Done, boolean>; // reason: the one key is `done`
 }
 
+// Each form action: the session and the key come before the 422 of the form (FS01).
 export const actions = {
   invite: async (event) => {
     await requireActor(event);
     const form = await superValidate<Invite, FormMessage>(event, zod4(inviteMemberForm));
-    if (!form.valid) return fail(422, { form });
     try {
+      await requireTenantCall(event, "POST /portal/tenant/invitations", form.data.tenant_id);
+      if (!form.valid) return fail(422, { form });
       await inviteMember(event, form.data);
     } catch (cause) {
       return failForm(form, cause, event.locals.requestId, {
@@ -75,8 +77,9 @@ export const actions = {
   roles: async (event) => {
     await requireActor(event);
     const form = await superValidate<Roles, FormMessage>(event, zod4(changeRolesForm));
-    if (!form.valid) return fail(422, { form });
     try {
+      await requireTenantCall(event, "PUT /portal/tenant/members/{id}/roles", form.data.tenant_id);
+      if (!form.valid) return fail(422, { form });
       await changeRoles(event, form.data);
     } catch (cause) {
       return failForm(form, cause, event.locals.requestId, { text: { stale_version: STALE } });
@@ -87,8 +90,13 @@ export const actions = {
   remove: async (event) => {
     await requireActor(event);
     const form = await superValidate<Remove, FormMessage>(event, zod4(removeMemberForm));
-    if (!form.valid) return fail(422, { form });
     try {
+      await requireTenantCall(
+        event,
+        "POST /portal/tenant/members/{id}/remove",
+        form.data.tenant_id,
+      );
+      if (!form.valid) return fail(422, { form });
       await removeMember(event, form.data);
     } catch (cause) {
       return failForm(form, cause, event.locals.requestId, {

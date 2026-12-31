@@ -210,3 +210,19 @@ describe("leave", () => {
     expect(api.requests).toHaveLength(0);
   });
 });
+
+// The session and the key come before the 422: a person without them learns nothing from the form (FS01).
+describe.each([
+  ["edit", { ...edit, name: "B" }],
+  ["close", { ...close, reason: "x" }],
+] as const)("an invalid %s form", (action, form) => {
+  test.each([
+    ["without the key", { tenants: tenantList(activeTenant(TENANT_A, [])) }, 403, "forbidden"],
+    ["of another Lembaga", { tenants: switched }, 409, "tenant_changed"],
+  ])("%s is refused without a call", async (_, options, status, code) => {
+    const api = fakeFetch({ status: 204 });
+    const result = await formResult(send(action, form, options));
+    expect([result.status, result.form.message?.code]).toEqual([status, code]);
+    expect(api.requests).toHaveLength(0);
+  });
+});

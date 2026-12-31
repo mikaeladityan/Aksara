@@ -99,6 +99,7 @@ const invitations = (props: Partial<Record<string, unknown>> = {}) =>
     onWithdraw: vi.fn(),
     onResent: vi.fn(),
     onFailed: vi.fn(),
+    keys: new Map<string, string>(),
     ...props,
   });
 

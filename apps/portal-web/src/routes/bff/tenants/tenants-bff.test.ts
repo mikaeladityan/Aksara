@@ -120,3 +120,12 @@ test("the city choice sends the search text", async () => {
   expect(await response.json()).toStrictEqual({ items });
   expect(api.requests[0]?.url).toBe("http://api.test/portal/regions/options?q=sura");
 });
+
+test("a city search above 100 characters gives an empty list without a call (FF05)", async () => {
+  const api = fakeFetch({ status: 200, body: { items: [] } });
+  const long = await get(regions, `/bff/regions?q=${"a".repeat(101)}`);
+  expect(await long.json()).toStrictEqual({ items: [] });
+  expect(api.requests).toHaveLength(0);
+  await get(regions, `/bff/regions?q=${"a".repeat(100)}`);
+  expect(api.requests).toHaveLength(1);
+});

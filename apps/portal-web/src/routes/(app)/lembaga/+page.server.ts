@@ -7,7 +7,7 @@ import { closeTenantForm, editDefaults, editTenantForm } from "#lib/features/ten
 import { closeTenant, leaveTenant, updateTenant } from "#lib/features/tenants/tenants.server.ts";
 import { requireActor } from "#lib/server/actor.ts";
 import { failForm, type FormMessage } from "#lib/server/form.ts";
-import { requireTenant } from "#lib/server/permission.ts";
+import { requireTenant, requireTenantCall } from "#lib/server/permission.ts";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Edit = z.infer<typeof editTenantForm>;
@@ -27,12 +27,14 @@ export const load: PageServerLoad = async (event) => {
   };
 };
 
+// Each form action: the session and the key come before the 422 of the form (FS01).
 export const actions = {
   edit: async (event) => {
     await requireActor(event);
     const form = await superValidate<Edit, FormMessage>(event, zod4(editTenantForm));
-    if (!form.valid) return fail(422, { form });
     try {
+      await requireTenantCall(event, "PATCH /portal/tenant", form.data.tenant_id);
+      if (!form.valid) return fail(422, { form });
       await updateTenant(event, form.data);
     } catch (cause) {
       return failForm(form, cause, event.locals.requestId, { text: { stale_version: STALE } });
@@ -43,8 +45,9 @@ export const actions = {
   close: async (event) => {
     await requireActor(event);
     const form = await superValidate<Close, FormMessage>(event, zod4(closeTenantForm));
-    if (!form.valid) return fail(422, { form });
     try {
+      await requireTenantCall(event, "POST /portal/tenant/close", form.data.tenant_id);
+      if (!form.valid) return fail(422, { form });
       await closeTenant(event, form.data);
     } catch (cause) {
       return failForm(form, cause, event.locals.requestId, {

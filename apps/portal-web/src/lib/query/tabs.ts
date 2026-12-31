@@ -11,6 +11,12 @@ export const [useRefresh, setRefresh] = createContext<Refresh>();
 export const [useTenantChange, setTenantChange] =
   createContext<(path: "/" | "/lembaga", notice?: string) => Promise<void>>();
 
+/** `clear()` alone leaves the last data on screen: each screen hears of a reset. */
+function forget(client: QueryClient) {
+  for (const query of client.getQueryCache().getAll()) query.reset();
+  client.clear();
+}
+
 export function connectTabs(
   client: QueryClient,
   app: string,
@@ -26,8 +32,10 @@ export function connectTabs(
       return;
     }
     // The cookie of the browser belongs to somebody else now, or the session is on another Lembaga. This page would show
-    // one and act as another, so load it again. A page with a draft asks first. One reload is enough: stop to listen.
-    channel.close();
+    // one and act as another, so load it again. A page with a draft asks first, and the person can stay. So the tab
+    // keeps listening: a later sign-out must still reach it. Each message asks for one reload, so there is no loop.
+    // Nobody of this account is signed in here any more: no name of its data stays on screen (FD05).
+    if (data.account !== account) forget(client);
     location.reload();
   };
   // Tell the tabs that are open already who is signed in.

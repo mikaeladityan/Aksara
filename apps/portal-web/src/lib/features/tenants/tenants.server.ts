@@ -134,6 +134,8 @@ export async function answerInvitation(
 
 export async function regionOptions(event: RequestEvent, q: string | undefined) {
   await requireOperation(event, "GET /portal/regions/options");
+  // No city has such a name, and the API refuses it (FF05).
+  if (q !== undefined && q.length > 100) return { items: [] };
   const { items } = unwrap(
     await event.locals.api.GET("/portal/regions/options", { params: { query: { q } } }),
   );

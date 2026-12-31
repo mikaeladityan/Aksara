@@ -5,9 +5,13 @@
   import { formatDate } from "@aksara/web-core/format";
   import { fromAction } from "svelte/attachments";
   import { toast } from "svelte-sonner";
-  import { SvelteMap, SvelteSet } from "svelte/reactivity";
+  import { SvelteSet } from "svelte/reactivity";
   import { enhance } from "$app/forms";
-  import { actionSubmit, type ActionFailure } from "#lib/features/tenants/action-submit.ts";
+  import {
+    actionSubmit,
+    isRefusal,
+    type ActionFailure,
+  } from "#lib/features/tenants/action-submit.ts";
   import { roleNames } from "#lib/features/tenants/labels.ts";
   import { reachable } from "#lib/features/tenants/member-rules.ts";
   import type { SentInvitation } from "#lib/features/tenants/members.server.ts";
@@ -24,6 +28,11 @@
     onWithdraw: (row: SentInvitation) => void;
     onResent: () => void;
     onFailed: (text: string, code?: string) => void;
+    /**
+     * The Idempotency-Key of each row (FS09). The page holds it: a change of the tab makes this table anew, and the
+     * try after a lost answer must send the same key.
+     */
+    keys: Map<string, string>;
   };
   let {
     rows,
@@ -35,10 +44,9 @@
     onWithdraw,
     onResent,
     onFailed,
+    keys,
   }: Props = $props();
 
-  // One Idempotency-Key for each form of one row (FS09): a second try after a failure sends it again.
-  const keys = new SvelteMap<string, string>();
   const busy = new SvelteSet<string>();
 
   function keyOf(id: string) {
@@ -63,8 +71,9 @@
         toast.success("Undangan dikirim ulang.");
         onResent();
       },
-      onFailed: (text, code) => {
+      onFailed: (text, code, status) => {
         busy.delete(row.id);
+        if (isRefusal(status, code)) keys.delete(row.id);
         onFailed(text, code);
       },
     });
