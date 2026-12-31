@@ -7,7 +7,7 @@ import { leaveStep } from "./leave.ts";
  * DiscardDialog while `asking` is true.
  */
 export function guardDraft(dirty: () => boolean) {
-  let target = $state.raw<{ to: URL; delta?: number }>();
+  let target = $state.raw<{ to: URL; route: string | null; delta?: number }>();
   let allowed = false; // not state: nothing renders it
 
   beforeNavigate((navigation) => {
@@ -18,7 +18,7 @@ export function guardDraft(dirty: () => boolean) {
     navigation.cancel();
     if (step === "ask" && to) {
       const delta = navigation.type === "popstate" ? navigation.delta : undefined;
-      target = { to: to.url, delta };
+      target = { to: to.url, route: to.route.id, delta };
     }
   });
   afterNavigate(() => {
@@ -41,8 +41,9 @@ export function guardDraft(dirty: () => boolean) {
       target = undefined;
       if (!next) return;
       allowed = true;
-      // The sign-in sends a live session back here. SvelteKit would keep this component and its draft, so load in full.
-      if (next.to.pathname === "/login") location.assign(next.to.href);
+      // A page outside the signed-in area can send a live session back here. SvelteKit would keep this
+      // component and its draft, so load in full.
+      if (!next.route?.startsWith("/(app)")) location.assign(next.to.href);
       else if (next.delta !== undefined) history.go(next.delta);
       // reason: a path of this app, taken from the navigation that was stopped
       else void goto(resolve(`${next.to.pathname.slice(1)}${next.to.search}` as ""));

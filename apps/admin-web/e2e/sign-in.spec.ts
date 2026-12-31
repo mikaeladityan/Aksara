@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   createAccount,
   expect,
@@ -310,31 +311,57 @@ test("AC14 Back on the account page keeps the new codes until the check mark", a
   await expect(page).toHaveURL("/account");
 });
 
+const DRAFT = "isian yang belum disimpan";
+
+/** Opens "Ganti password" on the account page and types into it. */
+async function draftPassword(page: Page) {
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  const sheet = page.getByRole("dialog", { name: "Ganti password" });
+  const current = sheet.getByRole("textbox", { name: "Password sekarang" });
+  await current.fill(DRAFT);
+  return { sheet, current, question: page.getByRole("alertdialog", { name: "Buang perubahan?" }) };
+}
+
+/** "Buang" on a Back to a page before the sign-in: a full load leads here again, without the draft. */
+async function discardAndReturn(page: Page, draft: Awaited<ReturnType<typeof draftPassword>>) {
+  const loaded = page.waitForEvent("load");
+  await draft.question.getByRole("button", { name: "Buang" }).click();
+  await loaded;
+  await page.waitForLoadState("networkidle");
+  await expect(draft.sheet).toHaveCount(0);
+  await expect(page).toHaveURL("/account");
+  await page.getByRole("button", { name: "Ganti password" }).click();
+  await expect(draft.current).toHaveValue("");
+}
+
 test('AC16 Back to the sign-in asks, and "Buang" drops the draft', async ({ page, browser }) => {
   const account = await readyAccount(browser);
   await open(page, "/login?redirect=%2Faccount");
   await signIn(page, account);
-  await page.getByRole("button", { name: "Ganti password" }).click();
-  const sheet = page.getByRole("dialog", { name: "Ganti password" });
-  const current = sheet.getByRole("textbox", { name: "Password sekarang" });
-  await current.fill("isian yang belum disimpan");
+  const draft = await draftPassword(page);
 
   // The code step lies between the two pages, so this is a jump of two in the history list.
-  const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
   await page.evaluate(() => history.go(-2));
-  await question.getByRole("button", { name: "Batal" }).click();
+  await draft.question.getByRole("button", { name: "Batal" }).click();
   await expect(page).toHaveURL("/account");
-  await expect(current).toHaveValue("isian yang belum disimpan");
+  await expect(draft.current).toHaveValue(DRAFT);
 
   await page.evaluate(() => history.go(-2));
-  const loaded = page.waitForEvent("load");
-  await question.getByRole("button", { name: "Buang" }).click();
-  await loaded;
-  await page.waitForLoadState("networkidle");
-  await expect(sheet).toHaveCount(0);
-  await expect(page).toHaveURL("/account");
-  await page.getByRole("button", { name: "Ganti password" }).click();
-  await expect(current).toHaveValue("");
+  await discardAndReturn(page, draft);
+});
+
+test('AC16 one Back to the code step asks, and "Buang" drops the draft', async ({
+  page,
+  browser,
+}) => {
+  const account = await readyAccount(browser);
+  await open(page, "/login?redirect=%2Faccount");
+  await signIn(page, account);
+  const draft = await draftPassword(page);
+
+  await page.evaluate(() => history.back());
+  await expect(draft.question).toBeVisible();
+  await discardAndReturn(page, draft);
 });
 
 test('AC16 Back to the sign-in without a target leads home after "Buang"', async ({
@@ -347,13 +374,10 @@ test('AC16 Back to the sign-in without a target leads home after "Buang"', async
   await page.getByRole("button", { name: "Menu akun" }).click();
   await page.getByRole("menuitem", { name: "Akun saya" }).click();
   await expect(page).toHaveURL("/account");
-  await page.getByRole("button", { name: "Ganti password" }).click();
-  const sheet = page.getByRole("dialog", { name: "Ganti password" });
-  await sheet.getByRole("textbox", { name: "Password sekarang" }).fill("isian yang belum disimpan");
+  const { sheet, question } = await draftPassword(page);
 
   // The sign-in, the code step, and the home page lie before this page.
   await page.evaluate(() => history.go(-3));
-  const question = page.getByRole("alertdialog", { name: "Buang perubahan?" });
   await question.getByRole("button", { name: "Buang" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Selamat datang");
