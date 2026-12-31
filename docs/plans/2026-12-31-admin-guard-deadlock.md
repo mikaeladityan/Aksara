@@ -41,6 +41,17 @@ Coverage: C4 Clear (BR6), C6 Clear (no new state), C8 Clear (D14; reproduced: 3 
 
 ## Record
 
+Bug: a change of a temporary password, or a reactivate, answers 500 when another account action runs at the same time.
+Root cause: the BR6 trigger takes the Super Admin lock at COMMIT, and these two actions did not take it before the rows — evidence:
+`/tmp/admin-guard-deadlock/T1-red.log`, and `deadlock detected` in the Postgres log.
+Fix: both take the lock before the rows (`4ae1103`). The password change takes it only for a temporary password and a right current password (`37ec990`).
+Test: `admin_guard_races` — three race tests answered 500 before the fix. Two more tests prove that a normal change and a refused change do not
+wait; each one failed on a form of the code without its condition. All five pass.
+Verification: PENDING
+Security: F1 and F2, low, both fixed in `37ec990`. `docs/reviews/2026-12-31-admin-guard-deadlock-security.md`.
+Review: `docs/reviews/2026-12-31-admin-guard-deadlock-code-branch-r1.md`
+Related risks: the comment in `20261230110001_create_admin_accounts.up.sql` names the old place of the lock key. A merged migration does not change (D01).
+
 UAT: n/a — no screen changes; the HTTP tests cover the race
 
-Lessons: PENDING
+Lessons: none — D14 owns the lock order, and the lock-order row of admin-accounts now names both actions
