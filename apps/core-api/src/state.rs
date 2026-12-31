@@ -3,6 +3,8 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use platform::{
     auth::{SecretSealer, TokenCodec},
+    mail::SmtpMailer,
+    oidc::CodeExchanger,
     rate_limit::{RateLimitStore, RedisRateLimitStore},
 };
 use redis::aio::ConnectionManager;
@@ -11,7 +13,10 @@ use sqlx::PgPool;
 use crate::{
     app::ReadinessCache,
     config::Config,
-    modules::admin::{accounts::AdminAccountsService, auth::AdminAuthService},
+    modules::{
+        admin::{accounts::AdminAccountsService, auth::AdminAuthService},
+        portal::auth::{GoogleSignIn, PortalAuthService, PortalMailService},
+    },
 };
 
 #[derive(Clone, FromRef)]
@@ -23,6 +28,8 @@ pub struct AppState {
     pub(crate) mfa_sealer: SecretSealer,
     pub(crate) admin_auth: AdminAuthService,
     pub(crate) admin_accounts: AdminAccountsService,
+    pub(crate) portal_auth: PortalAuthService,
+    pub(crate) portal_mail: PortalMailService,
     pub(crate) readiness: ReadinessCache,
 }
 
@@ -33,14 +40,28 @@ impl AppState {
         let tokens = TokenCodec::new(&config.token_key)?;
         let mfa_sealer = config.mfa_sealer()?;
         let limiter: Arc<dyn RateLimitStore> = Arc::new(RedisRateLimitStore::new(redis.clone()));
+        let mailer = Arc::new(SmtpMailer::new(&config.smtp_url, &config.mail_from)?);
         Ok(Self {
+            portal_mail: PortalMailService::new(
+                db.clone(),
+                tokens.clone(),
+                mailer,
+                &config.portal_origin,
+            ),
             admin_auth: AdminAuthService::new(
                 db.clone(),
                 Arc::clone(&limiter),
                 tokens.clone(),
                 mfa_sealer.clone(),
             ),
-            admin_accounts: AdminAccountsService::new(db.clone(), limiter),
+            admin_accounts: AdminAccountsService::new(db.clone(), Arc::clone(&limiter)),
+            portal_auth: PortalAuthService::new(
+                db.clone(),
+                limiter,
+                tokens.clone(),
+                config.min_mail_answer,
+                GoogleSignIn::from_config(&config)?,
+            ),
             db,
             config: Arc::new(config),
             redis,
@@ -60,7 +81,15 @@ impl AppState {
             self.tokens.clone(),
             self.mfa_sealer.clone(),
         );
-        self.admin_accounts = AdminAccountsService::new(self.db.clone(), limiter);
+        self.admin_accounts = AdminAccountsService::new(self.db.clone(), Arc::clone(&limiter));
+        self.portal_auth = self.portal_auth.with_limiter(limiter);
+        self
+    }
+
+    /// Replaces the token endpoint of Google. Integration tests use a fake one.
+    #[must_use]
+    pub fn with_code_exchanger(mut self, exchanger: Arc<dyn CodeExchanger>) -> Self {
+        self.portal_auth = self.portal_auth.with_code_exchanger(exchanger);
         self
     }
 

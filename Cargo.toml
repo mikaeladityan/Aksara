@@ -19,9 +19,12 @@ dotenvy = "0.15"
 futures = "0.3"                   # dev only: join_all in concurrency tests (T07)
 jiff-cron = "0.3"                 # TimeZone::UTC for apalis-cron; apalis-cron does not re-export jiff
 platform = { path = "crates/platform" }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "webpki-roots"] } # SMTP with rustls (ADR 0021)
 pasetors = { version = "0.8", default-features = false, features = ["std", "v4"] }   # PASETO v4.local access token (docs/modules/admin-auth)
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form"] } # Google token endpoint (ADR 0021); ring, as the rest of the tree
 redis = { version = "1.7", features = ["tokio-comp", "connection-manager"] }
 rpassword = "7"                  # create-admin: read the password without echo (S03)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] } # the TLS config of the Google client
 secrecy = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -43,6 +46,7 @@ utoipa = { version = "6", features = ["axum_extras", "uuid", "time"] }
 utoipa-axum = "0.3"
 uuid = { version = "1", features = ["v7", "serde"] }
 validator = { version = "0.21", features = ["derive"] }
+webpki-roots = "1"                # the same root certificates that lettre uses
 
 [workspace.lints.rust]
 unsafe_code = "forbid"                                   # G02

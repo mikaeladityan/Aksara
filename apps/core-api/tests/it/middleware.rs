@@ -4,7 +4,7 @@ use axum::{
     body::Body,
     http::{HeaderMap, Request, StatusCode, header},
 };
-use common::TestApp;
+use common::{LogSink, TestApp};
 use sqlx::PgPool;
 
 const REQUEST_ID: &str = "x-request-id";
@@ -125,39 +125,19 @@ async fn payload_too_large_response_has_security_headers(pool: PgPool) {
     assert_security_headers(res.headers());
 }
 
-/// Collects the JSON log lines of one test.
-#[derive(Clone, Default)]
-struct Sink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for Sink {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        if let Ok(mut out) = self.0.lock() {
-            out.extend_from_slice(buf);
-        }
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl Sink {
-    /// The lines of finished requests.
-    fn requests(&self) -> Vec<serde_json::Value> {
-        let bytes = self.0.lock().map(|out| out.clone()).unwrap_or_default();
-        String::from_utf8_lossy(&bytes)
-            .lines()
-            .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
-            .filter(|line| line["message"] == "request finished")
-            .collect()
-    }
+/// The lines of finished requests.
+fn finished_requests(sink: &LogSink) -> Vec<serde_json::Value> {
+    sink.text()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .filter(|line| line["message"] == "request finished")
+        .collect()
 }
 
 #[sqlx::test]
 async fn each_request_leaves_one_line_with_route_status_and_time(pool: PgPool) {
     let app = TestApp::new(pool).await;
-    let sink = Sink::default();
+    let sink = LogSink::default();
     let writer = sink.clone();
     let _guard = platform::test_support::capture_logs(
         tracing_subscriber::fmt()
@@ -176,7 +156,7 @@ async fn each_request_leaves_one_line_with_route_status_and_time(pool: PgPool) {
     app.get("/no/such/budi@example.com", None).await;
     app.get("/health", None).await;
 
-    let lines = sink.requests();
+    let lines = finished_requests(&sink);
     let summary: Vec<_> = lines
         .iter()
         .map(|l| {

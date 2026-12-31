@@ -1,0 +1,20 @@
+import type { Api } from "#lib/server/api.ts";
+import type { Actor } from "#lib/server/actor.ts";
+
+declare global {
+  namespace App {
+    /** The shape of every error that reaches the browser (FS06). `status` and `message` are built in. */
+    interface Error {
+      code?: string;
+      requestId?: string;
+    }
+    interface Locals {
+      requestId: string;
+      api: Api;
+      /** Loads the signed-in person at most once per request. */
+      actor: () => Promise<Actor | null>;
+    }
+  }
+}
+
+export {};

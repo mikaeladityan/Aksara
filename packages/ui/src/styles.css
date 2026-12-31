@@ -57,6 +57,11 @@
   /* A scanner needs dark modules on a light ground: the same in all themes. */
   --qr-background: #ffffff;
   --qr-foreground: #000000;
+  /* The four colors of the Google mark, fixed by its brand rules: the same in all themes. */
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
   --radius: 6px;
   color-scheme: light;
 }
@@ -163,6 +168,10 @@
   --color-brand: var(--brand);
   --color-qr-background: var(--qr-background);
   --color-qr-foreground: var(--qr-foreground);
+  --color-google-blue: var(--google-blue);
+  --color-google-green: var(--google-green);
+  --color-google-yellow: var(--google-yellow);
+  --color-google-red: var(--google-red);
 
   --radius-sm: calc(var(--radius) - 2px);
   --radius-md: var(--radius);

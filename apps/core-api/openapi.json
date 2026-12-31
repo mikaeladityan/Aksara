@@ -3499,6 +3499,1357 @@
         },
         "x-permission": "public"
       }
+    },
+    "/portal/auth/google/finish": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Finish a Google sign-in: a session, or a link challenge.",
+        "operationId": "portal_finish_google",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalGoogleFinishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalGoogleFinishResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`google_flow_invalid`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`google_other_identity`, or `google_confirm_email`: register by mail link first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`google_email_unverified`, or a bad field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`google_unavailable`, or the rate limit store is down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/google/link": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Link Google to the account with its password and start a session.",
+        "operationId": "portal_link_google",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalGoogleLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLoginResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials` or `challenge_expired`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`google_other_identity`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the link fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/google/start": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Start a Google sign-in.",
+        "operationId": "portal_start_google",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalGoogleStartResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`google_unavailable`, or the rate limit store is down",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/login": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Start a session with an email and a password. Public (S01). The BFF sends its secret and the\nclient IP.",
+        "operationId": "portal_login",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`invalid_credentials`: unknown email, wrong password, locked, or no password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the sign-in fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/logout": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "End the current session.",
+        "operationId": "portal_logout",
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/portal/auth/password-resets": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Ask for a reset link. The answer is the same for every email (BR11).",
+        "operationId": "portal_start_password_reset",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {},
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/password-resets/confirm": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Save the new password and end every session (BR14).",
+        "operationId": "portal_reset_password",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPasswordResetConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`link_invalid`: ended, used, replaced, or forged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/password-resets/open": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Check a reset link. Changes nothing.",
+        "operationId": "portal_open_password_reset",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`link_invalid`: ended, used, replaced, or forged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/registrations": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Start a registration. The answer says nothing about the account (BR5).",
+        "operationId": "portal_start_registration",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalRegistrationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {},
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/registrations/confirm": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Create the account with its first password.",
+        "operationId": "portal_confirm_registration",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalRegistrationConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`link_invalid`: ended, used, replaced, or forged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/auth/registrations/open": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Read the name and email behind a confirmation link. Changes nothing.",
+        "operationId": "portal_open_registration",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF, used for the limit per address.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalRegistrationDraft"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not JSON, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`link_invalid`: ended, used, replaced, or forged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limit per address",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the request fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "public"
+      }
+    },
+    "/portal/me": {
+      "get": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "The signed-in account.",
+        "operationId": "portal_me",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalMeDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/portal/me/password": {
+      "post": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Change the own password. Ends every other session.",
+        "operationId": "portal_change_password",
+        "parameters": [
+          {
+            "name": "x-bff-secret",
+            "in": "header",
+            "description": "Service secret of the Portal BFF. Without it the API ignores `x-client-ip`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-client-ip",
+            "in": "header",
+            "description": "Client IP computed by the BFF. Every attempt counts in the sign-in limit.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`no_password`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 8 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`wrong_password`, `same_password`, or `password_too_common` on its field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The limit per address, or the account is locked",
+            "headers": {
+              "retry-after": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Seconds to wait"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Rate limit store unavailable; the change fails closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/portal/me/sessions": {
+      "get": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "Active sessions of the signed-in account, at most 10.",
+        "operationId": "portal_list_sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSessionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
+    },
+    "/portal/me/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "portal-auth"
+        ],
+        "summary": "End one own session. A session of another account is 404 (S05).",
+        "operationId": "portal_revoke_session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Session id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "authenticated"
+      }
     }
   },
   "components": {
@@ -4694,6 +6045,357 @@
           "admin_org:read",
           "admin_org:write"
         ]
+      },
+      "PortalChangePasswordRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/me/password`.",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "properties": {
+          "current_password": {
+            "type": "string"
+          },
+          "new_password": {
+            "type": "string",
+            "description": "12 to 128 characters, no composition rule (BR6)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalGoogleFinishRequest": {
+        "type": "object",
+        "description": "What Google returned, and the flow that the BFF kept.",
+        "required": [
+          "code",
+          "state",
+          "flow_token"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "flow_token": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalGoogleFinishResponse": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "token",
+              "expires_at",
+              "status"
+            ],
+            "properties": {
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Absolute end of the session."
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "authenticated"
+                ]
+              },
+              "token": {
+                "type": "string",
+                "description": "PASETO `v4.local` access token that carries only the session id."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "The email has an account: `POST /portal/auth/google/link` needs this token and the password.",
+            "required": [
+              "challenge_token",
+              "email",
+              "status"
+            ],
+            "properties": {
+              "challenge_token": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "link_required"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "Only the BFF reads it; the browser never sees a session token (FA02)."
+      },
+      "PortalGoogleLinkRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/google/link`.",
+        "required": [
+          "challenge_token",
+          "password"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalGoogleStartResponse": {
+        "type": "object",
+        "description": "The BFF keeps `flow_token` in a cookie and sends the browser to `authorization_url`.",
+        "required": [
+          "authorization_url",
+          "flow_token"
+        ],
+        "properties": {
+          "authorization_url": {
+            "type": "string"
+          },
+          "flow_token": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalLinkRequest": {
+        "type": "object",
+        "description": "The token of a mail link. It travels in a body, never in a path or a query.",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalLoginRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/login`. The policy for a new password does not apply here: the\nlength range only bounds the hash cost.",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalLoginResponse": {
+        "type": "object",
+        "description": "A new session. Only the BFF reads it; the browser never sees a token (FA02).",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute end of the session. The BFF uses it as the cookie lifetime."
+          },
+          "token": {
+            "type": "string",
+            "description": "PASETO `v4.local` access token that carries only the session id."
+          }
+        }
+      },
+      "PortalMeDto": {
+        "type": "object",
+        "description": "The signed-in Portal account.",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "has_password",
+          "google_linked"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "google_linked": {
+            "type": "boolean"
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "False for an account that came from Google and never set a password."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalPasswordResetConfirmRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/password-resets/confirm`.",
+        "required": [
+          "token",
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string",
+            "description": "12 to 128 characters, no composition rule (BR6)."
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalPasswordResetRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/password-resets`.",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalRegistrationConfirmRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/registrations/confirm`.",
+        "required": [
+          "token",
+          "name",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The person can correct the name here (BR26)."
+          },
+          "password": {
+            "type": "string",
+            "description": "12 to 128 characters, no composition rule (BR6)."
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalRegistrationDraft": {
+        "type": "object",
+        "description": "What the confirmation page shows.",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PortalRegistrationRequest": {
+        "type": "object",
+        "description": "Body of `POST /portal/auth/registrations`.",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PortalSessionDto": {
+        "type": "object",
+        "description": "One active session of the signed-in account.",
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "current"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the session that made this request."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user_agent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "PortalSessionList": {
+        "type": "object",
+        "description": "At most 10 sessions (BR10), so the list has no cursor.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalSessionDto"
+            }
+          }
+        }
       },
       "RecoveryCodesResponse": {
         "type": "object",

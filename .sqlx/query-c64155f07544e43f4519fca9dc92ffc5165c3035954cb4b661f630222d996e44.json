@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM mail_deliveries WHERE claimed_at < now() - interval '30 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "c64155f07544e43f4519fca9dc92ffc5165c3035954cb4b661f630222d996e44"
+}

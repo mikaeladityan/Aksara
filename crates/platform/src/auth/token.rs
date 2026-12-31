@@ -12,13 +12,20 @@ use serde_json::Value;
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use uuid::Uuid;
 
-use crate::error::AppError;
+use crate::{error::AppError, redact::redacted_debug};
 
 /// The PASETO implicit assertion of each token kind (S20). It is authenticated but not sent, so a
 /// token made for another kind does not decrypt. One `TOKEN_KEY` serves every kind.
 const ADMIN_AUDIENCE: &[u8] = b"aksara:admin";
 /// The step between a right password and a right code. It opens no route.
 const ADMIN_MFA_AUDIENCE: &[u8] = b"aksara:admin-mfa";
+const PORTAL_AUDIENCE: &[u8] = b"aksara:portal";
+/// The two mail links of the Portal (ADR 0021). Each opens only the step of its own mail.
+const REGISTRATION_LINK_AUDIENCE: &[u8] = b"aksara:portal-registration-link";
+const RESET_LINK_AUDIENCE: &[u8] = b"aksara:portal-reset-link";
+/// The Google round trip, and the step that links Google to an account with a password.
+const GOOGLE_FLOW_AUDIENCE: &[u8] = b"aksara:portal-google-flow";
+const GOOGLE_LINK_AUDIENCE: &[u8] = b"aksara:portal-google-link";
 const KEY_BYTES: usize = 32;
 
 /// A token could not be made. Typed so no module error wraps `anyhow` (E05).
@@ -48,6 +55,26 @@ pub struct MfaChallengeClaims {
     pub account_id: Uuid,
     pub password_changed_at: OffsetDateTime,
 }
+
+/// What the Google flow keeps in the browser between the two steps: `state`, `nonce`, and the
+/// PKCE verifier.
+#[derive(Clone)]
+pub struct GoogleFlowClaims {
+    pub state: String,
+    pub nonce: String,
+    pub verifier: SecretString,
+}
+
+/// What the link step needs: the account, the revision of its password (a change makes the
+/// challenge useless), and the `sub` of the Google identity to add.
+#[derive(Clone)]
+pub struct GoogleLinkClaims {
+    pub account_id: Uuid,
+    pub password_changed_at: OffsetDateTime,
+    pub subject: String,
+}
+
+redacted_debug!(GoogleFlowClaims, GoogleLinkClaims);
 
 /// Issues and verifies PASETO `v4.local` tokens. Cheap to clone.
 ///
@@ -120,6 +147,135 @@ impl TokenCodec {
             account_id: claims.uuid("aid")?,
             password_changed_at: claims.time("pwd_at")?,
         })
+    }
+
+    /// Makes a Portal access token for the session `sid`, like `issue` for the Admin one.
+    pub fn issue_portal_session(
+        &self,
+        sid: Uuid,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal(
+            PORTAL_AUDIENCE,
+            issued_at,
+            expires_at,
+            [("sid", sid.to_string().into())],
+        )
+    }
+
+    /// Any failure is 401.
+    pub fn verify_portal_session(&self, token: &str) -> Result<SessionClaims, AppError> {
+        let claims = self.open(PORTAL_AUDIENCE, token)?;
+        Ok(SessionClaims {
+            sid: claims.uuid("sid")?,
+            expires_at: claims.time("exp")?,
+        })
+    }
+
+    /// Seals the id of a `portal_registrations` row into the confirmation link.
+    pub fn issue_registration_link(
+        &self,
+        id: Uuid,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal_id(REGISTRATION_LINK_AUDIENCE, id, issued_at, expires_at)
+    }
+
+    /// Returns the row id. Any failure is 401; the caller maps it to `link_invalid`.
+    pub fn verify_registration_link(&self, token: &str) -> Result<Uuid, AppError> {
+        self.open(REGISTRATION_LINK_AUDIENCE, token)?.uuid("id")
+    }
+
+    /// Seals the id of a `portal_password_resets` row into the reset link.
+    pub fn issue_reset_link(
+        &self,
+        id: Uuid,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal_id(RESET_LINK_AUDIENCE, id, issued_at, expires_at)
+    }
+
+    /// Returns the row id. Any failure is 401; the caller maps it to `link_invalid`.
+    pub fn verify_reset_link(&self, token: &str) -> Result<Uuid, AppError> {
+        self.open(RESET_LINK_AUDIENCE, token)?.uuid("id")
+    }
+
+    pub fn issue_google_flow(
+        &self,
+        claims: &GoogleFlowClaims,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal(
+            GOOGLE_FLOW_AUDIENCE,
+            issued_at,
+            expires_at,
+            [
+                ("state", claims.state.clone().into()),
+                ("nonce", claims.nonce.clone().into()),
+                ("verifier", claims.verifier.expose_secret().into()),
+            ],
+        )
+    }
+
+    /// Any failure is 401.
+    pub fn verify_google_flow(&self, token: &str) -> Result<GoogleFlowClaims, AppError> {
+        let claims = self.open(GOOGLE_FLOW_AUDIENCE, token)?;
+        Ok(GoogleFlowClaims {
+            state: claims.text("state")?.to_owned(),
+            nonce: claims.text("nonce")?.to_owned(),
+            verifier: SecretString::from(claims.text("verifier")?.to_owned()),
+        })
+    }
+
+    pub fn issue_google_link(
+        &self,
+        claims: &GoogleLinkClaims,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal(
+            GOOGLE_LINK_AUDIENCE,
+            issued_at,
+            expires_at,
+            [
+                ("aid", claims.account_id.to_string().into()),
+                (
+                    "pwd_at",
+                    claims.password_changed_at.format(&Rfc3339)?.into(),
+                ),
+                // Not `sub`: PASETO reserves that name.
+                ("google_sub", claims.subject.clone().into()),
+            ],
+        )
+    }
+
+    /// Any failure is 401; the caller maps it to `challenge_expired`.
+    pub fn verify_google_link(&self, token: &str) -> Result<GoogleLinkClaims, AppError> {
+        let claims = self.open(GOOGLE_LINK_AUDIENCE, token)?;
+        Ok(GoogleLinkClaims {
+            account_id: claims.uuid("aid")?,
+            password_changed_at: claims.time("pwd_at")?,
+            subject: claims.text("google_sub")?.to_owned(),
+        })
+    }
+
+    fn seal_id(
+        &self,
+        audience: &[u8],
+        id: Uuid,
+        issued_at: OffsetDateTime,
+        expires_at: OffsetDateTime,
+    ) -> Result<String, TokenError> {
+        self.seal(
+            audience,
+            issued_at,
+            expires_at,
+            [("id", id.to_string().into())],
+        )
     }
 
     /// Encrypts `iat`, `exp`, and `extra` under the implicit assertion `audience`.

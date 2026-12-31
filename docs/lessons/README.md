@@ -19,3 +19,7 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L005 | 2026-12-30 | frontend | Give a Superforms form that starts from a record its own id, and let the action take the posted id. | superforms, form, id, page data, empty, frontend | active |
 | L006 | 2026-12-30 | backend | Capture logs in a test with capture_logs of platform::test_support, and assert that the capture is not empty. | tracing, log, flaky, parallel, secret, test | active |
 | L007 | 2026-12-31 | frontend | Read the data of all queries that a condition joins in one $derived.by, each time and before the condition. | tanstack, query, skeleton, svelte, derived, loading, frontend | active |
+| L008 | 2026-12-31 | backend | After a wait for a row lock, write a time with clock_timestamp(), never with now(). | postgres, now, clock_timestamp, lock, race, session | active |
+| L009 | 2026-12-31 | frontend | A page with a form, or one that leads to a form without a reload, uses strict-origin, never no-referrer. | referrer, origin, csrf, form, sveltekit, 403 | active |
+| L010 | 2026-12-31 | tooling | Run brew install --dry-run first. When it lists a compiler or a runtime, take the checked release binary. | homebrew, brew, install, disk, mailpit | active |
+| L011 | 2026-12-31 | process | Before a plan moves a file into a shared package, compare its imports with the rule of that package. | plan, web-core, move, shared, import | active |

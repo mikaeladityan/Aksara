@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO portal_identities (provider, subject, account_id)\n         VALUES ('google', $1, $2)\n         ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "991c1ebf54a5df086f333027592da73920be160b0fa10e23572ff35f4526fee9"
+}

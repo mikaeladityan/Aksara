@@ -1,7 +1,7 @@
 import { unwrap } from "@aksara/web-core/api-error";
 import type { RequestEvent } from "@sveltejs/kit";
 import { requireActor } from "#lib/server/permission.ts";
-import { deviceName } from "./device.ts";
+import { deviceName } from "@aksara/web-core/device";
 
 /** The own sessions. The raw user agent stays on the server (FD02). */
 export async function listSessions(event: RequestEvent) {

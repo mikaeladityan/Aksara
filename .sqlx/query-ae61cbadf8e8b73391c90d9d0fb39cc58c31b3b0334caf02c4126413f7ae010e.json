@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM portal_mail_requests WHERE last_sent_at < now() - interval '1 day'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "ae61cbadf8e8b73391c90d9d0fb39cc58c31b3b0334caf02c4126413f7ae010e"
+}

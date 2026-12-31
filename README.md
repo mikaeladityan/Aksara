@@ -4,8 +4,8 @@ Aksara is a multi-tenant SaaS platform for computer-based exams: campuses, schoo
 training institutions, and event committees prepare questions, register participants, run an exam, and
 read the results. Product scope: [docs/product-context.md](docs/product-context.md).
 
-**State on 2026-12-30:** the API has Internal Admin sign-in, sessions, and account management (Division →
-Jabatan → permission keys → account). The web app is an empty shell. Status per module:
+**State on 2026-12-31:** Aksara Admin has sign-in with MFA, accounts, and the organization. Aksara Portal has registration, sign-in,
+password reset, and Google; the Lembaga and the events come next. Status per module:
 [docs/prd/README.md](docs/prd/README.md).
 
 ## Parts
@@ -14,10 +14,11 @@ Jabatan → permission keys → account). The web app is an empty shell. Status 
 |---|---|
 | `apps/core-api` | Rust API and worker (Axum, sqlx, PostgreSQL, Redis) |
 | `apps/admin-web` | SvelteKit app of the Aksara team |
+| `apps/portal-web` | SvelteKit app of the Portal users |
 | `crates/platform` | Rust code shared by the services |
 | `packages/ui`, `packages/web-core`, `packages/api-client` | shared frontend code |
 
-Planned: a Portal app, an exam app, and a separate exam API with its own database.
+Planned: an exam app and a separate exam API with its own database.
 
 ## Run it locally
 
@@ -25,10 +26,10 @@ You need Rust stable, Bun 1.4, PostgreSQL 18, and Redis 8 on the host. The comma
 account are in [AGENTS.md → Local setup](AGENTS.md#local-setup). Short form after the setup:
 
 ```bash
-bun run dev     # API on 127.0.0.1:3100, worker, Admin web on http://localhost:5184
+bun run dev     # API on 127.0.0.1:3100, worker, Admin web on http://localhost:5184, Portal web on http://localhost:5185
 ```
 
-Environment variables: `.env.example` lists each key with its meaning. Never commit `.env`.
+Environment variables: `.env.example` lists each key with its meaning; each web app has its own `.env.example`. Never commit `.env`.
 
 ## Check it
 

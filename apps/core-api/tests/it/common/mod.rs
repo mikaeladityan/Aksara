@@ -1,10 +1,4 @@
-// Helpers for the tests of every feature; a feature may not use all of them yet. One binary
-// (tests/it) builds this file, so the lint fires the same way everywhere: `expect`, not `allow`
-// (G05). Remove the expectation when every helper has a caller.
-#![expect(
-    dead_code,
-    reason = "shared helpers; not every helper has a caller yet"
-)]
+// Helpers for the tests of every feature.
 // clippy's allow-unwrap-in-tests covers #[test] fns and #[cfg(test)] items, not these helpers.
 #![expect(
     clippy::unwrap_used,
@@ -19,6 +13,7 @@ use axum::{
 };
 use core_api::{AppState, config::Config};
 use platform::auth::{SecretSealer, TokenCodec};
+use platform::oidc::CodeExchanger;
 use platform::rate_limit::RateLimitStore;
 pub use platform::{
     rate_limit::fakes::{BrokenStore, FakeStore as MemoryStore},
@@ -39,6 +34,33 @@ pub const BFF_SECRET: &str = "test-only-bff-secret-not-for-production-0000";
 /// The Argon2id hash of `ADMIN_PASSWORD`.
 pub const ADMIN_PASSWORD_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$YxeDzyLedl4/Er4EX9JPUQ$0Tkcf2j7OksHehdhyWfg1IyD3Uaz+IDzdHhhtgZqPaM";
 
+/// The shared secret of the Portal BFF in `Config::for_tests`.
+pub const PORTAL_BFF_SECRET: &str = "test-only-portal-bff-secret-not-for-production";
+
+/// Collects the log output of one test. Give it to `capture_logs` as the writer.
+#[derive(Clone, Default)]
+pub struct LogSink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl LogSink {
+    pub fn text(&self) -> String {
+        let bytes = self.0.lock().map(|out| out.clone()).unwrap_or_default();
+        String::from_utf8_lossy(&bytes).into_owned()
+    }
+}
+
+impl std::io::Write for LogSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if let Ok(mut out) = self.0.lock() {
+            out.extend_from_slice(buf);
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 pub struct TestApp {
     router: Router,
     tokens: TokenCodec,
@@ -58,7 +80,37 @@ impl TestApp {
 
     /// Same as `new`, with another login limit store (for example `BrokenStore`).
     pub async fn with_limiter(pool: PgPool, limiter: std::sync::Arc<dyn RateLimitStore>) -> Self {
-        let config = Config::for_tests();
+        Self::with_config(pool, limiter, Config::for_tests()).await
+    }
+
+    /// Same as `with_limiter`, with a changed configuration.
+    pub async fn with_config(
+        pool: PgPool,
+        limiter: std::sync::Arc<dyn RateLimitStore>,
+        config: Config,
+    ) -> Self {
+        Self::build(pool, limiter, config, |state| state).await
+    }
+
+    /// Same as `new`, with a fake Google behind the client of the configuration.
+    pub async fn with_google(
+        pool: PgPool,
+        config: Config,
+        exchanger: std::sync::Arc<dyn CodeExchanger>,
+    ) -> Self {
+        let limiter = std::sync::Arc::new(MemoryStore::default());
+        Self::build(pool, limiter, config, |state| {
+            state.with_code_exchanger(exchanger)
+        })
+        .await
+    }
+
+    async fn build(
+        pool: PgPool,
+        limiter: std::sync::Arc<dyn RateLimitStore>,
+        config: Config,
+        change: impl FnOnce(AppState) -> AppState,
+    ) -> Self {
         let sealer = config.mfa_sealer().unwrap();
         let redis = apalis_redis::connect(config.redis_url.expose_secret())
             .await
@@ -67,6 +119,7 @@ impl TestApp {
         let state = AppState::new(app_pool.clone(), redis, config)
             .unwrap()
             .with_login_limiter(limiter);
+        let state = change(state);
         let tokens = state.tokens().clone();
         Self {
             router: core_api::app(state),
@@ -228,6 +281,38 @@ impl TestApp {
     pub async fn admin_token(&self, email: &str, all_permissions: bool, keys: &[&str]) -> String {
         let account = self.seed_admin(email, all_permissions, keys).await;
         self.session_token(account).await
+    }
+
+    /// Inserts a Portal account whose password is `ADMIN_PASSWORD`, or none when `with_password`
+    /// is false (an account that came from Google).
+    pub async fn seed_portal_account(&self, email: &str, with_password: bool) -> Uuid {
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO portal_accounts (id, email, name, password_hash, password_changed_at)
+             VALUES ($1, $2, 'Budi', $3, CASE WHEN $3 IS NULL THEN NULL ELSE now() END)",
+        )
+        .bind(id)
+        .bind(email)
+        .bind(with_password.then_some(ADMIN_PASSWORD_HASH))
+        .execute(&self.pool)
+        .await
+        .unwrap();
+        id
+    }
+
+    /// Inserts a live Portal session of `account` and returns its access token, without a login.
+    pub async fn portal_token(&self, account: Uuid) -> String {
+        let session = Uuid::now_v7();
+        sqlx::query("INSERT INTO portal_sessions (id, account_id, expires_at) VALUES ($1, $2, now() + interval '7 days')")
+            .bind(session)
+            .bind(account)
+            .execute(&self.pool)
+            .await
+            .unwrap();
+        let now = time::OffsetDateTime::now_utc();
+        self.tokens
+            .issue_portal_session(session, now, now + time::Duration::days(7))
+            .unwrap()
     }
 
     /// The database of the app, for the arrange and assert steps of a test.

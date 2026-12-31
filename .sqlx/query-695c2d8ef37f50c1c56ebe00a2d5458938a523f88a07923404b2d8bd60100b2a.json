@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM mail_deliveries WHERE mail_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "695c2d8ef37f50c1c56ebe00a2d5458938a523f88a07923404b2d8bd60100b2a"
+}

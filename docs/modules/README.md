@@ -21,3 +21,4 @@ One folder per module: `docs/modules/<module>/`. The templates and rules are in 
 |---|---|---|
 | [admin-auth](admin-auth/README.md) | Admin | API sign-in and sessions implemented; MFA and web planned |
 | [admin-accounts](admin-accounts/README.md) | Admin | API implemented; web planned |
+| [portal-auth](portal-auth/README.md) | Portal | implemented |

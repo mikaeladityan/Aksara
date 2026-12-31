@@ -26,3 +26,4 @@ revisit triggers. Skills hold the "how"; these records hold the "why". Open deci
 | [0018 Live updates and stale pages](0018-live-updates.md) | Tab channel, 60-second watch, SSE for job progress and the proctor view |
 | [0019 Row level security](0019-row-level-security.md) | Second protection of Tenant data, one restricted database role |
 | [0020 Internal organization](0020-internal-organization.md) | Division tree, Position with a rank, Role = Division × Position |
+| [0021 Portal sign-in and mail](0021-portal-sign-in-and-mail.md) | Proven email first, sealed mail links, SMTP, Google through the API |

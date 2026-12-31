@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO portal_mail_requests AS slot (kind, email_hash, sent_count)\n        VALUES ($1, $2, 1)\n        ON CONFLICT (kind, email_hash) DO UPDATE\n           SET last_sent_at = now(),\n               window_started_at = CASE WHEN slot.window_started_at <= now() - interval '1 hour'\n                                        THEN now() ELSE slot.window_started_at END,\n               sent_count = CASE WHEN slot.window_started_at <= now() - interval '1 hour'\n                                 THEN 1 ELSE slot.sent_count + 1 END\n         WHERE slot.last_sent_at <= now() - interval '60 seconds'\n           AND (slot.window_started_at <= now() - interval '1 hour' OR slot.sent_count < 3)\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2ff47b11be678f94178973c2a0f0c2fd803e4db389b984374f1b678f3bb6c1ec"
+}
