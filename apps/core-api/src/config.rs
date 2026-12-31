@@ -120,11 +120,24 @@ fn portal_settings(
     let smtp_url = SecretString::from(needed("SMTP_URL", DEV_SMTP_URL)?);
     let mail_from = needed("MAIL_FROM", DEV_MAIL_FROM)?;
     SmtpMailer::new(&smtp_url, &mail_from)?; // opens no connection: it checks both values at startup
+    anyhow::ensure!(
+        !release || is_encrypted(&smtp_url),
+        "SMTP_URL must use smtps:// or smtp://...?tls=required"
+    );
     Ok(PortalSettings {
         origin: bare_origin(origin)?,
         google,
         smtp_url,
         mail_from,
+    })
+}
+
+/// A mail holds a link with a token, so a server connection must not fall back to plain text.
+fn is_encrypted(smtp_url: &SecretString) -> bool {
+    Url::parse(smtp_url.expose_secret()).is_ok_and(|url| {
+        let tls: Vec<_> = url.query_pairs().filter(|(key, _)| key == "tls").collect();
+        url.scheme() == "smtps"
+            || (!tls.is_empty() && tls.iter().all(|(_, value)| value == "required"))
     })
 }
 
@@ -292,7 +305,10 @@ mod tests {
     const FULL: [(&str, &str); 5] = [
         ("GOOGLE_CLIENT_ID", "client-id"),
         ("GOOGLE_CLIENT_SECRET", "client-secret-value"),
-        ("SMTP_URL", "smtp://user:smtp-pass@mail.example.test:587"),
+        (
+            "SMTP_URL",
+            "smtp://user:smtp-pass@mail.example.test:587?tls=required",
+        ),
         ("MAIL_FROM", "Aksara <no-reply@example.test>"),
         ("PORTAL_ORIGIN", "https://portal.example.test/"),
     ];
@@ -324,6 +340,24 @@ mod tests {
                 .collect();
             let error = portal(true, &env).unwrap_err().to_string();
             assert!(error.contains(missing), "{missing}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_release_build_sends_mail_only_over_tls() {
+        // A mail holds a reset link with its token.
+        let with =
+            |url: &'static str| FULL.map(|(k, v)| if k == "SMTP_URL" { (k, url) } else { (k, v) });
+
+        assert!(portal(true, &with("smtps://mail.example.test")).is_ok());
+        for plain in [
+            "smtp://mail.example.test:25",
+            "smtp://mail.example.test:587?tls=opportunistic",
+            "smtp://mail.example.test:587?tls=required&tls=opportunistic",
+        ] {
+            let error = portal(true, &with(plain)).unwrap_err().to_string();
+            assert!(error.contains("SMTP_URL"), "{plain}: {error}");
+            assert!(portal(false, &with(plain)).is_ok(), "{plain}");
         }
     }
 
