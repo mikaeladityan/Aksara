@@ -42,6 +42,35 @@ ALTER TABLE exams FORCE ROW LEVEL SECURITY;
 CREATE POLICY exams_tenant ON exams USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
 DO $$ BEGIN GRANT SELECT, INSERT ON exams TO aksara_app; END $$;`;
 
+/** The two tables of ADR 0022: a Tenant policy and a read policy for own rows. */
+const MEMBERS = `-- Delete strategy: hard.
+CREATE TABLE portal_members (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    account_id UUID NOT NULL,
+    owner_slot SMALLINT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT portal_members_slot_uq UNIQUE (account_id, owner_slot)
+);
+ALTER TABLE portal_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_members FORCE ROW LEVEL SECURITY;
+CREATE POLICY portal_members_tenant ON portal_members USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
+CREATE POLICY portal_members_own ON portal_members FOR SELECT USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));
+DO $$ BEGIN GRANT SELECT, INSERT ON portal_members TO aksara_app; END $$;`;
+const INVITATIONS = `-- Delete strategy: hard.
+CREATE TABLE portal_invitations (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    email TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT portal_invitations_email_ck CHECK (char_length(email) <= 254)
+);
+ALTER TABLE portal_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE portal_invitations FORCE ROW LEVEL SECURITY;
+CREATE POLICY portal_invitations_tenant ON portal_invitations USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
+CREATE POLICY portal_invitations_own ON portal_invitations FOR SELECT USING (email = (SELECT nullif(current_setting('app.account_email', true), '')));
+DO $$ BEGIN GRANT SELECT, INSERT ON portal_invitations TO aksara_app; END $$;`;
+
 function check(...files: string[]) {
     const dir = mkdtempSync(join(scratch, "case-"));
     mkdirSync(dir, { recursive: true });
@@ -130,6 +159,32 @@ describe("check-migrations", () => {
 CREATE POLICY only_open ON exams AS RESTRICTIVE USING (code <> 'x');
 CREATE POLICY second ON exams FOR INSERT WITH CHECK (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));`;
         expect(check(TENANT, sql)).toEqual([]);
+    });
+    test("the own-row read policies and the seat key of ADR 0022 pass", () => {
+        expect(check(MEMBERS, INVITATIONS)).toEqual([]);
+    });
+    test.each([
+        ["a third table", `CREATE POLICY exams_own ON exams FOR SELECT USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));`],
+        ["a policy FOR ALL", `CREATE POLICY wide ON portal_members USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid));`],
+        ["a changed condition", `CREATE POLICY wide ON portal_members FOR SELECT USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid) OR true);`],
+        ["the condition of the other table", `CREATE POLICY wide ON portal_members FOR SELECT USING (email = (SELECT nullif(current_setting('app.account_email', true), '')));`],
+        ["an altered condition", `ALTER POLICY portal_members_own ON portal_members USING (true);`],
+        ["a write check", `CREATE POLICY wide ON portal_members FOR SELECT USING (account_id = (SELECT nullif(current_setting('app.account_id', true), '')::uuid)) WITH CHECK (true);`],
+    ])("an own-row policy with %s is a problem", (_, sql) => {
+        const problems = check(TENANT, MEMBERS, `SET LOCAL lock_timeout = '5s';\n${sql}`);
+        expect(problems.some((p) => p.startsWith("D16"))).toBe(true);
+    });
+    test("the seat key is legal on portal_members only", () => {
+        const sql = swap(TENANT, "ON exams (tenant_id, code)", "ON exams (account_id, owner_slot)");
+        expect(check(sql).some((p) => p.startsWith("S09 exams"))).toBe(true);
+    });
+    test("portal_members has no other key without tenant_id", () => {
+        const sql = swap(MEMBERS, "UNIQUE (account_id, owner_slot)", "UNIQUE (account_id)");
+        expect(check(sql)).toEqual(["S09 portal_members: unique (account_id) does not start with tenant_id"]);
+    });
+    test("an own-row policy does not replace the Tenant policy", () => {
+        const sql = swap(MEMBERS, "CREATE POLICY portal_members_tenant", "-- CREATE POLICY portal_members_tenant");
+        expect(check(sql)).toEqual(["D16 portal_members: no policy on app.tenant_id"]);
     });
     test("a SECURITY DEFINER function needs a fixed search_path and no PUBLIC execute", () => {
         const make = (path: string) => `CREATE FUNCTION f() RETURNS INT LANGUAGE sql SECURITY DEFINER ${path} AS $$ SELECT 1 $$;`;
