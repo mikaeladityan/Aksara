@@ -14,10 +14,12 @@ None.
 1. **F1. `apps/core-api/tests/it/admin_guard_races.rs` — no test proves that a normal password change waits for nobody (T11).**
    Risk: a later change can drop `AND password_reset_required`. Every password change then queues on one global lock, and all tests still pass.
    Fix: add a test. Hold the Super Admin lock in another transaction, send a normal change with a timeout, and expect 204.
+   Disposition: accepted, fixed in 37ec990
 2. **F2. `apps/core-api/src/modules/admin/auth/service.rs` (`change_password`) — a refused change also takes the global lock (S22).**
    Risk: low. A session with a temporary password and a wrong current password writes no guarded column, but holds the lock until its commit.
    The IP limit and the account lock bound the number of attempts, and no Argon2 work runs under the lock.
    Fix: take the lock only when `hash` is `Some`.
+   Disposition: accepted, fixed in 37ec990
 
 ### Note, no action on this branch
 
