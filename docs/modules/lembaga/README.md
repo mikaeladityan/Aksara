@@ -75,7 +75,7 @@ No key has a reference to another module. The choice of a city is open to every 
 | Data | Purpose | Kept | Who receives it |
 |---|---|---|---|
 | Membership: account, roles, date | work in a Lembaga | until the person leaves, or the Lembaga is deleted | the Pemilik and the Admin Lembaga see name and email |
-| Email of an invited person | send and match the invitation | until 7 days after the invitation ends | the Pemilik and the Admin Lembaga; Resend gets the address and the text of the mail |
+| Email of an invited person | send and match the invitation | until 7 days after the invitation ends, up to a day longer by the daily job; up to 48 hours in the store of the idempotency keys | the Pemilik and the Admin Lembaga; Resend gets the address and the text of the mail |
 
 ## Scope
 
