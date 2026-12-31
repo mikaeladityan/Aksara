@@ -149,13 +149,18 @@ pub async fn close(pool: &PgPool, tenant: Uuid) {
 
 /// Waits until another statement of this database waits for a lock.
 pub async fn wait_for_a_blocked_statement(pool: &PgPool) {
+    wait_for_blocked_statements(pool, 1).await;
+}
+
+/// Waits until `n` statements of this database wait for a lock.
+pub async fn wait_for_blocked_statements(pool: &PgPool, n: i64) {
     let waiting = "SELECT count(*) FROM pg_stat_activity
                     WHERE wait_event_type = 'Lock' AND datname = current_database()";
     while sqlx::query_scalar::<_, i64>(waiting)
         .fetch_one(pool)
         .await
         .unwrap()
-        == 0
+        < n
     {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
