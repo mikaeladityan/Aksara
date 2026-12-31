@@ -23,13 +23,16 @@
   };
   let { rows, failed, fetching, onRetry, onEnded }: Props = $props();
 
+  // The row stays after the close: the dialog is still on screen then, with its title.
   let asked = $state.raw<SessionRow>();
+  let asking = $state(false);
   let busy = $state(false);
   let endError = $state<string>();
 
   function ask(row: SessionRow) {
     endError = undefined;
     asked = row;
+    asking = true;
   }
 
   const end = endSessionSubmit({
@@ -42,7 +45,7 @@
     },
     onEnded: () => {
       busy = false;
-      asked = undefined;
+      asking = false;
       toast.success("Sesi diakhiri.");
       onEnded();
     },
@@ -112,7 +115,7 @@
   </Table.Root>
 {/if}
 
-<AlertDialog.Root bind:open={() => asked !== undefined, (next) => !next && (asked = undefined)}>
+<AlertDialog.Root bind:open={asking}>
   <AlertDialog.Content>
     <AlertDialog.Header>
       <AlertDialog.Title>Akhiri sesi di {asked?.device}?</AlertDialog.Title>

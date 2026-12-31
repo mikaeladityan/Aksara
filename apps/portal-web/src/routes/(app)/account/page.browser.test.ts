@@ -145,4 +145,23 @@ describe("session table", () => {
     await expect.poll(() => fetch.mock.calls.length).toBe(1);
     expect(String(fetch.mock.calls[0]?.[1].body)).toBe(`id=${rows[1]?.id}`);
   });
+
+  test("the title keeps the device name while the question closes (X7)", async () => {
+    const fetch = pending();
+    await render(SessionTable, props);
+    await page.getByRole("button", { name: "Akhiri sesi di Safari di iOS" }).click();
+    const question = page.getByRole("alertdialog", { name: "Akhiri sesi di Safari di iOS?" });
+    await expect.element(question).toBeVisible();
+    const title = question.getByRole("heading").element();
+    const texts: string[] = [];
+    const watch = new MutationObserver(() => texts.push(title.textContent ?? ""));
+    watch.observe(title, { characterData: true, childList: true, subtree: true });
+
+    await question.getByRole("button", { name: "Batal" }).click();
+    await expect.element(question).not.toBeInTheDocument();
+    watch.disconnect();
+
+    expect(texts.filter((text) => !text.includes("Safari di iOS"))).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });
