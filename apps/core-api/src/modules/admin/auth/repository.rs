@@ -12,6 +12,7 @@ pub(super) use system::ensure_system_role;
 use super::model::{
     AccountAuth, AccountStatus, FailureOutcome, NewAccount, NewSession, SessionContext, SessionRow,
 };
+use crate::modules::admin::ADMIN_SUPER_ADMIN_LOCK_KEY;
 
 /// The hot query: one statement for the session, the `Account`, its Role with the Position and the
 /// Division, and the permission keys. A revoked, expired, or idle session, or a suspended `Account`, returns no
@@ -122,6 +123,23 @@ pub(super) async fn find_account_by_id(
     )
     .fetch_optional(db)
     .await
+}
+
+/// Takes the BR6 advisory lock, only when the `Account` has a temporary password. That password
+/// change clears a column that the BR6 trigger guards, so the lock comes before the rows (D14).
+pub(super) async fn lock_super_admins_for_temporary_password(
+    conn: &mut PgConnection,
+    account_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "SELECT pg_advisory_xact_lock($1) AS \"locked!: ()\" FROM admin_accounts
+          WHERE id = $2 AND password_reset_required",
+        ADMIN_SUPER_ADMIN_LOCK_KEY,
+        account_id,
+    )
+    .fetch_optional(conn)
+    .await?;
+    Ok(())
 }
 
 /// Locks the `Account` row for the rest of the transaction (N4: lock order is the `Account`

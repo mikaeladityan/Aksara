@@ -10,6 +10,7 @@
 mod admin_accounts;
 mod admin_auth;
 mod admin_grants;
+mod admin_guard_races;
 mod admin_mfa;
 mod admin_org_divisions;
 mod admin_org_positions;

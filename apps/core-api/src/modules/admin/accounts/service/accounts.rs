@@ -328,6 +328,8 @@ impl AdminAccountsService {
     ) -> Result<AccountRow, AdminAccountsError> {
         let reason = trimmed(reason, "reason")?;
         let mut tx = self.db.begin().await?;
+        // The BR6 trigger takes this lock at COMMIT, so take it before the rows (D14).
+        repository::lock_super_admins(&mut tx).await?;
         let current = Self::lock_account_for(&mut tx, actor, id).await?;
         if current.status == AccountStatus::Active {
             return Err(AdminAccountsError::InvalidState(
