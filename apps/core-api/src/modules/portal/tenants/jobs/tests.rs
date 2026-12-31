@@ -153,8 +153,21 @@ async fn the_invitation_mail_holds_no_typed_text(pool: PgPool) {
     let mail = only(&mailer);
     assert_eq!(mail.to, EMAIL);
     assert_eq!(mail.subject, "Anda diundang ke sebuah Lembaga di Aksara");
-    assert!(mail.body.contains("7 hari"), "{}", mail.body);
-    assert!(mail.body.contains("abaikan"), "{}", mail.body);
+    // The link leads to the invitation itself (flow.md, "Invite and accept").
+    assert_eq!(
+        mail.body,
+        format!(
+            "Halo,\n\n\
+             Anda punya undangan ke sebuah Lembaga di Aksara.\n\
+             Untuk melihat siapa yang mengundang, buka undangan ini dan masuk dengan email ini:\n\
+             {ORIGIN}/invitations/{}\n\n\
+             Belum punya akun? Daftar dengan email ini:\n{ORIGIN}/register\n\
+             Setelah mendaftar, undangan ada di halaman beranda.\n\n\
+             Undangan berakhir dalam 7 hari.\n\
+             Jika Anda tidak menunggu undangan ini, abaikan email ini.\n",
+            seed.invitation
+        )
+    );
     assert_neutral(&mail);
 }
 

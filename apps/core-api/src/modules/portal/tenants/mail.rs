@@ -1,6 +1,6 @@
 //! The two mails of this module: their Indonesian texts. Both are neutral: no name of a Lembaga, of an
-//! inviter, or of a recipient, only the configured Portal address (BR10). The send itself, at most once,
-//! is the one of portal/auth (J03).
+//! inviter, or of a recipient, only addresses under the configured Portal origin (BR10). The send
+//! itself, at most once, is the one of portal/auth (J03).
 
 use platform::{db, mail::Mail};
 use sqlx::PgPool;
@@ -40,7 +40,7 @@ impl TenantMailService {
         let Some(email) = email else {
             return Ok(());
         };
-        let mail = invitation_text(email, self.mail.origin());
+        let mail = invitation_text(email, self.mail.origin(), invitation_id);
         self.mail.post(mail_id, mail).await
     }
 
@@ -58,15 +58,17 @@ impl TenantMailService {
     }
 }
 
-fn invitation_text(to: String, origin: &str) -> Mail {
+fn invitation_text(to: String, origin: &str, invitation_id: Uuid) -> Mail {
     Mail {
         to,
         subject: "Anda diundang ke sebuah Lembaga di Aksara".to_owned(),
         body: format!(
             "Halo,\n\n\
              Anda punya undangan ke sebuah Lembaga di Aksara.\n\
-             Untuk melihat siapa yang mengundang, masuk dengan email ini:\n{origin}/login\n\n\
-             Belum punya akun? Daftar dengan email ini:\n{origin}/register\n\n\
+             Untuk melihat siapa yang mengundang, buka undangan ini dan masuk dengan email ini:\n\
+             {origin}/invitations/{invitation_id}\n\n\
+             Belum punya akun? Daftar dengan email ini:\n{origin}/register\n\
+             Setelah mendaftar, undangan ada di halaman beranda.\n\n\
              Undangan berakhir dalam 7 hari.\n\
              Jika Anda tidak menunggu undangan ini, abaikan email ini.\n"
         ),
