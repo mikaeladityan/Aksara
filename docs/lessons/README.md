@@ -24,3 +24,5 @@ A row with status `folded → <file>` has no entry file any more: its rule lives
 | L010 | 2026-12-31 | tooling | Run brew install --dry-run first. When it lists a compiler or a runtime, take the checked release binary. | homebrew, brew, install, disk, mailpit | active |
 | L011 | 2026-12-31 | process | Before a plan moves a file into a shared package, compare its imports with the rule of that package. | plan, web-core, move, shared, import | active |
 | L012 | 2026-12-31 | test | After a scratch worktree built into the shared target directory, touch the Rust sources before a RED run. | cargo, target, red, stale, worktree, test | active |
+| L013 | 2026-12-31 | test | A browser case of a confirm question presses both buttons and checks the address and the page after each one. | dialog, confirm, draft, back, playwright, uat | active |
+| L014 | 2026-12-31 | test | Set ADDRESS_HEADER on a UAT server only for the scripted run. A normal browser does not send that header. | uat, ADDRESS_HEADER, x-forwarded-for, sign-in, 500, orca | active |

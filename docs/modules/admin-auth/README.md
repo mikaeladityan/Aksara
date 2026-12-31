@@ -87,6 +87,8 @@ with the Portal), SSO, passkeys, and a remembered device.
 | AC13 | Given a signed-in admin, when they open `/login?redirect=%2Faccount`, then the browser goes to `/account` | `AC13 a signed-in admin who opens the sign-in goes to a safe target` |
 | AC14 | Given a new `Account`, when it signs in first, then it changes the password, enrolls MFA, sees the recovery codes once, and only then opens another page | API: `an_account_without_mfa_opens_only_the_enrollment`, `the_password_change_comes_before_the_enrollment`; browser: `AC14 a new account: password, QR, codes, and only then another page` |
 | AC15 | Given a forgotten password, when another admin sets a temporary one, then the owner still needs the MFA code and must change the password | `a_temporary_password_does_not_skip_the_code` |
+| AC16 | Given a sheet with a draft on `/account`, when the browser goes back to `/login`, then the page asks "Buang perubahan?" first. A session end and a sign-out ask nothing | `AC16 Back to the sign-in asks before it drops a draft`, `leaveStep` tests |
+| AC17 | Given an address without a page, when it opens, then the error page shows Indonesian text only | `AC17 an unknown page shows Indonesian text only` |
 
 ## Abuse cases
 
@@ -160,5 +162,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
   `/admin/me`, `/admin/me/password`, and `/admin/auth/logout` (admin-accounts BR2).
 - A password change, an MFA confirmation, and a renewal of the recovery codes do not check their own session again under the `Account` lock.
   A request that waits while an operator ends all sessions still finishes. It needs the current password or a TOTP code. This waits for a follow-up.
+- A change of a temporary password can answer 500 when another admin creates an `Account` at the same time. The last-Super-Admin trigger waits
+  for its lock at COMMIT, and Postgres ends the deadlock. A second try works. The next bugfix covers it.
 - A Playwright trace records typed values, so it also holds the seeded password. It stays under
   `.uat/<topic>/` with mode `0700` and is never uploaded (ADR 0009).

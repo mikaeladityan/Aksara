@@ -1,6 +1,10 @@
 import { property, stringProperty } from "./record.ts";
 
 export const GENERIC = "Terjadi kesalahan di server. Coba lagi.";
+export const NOT_FOUND = "Halaman tidak ditemukan";
+
+/** The text of an error page by status, for an error without a text of its own. */
+export const pageErrorText = (status: number) => (status === 404 ? NOT_FOUND : GENERIC);
 
 /** Common codes of the API and their text. A feature maps its own codes (FS06). */
 const TEXT: Record<string, string> = {
