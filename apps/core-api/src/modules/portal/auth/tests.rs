@@ -85,18 +85,18 @@ async fn parallel_wrong_passwords_lose_no_count_and_lock_once(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn one_of_two_parallel_password_changes_wins(pool: PgPool) {
+async fn one_of_ten_parallel_password_changes_wins(pool: PgPool) {
     // D12, T07
     let account = seed(&pool).await;
     let service = service(&pool);
     let actor = PortalActor::new(account, [], false);
-    let change = |new: &str| {
+    let change = |new: String| {
         service.change_password(
             &actor,
             Uuid::now_v7(),
             ChangePasswordInput {
                 current_password: SecretString::from(PASSWORD.to_owned()),
-                new_password: SecretString::from(new.to_owned()),
+                new_password: SecretString::from(new),
                 email: "budi@example.test".to_owned(),
                 name: "Budi".to_owned(),
                 ip: None,
@@ -104,17 +104,17 @@ async fn one_of_two_parallel_password_changes_wins(pool: PgPool) {
         )
     };
 
-    let (a, b) = tokio::join!(
-        change("first long passphrase 1"),
-        change("other long passphrase 2")
-    );
+    let results = join_all((0..10).map(|n| change(format!("long passphrase number {n}")))).await;
 
-    assert_eq!(usize::from(a.is_ok()) + usize::from(b.is_ok()), 1);
-    let loser = a.err().or(b.err()).unwrap();
-    assert!(
-        matches!(loser, PortalAuthError::WrongCurrentPassword),
-        "{loser:?}"
-    );
+    assert_eq!(results.iter().filter(|result| result.is_ok()).count(), 1);
+    for loser in results.into_iter().filter_map(Result::err) {
+        assert!(
+            matches!(loser, PortalAuthError::WrongCurrentPassword),
+            "{loser:?}"
+        );
+    }
+    let changes = "SELECT count(*) FROM audit_logs WHERE action = 'portal_auth.password_change'";
+    assert_eq!(count(&pool, changes).await, 1);
 }
 
 #[sqlx::test]
