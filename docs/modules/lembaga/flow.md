@@ -35,6 +35,8 @@ stateDiagram-v2
     expired --> [*]
 ```
 
+An accept by a person who is a member already ends the invitation as withdrawn, and gives 409 `invitation_ended`.
+
 The time decides at once: an invitation past `expires_at` gives no access, also before the daily job sets `expired`.
 
 ## Invite and accept
