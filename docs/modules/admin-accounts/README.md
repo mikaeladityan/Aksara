@@ -94,6 +94,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
 | AB23 | Take over a stronger Account | An actor with `admin_accounts:write` only resets the password of an `Account` that holds `admin_org:write` | 403 `permission_not_held` | S14, BR8 | `an_actor_cannot_act_on_an_account_that_holds_a_key_it_lacks` | implemented |
 | AB24 | Read through a choice | An actor with `admin_accounts:write` and its read key calls the organization, the Positions, a Role, and the Role options | 403 on the lists and the details; the options hold three fields and no Super Admin Role | S27, BR25 | `an_accounts_operator_reads_choices_but_no_org_page` | implemented |
 | AB25 | Lost update on an Account | Two operators edit one Account from the same read; ten parallel moves at one `version` | One wins; the others get 409 `stale_version` with no write and no audit row | D12, BR24 | `ten_parallel_account_moves_at_one_version_one_wins`, `a_stale_account_edit_or_move_is_409_and_nothing_changes` | implemented |
+| AB26 | Sign-in during an operator action | A sign-in commits a session while `sessions/revoke`, `password-reset`, `mfa-reset`, or `suspend` waits for the `Account` row | 200; no session of the `Account` stays live | BR4, D07 | `an_operator_action_also_ends_a_session_made_while_it_waited` | implemented |
 
 ## SOP decisions
 
