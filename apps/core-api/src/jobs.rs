@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::{
     modules::portal::{
         auth::{MailQueues, register_mail_workers},
-        tenants::TenantQueues,
+        tenants::{TenantQueues, register_tenant_mail_workers},
     },
     schedules,
     state::AppState,
@@ -44,12 +44,14 @@ impl Dispatch for AppDispatch {
 pub async fn run(state: AppState) -> anyhow::Result<()> {
     let mail = MailQueues::new(&state.redis);
     let monitor = Monitor::new().shutdown_timeout(SHUTDOWN_TIMEOUT);
-    let mut monitor = register_mail_workers(monitor, &mail, &state.portal_mail);
+    let monitor = register_mail_workers(monitor, &mail, &state.portal_mail);
+    let tenants = TenantQueues::new(&state.redis);
+    let mut monitor = register_tenant_mail_workers(monitor, &tenants, &state.tenant_mail);
 
     if state.config.worker_run_schedules {
         let dispatch = Arc::new(AppDispatch {
             portal_mail: mail,
-            portal_tenants: TenantQueues::new(&state.redis),
+            portal_tenants: tenants,
         });
         monitor = schedules::register(monitor, &state, dispatch)?;
     }

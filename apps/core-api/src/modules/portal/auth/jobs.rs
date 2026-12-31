@@ -22,10 +22,10 @@ pub(super) const RESET_MAIL_QUEUE: &str = "portal_auth.reset_mail";
 pub(super) const PASSWORD_CHANGED_MAIL_QUEUE: &str = "portal_auth.password_changed_mail";
 
 /// Bounded by the SMTP server.
-const CONCURRENCY: usize = 4;
+pub(crate) const CONCURRENCY: usize = 4;
 /// Well above a send: two waits of 5 seconds and three statements (J12).
-const JOB_TIMEOUT: Duration = Duration::from_secs(30);
-const POLL_INTERVAL: Duration = Duration::from_secs(1);
+pub(crate) const JOB_TIMEOUT: Duration = Duration::from_secs(30);
+pub(crate) const POLL_INTERVAL: Duration = Duration::from_secs(1);
 /// Pause after each refusal of the mail server, about one hour in total (J05). The queue of its own
 /// retries a task within seconds, so a refused mail waits in the outbox instead.
 const RETRY_PAUSES: [Duration; 7] = [
@@ -78,7 +78,7 @@ pub(super) struct PasswordChangedMailJob {
     clippy::trivially_copy_pass_by_ref,
     reason = "serde passes the field by reference"
 )]
-fn is_first(tries: &u8) -> bool {
+pub(crate) fn is_first(tries: &u8) -> bool {
     *tries == 0
 }
 
@@ -147,16 +147,22 @@ macro_rules! mail_worker {
         let service = $service.clone();
         $monitor.register(move |_restarts| {
             WorkerBuilder::new(format!("{}:{}", $name, Uuid::now_v7()).as_str())
-                .backend(storage.clone().poll_with_interval(POLL_INTERVAL))
+                .backend(
+                    storage
+                        .clone()
+                        .poll_with_interval($crate::modules::portal::auth::POLL_INTERVAL),
+                )
                 .data(service.clone())
-                .concurrency(CONCURRENCY)
-                .timeout(JOB_TIMEOUT)
+                .concurrency($crate::modules::portal::auth::CONCURRENCY)
+                .timeout($crate::modules::portal::auth::JOB_TIMEOUT)
                 .catch_panic()
                 .enable_tracing()
                 .build($handler)
         })
     }};
 }
+
+pub(crate) use mail_worker;
 
 /// Registers the four mail workers (J01, J12).
 pub(crate) fn register_mail_workers(
@@ -199,17 +205,17 @@ pub(crate) fn register_mail_workers(
 }
 
 /// Where a refused mail waits: its queue, the refusals before this run, and its next payload.
-struct Retry<J> {
-    queue: &'static str,
-    tries: u8,
-    next: J,
+pub(crate) struct Retry<J> {
+    pub queue: &'static str,
+    pub tries: u8,
+    pub next: J,
 }
 
 /// Ends a run. A refused mail goes back to the outbox with a longer pause each time, then to the
 /// dead set; the send released its claim (J03). A permanent failure goes there at once. A database
 /// error keeps the retry of the queue (J05). A link mail that waits past the end of its link finds
 /// no row and stops.
-async fn settle<J: Serialize>(
+pub(crate) async fn settle<J: Serialize>(
     service: &PortalMailService,
     attempt: &Attempt,
     sent: Result<(), MailJobError>,

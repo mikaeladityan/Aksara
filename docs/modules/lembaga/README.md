@@ -75,7 +75,13 @@ No key has a reference to another module. The choice of a city is open to every 
 | Data | Purpose | Kept | Who receives it |
 |---|---|---|---|
 | Membership: account, roles, date | work in a Lembaga | until the person leaves, or the Lembaga is deleted | the Pemilik and the Admin Lembaga see name and email |
-| Email of an invited person | send and match the invitation | until 7 days after the invitation ends | the Pemilik and the Admin Lembaga; Resend gets the address and the text of the mail |
+| Email of an invited person | send and match the invitation | until 7 days after the invitation ends, up to a day longer by the daily job; up to 48 hours in the store of the idempotency keys | the Pemilik and the Admin Lembaga; Resend gets the address and the text of the mail |
+| A reason that a person typed, which can hold a name | explain a change of rights in the audit row | 2 years | nobody in stage 1; the screen asks not to type a name or an email |
+
+## Known limits
+
+- A Pemilik can make a member a Pemilik without asking, and then leave. The member then cannot leave, and one of the three seats stays taken until 30 days after a close. The
+  owner accepted this on 2027-01-01. Look again when it happens: ask the new Pemilik first, or send a mail.
 
 ## Scope
 
@@ -120,7 +126,7 @@ Out of scope:
 | BR22 | Nobody reads or changes data of a Lembaga without a membership in it. The answer is 404 | service, RLS | planned |
 | BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | planned |
 | BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | planned |
-| BR25 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters. The audit row keeps it | service | planned |
+| BR25 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters without an `@`. The audit row keeps it | service | planned |
 
 ## Acceptance criteria
 
@@ -236,6 +242,8 @@ Out of scope:
 - Q: Who sees the members and their emails? → A: a Pemilik and an Admin Lembaga only (user)
 - Q: List mode of the members? → A: `paged` (user)
 - Q: How is the city filled in? → A: a choice from the list of regencies and cities. The design names the official source (user)
+- Q, 2027-01-01: May a Pemilik give the role Pemilik without the consent of the member (security finding F6)? → A: yes for now, as a known limit (user)
+- Q, 2027-01-01: What about an email in a reason (security finding F2)? → A: refuse an `@`, and ask on the screen not to type a name or an email (user)
 - ASSUMPTION: The number of a Pemilik counts closed Lembaga too, until they are deleted → BR2.
 - ASSUMPTION: The removal of a member, or the loss of the right to invite, withdraws the open invitations of that person → BR14.
 - ASSUMPTION: An ended invitation is deleted 7 days after its end → Personal data.

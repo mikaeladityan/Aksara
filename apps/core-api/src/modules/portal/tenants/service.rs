@@ -5,6 +5,7 @@ mod closing;
 mod invitations;
 mod members;
 mod own_invitations;
+mod retention;
 
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;

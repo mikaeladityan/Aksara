@@ -7,13 +7,17 @@ mod dto;
 mod error;
 mod handlers;
 mod jobs;
+mod mail;
 mod model;
 mod regions;
 mod repository;
 mod roles;
 mod routes;
 mod service;
+#[cfg(test)]
+mod tests;
 
-pub(crate) use jobs::TenantQueues;
+pub(crate) use jobs::{TenantQueues, register_tenant_mail_workers};
+pub(crate) use mail::TenantMailService;
 pub(crate) use routes::router;
 pub(crate) use service::PortalTenantsService;

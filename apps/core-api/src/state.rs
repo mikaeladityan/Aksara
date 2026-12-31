@@ -17,7 +17,7 @@ use crate::{
         admin::{accounts::AdminAccountsService, auth::AdminAuthService},
         portal::{
             auth::{GoogleSignIn, PortalAuthService, PortalMailService},
-            tenants::PortalTenantsService,
+            tenants::{PortalTenantsService, TenantMailService},
         },
     },
 };
@@ -34,6 +34,7 @@ pub struct AppState {
     pub(crate) portal_auth: PortalAuthService,
     pub(crate) portal_mail: PortalMailService,
     pub(crate) portal_tenants: PortalTenantsService,
+    pub(crate) tenant_mail: TenantMailService,
     pub(crate) readiness: ReadinessCache,
 }
 
@@ -52,14 +53,12 @@ impl AppState {
             config.min_mail_answer,
             GoogleSignIn::from_config(&config)?,
         );
+        let portal_mail =
+            PortalMailService::new(db.clone(), tokens.clone(), mailer, &config.portal_origin);
         Ok(Self {
             portal_tenants: PortalTenantsService::new(db.clone(), portal_auth.clone()),
-            portal_mail: PortalMailService::new(
-                db.clone(),
-                tokens.clone(),
-                mailer,
-                &config.portal_origin,
-            ),
+            tenant_mail: TenantMailService::new(db.clone(), portal_mail.clone()),
+            portal_mail,
             admin_auth: AdminAuthService::new(
                 db.clone(),
                 Arc::clone(&limiter),

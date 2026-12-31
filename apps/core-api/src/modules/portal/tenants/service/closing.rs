@@ -55,6 +55,7 @@ impl PortalTenantsService {
                 tenant_id,
                 account_id,
                 mail_id: Uuid::now_v7(),
+                tries: 0,
             })
             .collect();
         outbox::enqueue_many(&mut *tx, CLOSED_MAIL_QUEUE, &jobs).await?;

@@ -40,7 +40,7 @@ Sidebar group "Lembaga", only with an active Lembaga: "Profil Lembaga", and "Ang
 ### Home `/`
 
 ```wireframe
-Sidebar @sidebar | Beranda | Buat Lembaga @primary
+Sidebar @sidebar | Selamat datang, Budi | Buat Lembaga @primary
 Undangan untuk Anda: Pengajar di Bimbel Cerdas, sisa 5 hari | Lihat undangan
 Lembaga Anda
 Bimbel Cerdas, Bimbel, Kota Surabaya, Pemilik | Buka
@@ -144,6 +144,7 @@ The lists on `/` are short and complete: at most 100 Lembaga and 100 invitations
 | `role` | select | all |
 | `cursor` | pager | none |
 
+The members are in the order of joining, and the invitations in the order of their end. A cursor holds the last sort value, so an order by name would put a name into the URL (FS11).
 There is no search in stage 1. A name or an email never goes into the URL (FS11).
 
 ## Forms
@@ -156,6 +157,8 @@ There is no search in stage 1. A name or an email never goes into the URL (FS11)
 | change roles, remove, leave | 409 `last_owner`, `owner_limit`, `stale_version` → form message |
 | close | 422 `name_mismatch` → the name field |
 
+Under each field "Alasan": "Jangan tulis nama atau email." An `@` in a reason gives the field error "Hapus email dari alasan."
+
 ## Messages
 
 | Code | Text |
@@ -167,7 +170,21 @@ There is no search in stage 1. A name or an email never goes into the URL (FS11)
 | `invitation_limit` | "Batas 20 undangan per hari tercapai. Coba lagi <waktu>." |
 | `invitation_ended` | "Undangan ini sudah tidak berlaku. Minta undangan baru ke pengundang." |
 | `tenant_changed` | "Anda sudah berpindah Lembaga di tab lain. Muat ulang halaman ini." |
+| `stale_version` | "Data ini sudah berubah. Muat ulang untuk mengambil yang terbaru." |
+| `name_mismatch` | "Nama yang diketik tidak sama dengan nama Lembaga." |
 | `not_a_member`, `no_active_tenant` | "Lembaga ini sudah tidak bisa Anda buka." Then `/` opens |
+
+Dialog texts of `/lembaga`:
+
+- Close: "Anggota tidak bisa membuka Lembaga ini dan undangan yang masih terbuka berakhir. Pemilik bisa membukanya kembali selama 30 hari, lalu Lembaga dihapus."
+- Leave: "Anda tidak bisa membuka Lembaga ini lagi sampai diundang kembali."
+- After an edit: "Profil Lembaga disimpan."
+
+Texts of `/lembaga/members`:
+
+- Row actions: "Ubah peran", "Hapus", "Kirim ulang", "Tarik". Their dialogs repeat the full words: "Hapus anggota", "Tarik undangan".
+- Results: "Undangan dikirim.", "Undangan dikirim ulang.", "Undangan ditarik.", "Peran disimpan.", "Anggota dihapus."
+- A lost answer of an invite: "Status pengiriman belum pasti", with "Kirim Ulang" and "Periksa Data" (DS-M07).
 
 ## Live updates
 

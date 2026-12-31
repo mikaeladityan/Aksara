@@ -74,8 +74,25 @@ fn error(code: &'static str, message: &'static str) -> ValidationError {
     ValidationError::new(code).with_message(message.into())
 }
 
+/// PostgreSQL refuses NUL in text and `jsonb`; a name and a reason hold no control character (H02).
+/// `allowed` names the exceptions.
+fn validate_no_control(text: &str, allowed: &[char]) -> Result<(), ValidationError> {
+    if text
+        .chars()
+        .any(|c| c.is_control() && !allowed.contains(&c))
+    {
+        Err(error(
+            "control",
+            "Teks tidak boleh memuat karakter kontrol.",
+        ))
+    } else {
+        Ok(())
+    }
+}
+
 /// 3 to 100 characters without the spaces around (BR1).
 fn validate_name(name: &str) -> Result<(), ValidationError> {
+    validate_no_control(name, &[])?;
     if (NAME_MIN..=NAME_MAX).contains(&name.trim().chars().count()) {
         Ok(())
     } else {
@@ -83,8 +100,16 @@ fn validate_name(name: &str) -> Result<(), ValidationError> {
     }
 }
 
-/// 5 to 500 characters without the spaces around (BR25).
+/// 5 to 500 characters without the spaces around (BR25). It comes from a text area, so it may
+/// hold line breaks and a tab. The audit row keeps it, so it holds no email address (BR23, S28).
 fn validate_reason(reason: &str) -> Result<(), ValidationError> {
+    validate_no_control(reason, &['\n', '\r', '\t'])?;
+    if reason.contains('@') {
+        return Err(error(
+            "email",
+            "Alasan tidak boleh memuat alamat email atau tanda @.",
+        ));
+    }
     if (REASON_MIN..=REASON_MAX).contains(&reason.trim().chars().count()) {
         Ok(())
     } else {
@@ -106,7 +131,10 @@ pub(super) struct CreateTenantRequest {
     pub name: String,
     pub kind: TenantKind,
     /// A code of `GET /portal/regions/options`.
-    #[validate(custom(function = "validate_city"))]
+    #[validate(
+        length(max = 5, message = "Pilih kota dari daftar."),
+        custom(function = "validate_city")
+    )]
     pub city_code: String,
 }
 
