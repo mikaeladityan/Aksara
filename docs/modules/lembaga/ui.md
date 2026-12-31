@@ -169,7 +169,15 @@ Under each field "Alasan": "Jangan tulis nama atau email." An `@` in a reason gi
 | `invitation_limit` | "Batas 20 undangan per hari tercapai. Coba lagi <waktu>." |
 | `invitation_ended` | "Undangan ini sudah tidak berlaku. Minta undangan baru ke pengundang." |
 | `tenant_changed` | "Anda sudah berpindah Lembaga di tab lain. Muat ulang halaman ini." |
+| `stale_version` | "Data ini sudah berubah. Muat ulang untuk mengambil yang terbaru." |
+| `name_mismatch` | "Nama yang diketik tidak sama dengan nama Lembaga." |
 | `not_a_member`, `no_active_tenant` | "Lembaga ini sudah tidak bisa Anda buka." Then `/` opens |
+
+Dialog texts of `/lembaga`:
+
+- Close: "Anggota tidak bisa membuka Lembaga ini dan undangan yang masih terbuka berakhir. Pemilik bisa membukanya kembali selama 30 hari, lalu Lembaga dihapus."
+- Leave: "Anda tidak bisa membuka Lembaga ini lagi sampai diundang kembali."
+- After an edit: "Profil Lembaga disimpan."
 
 ## Live updates
 
