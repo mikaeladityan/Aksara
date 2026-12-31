@@ -26,4 +26,5 @@ mod middleware;
 mod migrations;
 mod openapi_contract;
 mod platform_grants;
+mod portal_schema;
 mod schema_security;
