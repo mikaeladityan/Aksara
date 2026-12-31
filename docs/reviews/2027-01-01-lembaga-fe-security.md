@@ -118,4 +118,13 @@ None.
 
 ### Dispositions
 
-Open. The orchestrator writes one under each finding.
+By the orchestrator on 2027-01-01. Every finding is accepted and fixed. Review: `2027-01-01-lembaga-code-fe-r2.md`.
+
+| Finding | Commit | Result |
+|---|---|---|
+| 1 | `ecebd47` | An id that is no UUID sends no request and shows "Undangan ini sudah tidak berlaku." |
+| 2 | `ecebd47` | The channel stays open. A sign-out or another account clears the query data before the reload. The name in the topbar stays until the reload |
+| 3 | `ecebd47` | The session and the key come before the 422 of each form |
+| 4 | `ecebd47` | The page holds the resend keys |
+| 5 | `ecebd47` | `roles` has at most 5 values, `tenant_id` 36 characters. A `q` above 100 characters gives an empty list |
+| 6 | `3187bf2` | The API refuses direction marks in the name of a Lembaga. T13 checks the long name |
