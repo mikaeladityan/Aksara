@@ -116,7 +116,7 @@ Notes (only decisions a skill template cannot show):
 | task | T13 | claude:sonnet | 4f06be7 → 0ca2ea5 | the T13 command of the plan | 0 | admin 774 and portal 211 passed |
 | launch | BR28, Google mark, T14 specs | claude:sonnet | 0ca2ea5 → 257cf8e | Orca worker in `portal-auth-fe` | succeeded | 24 browser cases written and listed, not run yet; portal 225 and admin 774 passed |
 | security | fe | claude:sonnet | 257cf8e → c803935 | `frontend-security-review`, `bun audit`, `verify-greps` | 0 | 1 accepted with another fix (`strict-origin`); 2, 3, 6 accepted; 4 accepted for the Portal, the Admin app is a follow-up; 5 accepted as text in T15 |
-| launch | fix fe 1–4, 6 | claude:sonnet | c803935 → | Orca worker in `portal-auth-fe` | running | – |
+| launch | fix fe 1–4, 6 | claude:sonnet | c803935 → a184c2b | Orca worker in `portal-auth-fe` | succeeded | The orchestrator reran the tests of `portal-web`: 234 passed. The origin proof in Chromium was red, then green |
 
 ## Record
 
