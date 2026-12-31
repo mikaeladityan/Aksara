@@ -29,7 +29,7 @@ Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract c
 |---|---|---|---|---|---|---|
 | T1 | fe | draft guard | `apps/admin-web/src/lib/leave.ts`, `apps/admin-web/src/lib/leave.test.ts`, `apps/admin-web/src/lib/draft-guard.svelte.ts`, the same 3 files in `apps/portal-web` | `frontend-route`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/lib/leave.test.ts`, the same in `apps/portal-web` (the Back cases fail first) | – |
 | T2 | fe | BFF | `apps/admin-web/src/routes/bff/preferences/` | `frontend-api-client`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/routes/bff/preferences` (3 cases fail first) | – |
-| T3 | fe | error page | `packages/web-core/src/api-error.ts`, `apps/portal-web/src/lib/error-text.ts` (removed) and its 3 imports, `apps/admin-web/src/hooks.server.ts`, `apps/admin-web/src/hooks.server.test.ts`, `apps/admin-web/src/hooks.client.ts`, `apps/admin-web/src/routes/+error.svelte` | `frontend-ui`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/hooks.server.test.ts` (2 cases fail first); the same file and `error-view` in `apps/portal-web` stay green; picture of an unknown page | – |
+| T3 | fe | error page | `packages/web-core/src/api-error.ts`, the 3 imports of the Portal copy, which goes away, `apps/admin-web/src/hooks.server.ts`, `apps/admin-web/src/hooks.server.test.ts`, `apps/admin-web/src/hooks.client.ts`, `apps/admin-web/src/routes/+error.svelte` | `frontend-ui`, `frontend-testing` | `cd apps/admin-web && bunx vitest run --project server src/hooks.server.test.ts` (2 cases fail first); the same file and `error-view` in `apps/portal-web` stay green; picture of an unknown page | – |
 
 ## Execution Context
 
@@ -42,6 +42,17 @@ Coverage: C7 Clear (DS-O05), C8 Clear (FS07, reproduced), C11 N/A (no contract c
 - Finish: stop before push
 
 ## Record
+
+Bug: Back drops a draft, a JSON post checks no `Origin`, and the error page shows English text.
+Root cause: `leave.ts` passed every navigation to `/login`. `/bff/preferences` had no check of its own. `handleError` kept the text of the
+framework — evidence: `/tmp/admin-weak-points/fe-T1-red-admin.log`, `fe-T1-red-portal.log`, `fe-T2-red.log`, `fe-T3-red.log`.
+Fix: `d713e5b` and `72cb29d` (T1), `422a5ee` (T2), `ab87895` (T3).
+Test: `leave.test.ts` in both apps — 2 cases failed in each app before, 9 pass after. `preferences.test.ts` — 3 failed before, 9 pass after.
+`hooks.server.test.ts` of the Admin app — 2 failed before, 18 pass after.
+Verification: `lint:web`, `turbo run check test build`, and `verify-greps` exit 0: ui 114, web-core 73, admin 784, portal 254 passed.
+Security: none — checked: `docs/reviews/2026-12-31-admin-web-gaps-security.md`.
+Review: PENDING
+Related risks: `POST /bff/accounts` checks no `Origin`. It only reads, so FS07 does not ask for it.
 
 UAT: PENDING — a screen changes: Back with a draft, sign-out with an order draft, unknown page
 
