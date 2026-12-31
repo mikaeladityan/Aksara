@@ -18,8 +18,11 @@ async function loadActor(event: RequestEvent, api: Api): Promise<Actor | null> {
   }
 }
 
-/** The URL of these pages holds the token of a mail link, so no request may carry it on (ui.md → BFF behavior). */
-const NO_REFERRER = new Set(["/register/confirm", "/reset-password"]);
+/**
+ * The URL of these pages holds the token of a mail link, so a request carries the origin only. `no-referrer` would
+ * also turn the `Origin` of a form post into `null`, and the server then refuses the post.
+ */
+const ORIGIN_ONLY = new Set(["/register/confirm", "/reset-password"]);
 
 export const handle: Handle = async ({ event, resolve }) => {
   const started = performance.now();
@@ -43,7 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set("x-content-type-options", "nosniff");
   response.headers.set(
     "referrer-policy",
-    NO_REFERRER.has(event.route.id ?? "") ? "no-referrer" : "same-origin",
+    ORIGIN_ONLY.has(event.route.id ?? "") ? "strict-origin" : "same-origin",
   );
   response.headers.set("cache-control", "no-store");
   log("info", "request finished", {

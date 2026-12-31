@@ -141,10 +141,11 @@ describe("answer", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  // The URL of a mail page holds the token (ui.md → BFF behavior).
-  test.each(["/register/confirm", "/reset-password"])("%s sends no referrer", async (id) => {
+  // The URL of a mail page holds the token. `strict-origin` keeps the path and the token in the page,
+  // and a form post keeps its Origin, which `no-referrer` turns into `null`.
+  test.each(["/register/confirm", "/reset-password"])("%s sends the origin only", async (id) => {
     const { response } = await run({ ...fakeEvent(), route: { id } } as never); // reason: a route id of this app
-    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("referrer-policy")).toBe("strict-origin");
   });
 
   test.each([

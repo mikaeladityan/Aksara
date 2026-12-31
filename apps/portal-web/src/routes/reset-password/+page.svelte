@@ -1,7 +1,6 @@
 <script lang="ts">
   import { FormAlert } from "@aksara/ui/form-alert";
   import { SubmitButton } from "@aksara/ui/submit-button";
-  import { onMount } from "svelte";
   import { fromAction } from "svelte/attachments";
   import { superForm } from "sveltekit-superforms";
   import { zod4Client } from "sveltekit-superforms/adapters";
@@ -21,13 +20,6 @@
     invalidateAll: false,
   });
   const dead = $derived(data.dead || $message?.code === "link_invalid");
-
-  // A native post from this page carries `Origin: null` (`Referrer-Policy: no-referrer`), and the
-  // server refuses it. So the form waits for the script, which posts with `fetch`.
-  let ready = $state(false);
-  onMount(() => {
-    ready = true;
-  });
 </script>
 
 <svelte:head><title>Buat password baru · Aksara Portal</title></svelte:head>
@@ -45,10 +37,7 @@
         repeatLabel="Ulangi password baru"
       />
       <FormAlert message={$message?.text} />
-      <noscript>
-        <p class="text-sm text-muted-foreground">Aktifkan JavaScript untuk menyimpan password.</p>
-      </noscript>
-      <SubmitButton submitting={$submitting} disabled={!ready}>Simpan password</SubmitButton>
+      <SubmitButton submitting={$submitting}>Simpan password</SubmitButton>
     </form>
   {/if}
 </AuthCard>

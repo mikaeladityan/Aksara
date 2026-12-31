@@ -70,6 +70,14 @@ test("AC14 a new email continues with Google to the home page without a mail", a
   expect(await mailsTo(GOOGLE_EMAILS.verified, undefined, started)).toHaveLength(0);
 });
 
+// No `goto` between the two: the sign-in page is still the document of the mail page.
+test("AC14, AC17 the Google button works right after a confirmation", async ({ page }) => {
+  await createAccount(page);
+  await expect(page).toHaveURL("/login?reason=confirmed");
+  await withGoogle(page, GOOGLE.verified);
+  await expect(heading(page)).toHaveText(HOME);
+});
+
 test("AC15 a linked identity with a changed email opens the same account with its old email", async ({
   page,
 }) => {
