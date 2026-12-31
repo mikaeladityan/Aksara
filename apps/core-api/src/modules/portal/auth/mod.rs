@@ -17,7 +17,7 @@ mod service;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use authenticate::authenticate_portal;
+pub(crate) use authenticate::{PortalSession, authenticate_portal};
 pub(crate) use google::GoogleSignIn;
 pub(crate) use jobs::{MailQueues, register_mail_workers};
 pub(crate) use mail::PortalMailService;

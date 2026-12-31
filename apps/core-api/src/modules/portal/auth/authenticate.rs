@@ -18,10 +18,29 @@ use platform::error::AppError;
 /// Request extension set by `authenticate_portal`. A handler that extracts it answers 401 without
 /// a live session.
 #[derive(Debug, Clone)]
-pub(super) struct PortalSession {
-    pub actor: PortalActor,
-    pub session_id: Uuid,
-    pub context: SessionContext,
+pub(crate) struct PortalSession {
+    pub(super) actor: PortalActor,
+    pub(super) session_id: Uuid,
+    pub(super) context: SessionContext,
+}
+
+impl PortalSession {
+    pub(crate) fn account_id(&self) -> Uuid {
+        self.context.account_id
+    }
+
+    pub(crate) fn session_id(&self) -> Uuid {
+        self.session_id
+    }
+
+    /// The email of the account, for the own-row reads of ADR 0022. From the session, never a request.
+    pub(crate) fn email(&self) -> &str {
+        &self.context.email
+    }
+
+    pub(crate) fn active_tenant_id(&self) -> Option<Uuid> {
+        self.context.active_tenant_id
+    }
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for PortalSession {

@@ -41,6 +41,7 @@ pub(super) async fn load_session_context(
                (a.password_hash IS NOT NULL) AS "has_password!",
                EXISTS (SELECT 1 FROM portal_identities i
                         WHERE i.account_id = a.id AND i.provider = 'google') AS "google_linked!",
+               s.active_tenant_id,
                (s.last_seen_at < now() - interval '1 minute') AS "needs_touch!"
           FROM portal_sessions s
           JOIN portal_accounts a ON a.id = s.account_id
@@ -235,8 +236,9 @@ pub(super) async fn insert_session(
     sqlx::query_as!(
         SessionRow,
         r#"
-        INSERT INTO portal_sessions (id, account_id, ip, user_agent, expires_at)
-        VALUES ($1, $2, $3::text::inet, $4, now() + make_interval(secs => $5::bigint::float8))
+        INSERT INTO portal_sessions (id, account_id, ip, user_agent, expires_at, active_tenant_id)
+        VALUES ($1, $2, $3::text::inet, $4, now() + make_interval(secs => $5::bigint::float8),
+                (SELECT last_tenant_id FROM portal_accounts WHERE id = $2))
         RETURNING id, host(ip) AS ip, user_agent, created_at, last_seen_at, expires_at
         "#,
         session.id,
@@ -247,6 +249,32 @@ pub(super) async fn insert_session(
     )
     .fetch_one(conn)
     .await
+}
+
+/// Makes `tenant_id` the Lembaga of the session and of the next sign-in. The account row is written
+/// first: a sign-in locks the account before its sessions.
+pub(super) async fn set_active_tenant(
+    conn: &mut PgConnection,
+    account_id: Uuid,
+    session_id: Uuid,
+    tenant_id: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query!(
+        "UPDATE portal_accounts SET last_tenant_id = $2 WHERE id = $1",
+        account_id,
+        tenant_id,
+    )
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query!(
+        "UPDATE portal_sessions SET active_tenant_id = $3 WHERE id = $2 AND account_id = $1",
+        account_id,
+        session_id,
+        tenant_id,
+    )
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
 }
 
 /// Revokes the oldest live sessions of the account above `keep` (BR10). Returns their ids.

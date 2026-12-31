@@ -39,6 +39,7 @@ pub const STOP_LIMIT: Duration = Duration::from_secs(40);
 const READY_CHECK_TIMEOUT: Duration = Duration::from_secs(2);
 const READY_CACHE_TTL: Duration = Duration::from_secs(1);
 const IDEMPOTENCY_KEY: HeaderName = HeaderName::from_static("idempotency-key");
+const EXPECTED_TENANT: HeaderName = HeaderName::from_static("x-expected-tenant");
 
 /// `Permission` is registered here because no DTO references it; the frontend types permission keys
 /// from this schema. `ErrorBody` is registered so the frontend has it before the first handler references it.
@@ -82,6 +83,7 @@ pub fn router() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         .nest("/admin", modules::admin::auth::router())
         // Portal routes live under `/portal` (S20).
         .nest("/portal", modules::portal::auth::router())
+        .nest("/portal", modules::portal::tenants::router())
         .split_for_parts()
 }
 
@@ -169,6 +171,7 @@ pub fn app(state: AppState) -> Router {
             header::CONTENT_TYPE,
             request_id::REQUEST_ID,
             IDEMPOTENCY_KEY,
+            EXPECTED_TENANT,
         ])
         .expose_headers([request_id::REQUEST_ID]);
 

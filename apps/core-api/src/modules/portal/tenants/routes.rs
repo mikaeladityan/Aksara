@@ -1,0 +1,22 @@
+use axum::extract::DefaultBodyLimit;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+use super::handlers;
+use crate::state::AppState;
+
+/// The bodies of this module are a few short fields (S06).
+const BODY_LIMIT_BYTES: usize = 8 * 1024;
+
+/// Mounted at `/portal` (ADR 0005). One `routes!` per distinct path.
+pub(crate) fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new()
+        .routes(routes!(handlers::portal_create_tenant))
+        .routes(routes!(handlers::portal_my_tenants))
+        .routes(routes!(handlers::portal_switch_tenant))
+        .routes(routes!(
+            handlers::portal_get_tenant,
+            handlers::portal_update_tenant
+        ))
+        .routes(routes!(handlers::portal_region_options))
+        .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))
+}

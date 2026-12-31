@@ -190,6 +190,19 @@ impl PortalAuthService {
             .map_err(db::app_error)
     }
 
+    /// Makes a Lembaga the active one of this session and of the next sign-in (BR15), inside the
+    /// transaction of the change that causes it. The caller checked the membership; only this
+    /// module writes `portal_sessions` and `portal_accounts`.
+    pub(crate) async fn set_active_tenant(
+        &self,
+        conn: &mut PgConnection,
+        session: &PortalSession,
+        tenant_id: Uuid,
+    ) -> sqlx::Result<()> {
+        repository::set_active_tenant(conn, session.account_id(), session.session_id(), tenant_id)
+            .await
+    }
+
     /// Turns a bearer token into the caller. Any failure is `Unauthorized`.
     pub(super) async fn authenticate(&self, token: &str) -> Result<PortalSession, AppError> {
         let claims = self.tokens.verify_portal_session(token)?;
