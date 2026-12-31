@@ -8,8 +8,10 @@ export function leaveStep({
   to: { url: URL } | null;
   willUnload: boolean;
 }) {
-  // A session that ended goes to the sign-in: the draft cannot be saved any more.
-  if (!dirty || to?.url.pathname === "/login") return "pass";
+  // A session that ended goes to the sign-in: the draft cannot be saved any more. Every other way there asks,
+  // for example Back after a sign-in that opened this page directly.
+  const ended = to?.url.pathname === "/login" && to.url.searchParams.get("reason") === "ended";
+  if (!dirty || ended) return "pass";
   // The tab closes: only the browser can ask.
   return willUnload || !to ? "browser" : "ask";
 }
