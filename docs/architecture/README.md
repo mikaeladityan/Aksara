@@ -27,3 +27,4 @@ revisit triggers. Skills hold the "how"; these records hold the "why". Open deci
 | [0019 Row level security](0019-row-level-security.md) | Second protection of Tenant data, one restricted database role |
 | [0020 Internal organization](0020-internal-organization.md) | Division tree, Position with a rank, Role = Division × Position |
 | [0021 Portal sign-in and mail](0021-portal-sign-in-and-mail.md) | Proven email first, sealed mail links, SMTP, Google through the API |
+| [0022 Own rows across Tenants](0022-own-rows-across-tenants.md) | A second read-only policy for own memberships and invitations |
