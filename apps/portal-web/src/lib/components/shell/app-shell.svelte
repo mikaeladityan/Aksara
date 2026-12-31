@@ -2,16 +2,27 @@
   import * as Sheet from "@aksara/ui/ui/sheet";
   import type { Snippet } from "svelte";
   import { NAVIGATION } from "#lib/navigation.ts";
+  import { saveSidebar } from "./preferences.ts";
   import Sidebar from "./sidebar.svelte";
   import Topbar from "./topbar.svelte";
 
-  type Props = { actor: { name: string; email: string }; children: Snippet };
-  let { actor, children }: Props = $props();
+  type Props = {
+    actor: { name: string; email: string };
+    sidebar: "open" | "collapsed";
+    onSignedOut: () => void;
+    children: Snippet;
+  };
+  let { actor, sidebar, onSignedOut, children }: Props = $props();
 
-  let collapsed = $state(false);
+  // The server gives the start; after that this tab owns the value.
+  // svelte-ignore state_referenced_locally
+  let collapsed = $state(sidebar === "collapsed");
   let menuOpen = $state(false);
 
-  const toggle = () => (collapsed = !collapsed);
+  function toggle() {
+    collapsed = !collapsed;
+    void saveSidebar(collapsed ? "collapsed" : "open");
+  }
 
   function shortcut(event: KeyboardEvent) {
     if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
@@ -36,7 +47,7 @@
       <Sidebar {collapsed} groups={NAVIGATION} />
     </aside>
     <div class="flex min-w-0 flex-1 flex-col">
-      <Topbar name={actor.name} email={actor.email} {collapsed} onToggle={toggle} />
+      <Topbar name={actor.name} email={actor.email} {collapsed} onToggle={toggle} {onSignedOut} />
       <main id="content" tabindex="-1" class="flex-1 overflow-auto p-4 md:p-6">
         {@render children()}
       </main>

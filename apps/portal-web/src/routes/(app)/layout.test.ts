@@ -24,8 +24,9 @@ test("a session that ended says so and keeps the page", async () => {
   });
 });
 
-test("the page gets the name and the email only (FD02)", async () => {
+test("the page gets the id, the name, the email, and the sidebar only (FD02)", async () => {
   expect((await open("/", actorBody)).result).toEqual({
-    actor: { name: "Budi", email: "budi@example.test" },
+    actor: { id: actorBody.id, name: "Budi", email: "budi@example.test" },
+    sidebar: "open",
   });
 });

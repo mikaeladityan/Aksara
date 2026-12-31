@@ -19,6 +19,16 @@ export const publicTexts = (cause: unknown): Record<string, string> => ({
   timeout: UNAVAILABLE,
 });
 
+/** A change can have an unknown outcome, so a timeout keeps the common text (DS-M07). */
+export const accountTexts = (cause: unknown): Record<string, string> => ({
+  rate_limited: tooMany(cause instanceof ApiError ? cause.retryAfterSeconds : undefined),
+  service_unavailable: UNAVAILABLE,
+  wrong_password: "Password sekarang salah.",
+  password_too_common: COMMON_PASSWORD,
+  same_password: "Password baru harus berbeda.",
+  no_password: "Akun ini belum punya password. Buat password lewat Lupa password.",
+});
+
 export const NOTICES: Record<NoticeReason, { tone: "info" | "success"; text: string }> = {
   ended: { tone: "info", text: "Sesi Anda berakhir. Silakan masuk lagi." },
   confirmed: { tone: "success", text: "Akun Anda aktif. Silakan masuk." },

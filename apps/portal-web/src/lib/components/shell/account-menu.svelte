@@ -3,16 +3,37 @@
   import UserIcon from "@lucide/svelte/icons/user";
   import { Button } from "@aksara/ui/ui/button";
   import * as DropdownMenu from "@aksara/ui/ui/dropdown-menu";
+  import { onMount } from "svelte";
+  import { resolve } from "$app/paths";
+  import { chooseTheme, currentTheme, type ThemeChoice } from "./preferences.ts";
   import SignOutForm from "./sign-out-form.svelte";
 
-  type Props = { name: string; email: string };
-  let { name, email }: Props = $props();
+  type Props = { name: string; email: string; onSignedOut: () => void };
+  let { name, email, onSignedOut }: Props = $props();
 
+  const THEMES: { value: ThemeChoice; label: string }[] = [
+    { value: "light", label: "Terang" },
+    { value: "dark", label: "Gelap" },
+    { value: "system", label: "Ikuti sistem" },
+  ];
+
+  let theme = $state<ThemeChoice>("system");
+  // The server set the class of <html>; the menu reads it once.
+  onMount(() => {
+    theme = currentTheme();
+  });
   let signOutForm = $state<ReturnType<typeof SignOutForm>>();
+
+  async function pick(value: string) {
+    const choice = THEMES.find((item) => item.value === value)?.value;
+    if (!choice) return;
+    theme = choice;
+    theme = await chooseTheme(choice);
+  }
 </script>
 
 <!-- Outside the menu: the menu unmounts its content when an item is chosen. -->
-<SignOutForm bind:this={signOutForm} />
+<SignOutForm bind:this={signOutForm} {onSignedOut} />
 
 <DropdownMenu.Root>
   <DropdownMenu.Trigger>
@@ -28,6 +49,23 @@
       <p class="font-bold">{name}</p>
       <p class="break-all text-muted-foreground">{email}</p>
     </div>
+    <DropdownMenu.Separator />
+    <DropdownMenu.Item>
+      {#snippet child({ props })}
+        <a {...props} href={resolve("account")}>Akun saya</a>
+      {/snippet}
+    </DropdownMenu.Item>
+    <DropdownMenu.Separator />
+    <DropdownMenu.RadioGroup value={theme} onValueChange={pick}>
+      <DropdownMenu.GroupHeading
+        class="text-[10px] font-black tracking-widest text-muted-foreground uppercase"
+      >
+        Tema
+      </DropdownMenu.GroupHeading>
+      {#each THEMES as item (item.value)}
+        <DropdownMenu.RadioItem value={item.value}>{item.label}</DropdownMenu.RadioItem>
+      {/each}
+    </DropdownMenu.RadioGroup>
     <DropdownMenu.Separator />
     <DropdownMenu.Item onSelect={() => signOutForm?.submit()}>
       <LogOutIcon aria-hidden="true" />Keluar

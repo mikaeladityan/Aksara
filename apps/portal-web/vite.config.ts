@@ -27,6 +27,7 @@ export default defineConfig(({ command, mode }) => {
     optimizeDeps: {
       include: [
         "@lucide/svelte/icons/*",
+        "@tanstack/svelte-query",
         "@aksara/ui > bits-ui",
         "@aksara/ui > clsx",
         "svelte-sonner",

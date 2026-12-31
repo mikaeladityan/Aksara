@@ -13,8 +13,9 @@
     email: string;
     collapsed: boolean;
     onToggle: () => void;
+    onSignedOut: () => void;
   };
-  let { name, email, collapsed, onToggle }: Props = $props();
+  let { name, email, collapsed, onToggle, onSignedOut }: Props = $props();
   const label = $derived(pageLabel(page.url.pathname));
 </script>
 
@@ -45,5 +46,5 @@
       <span aria-current="page" class="truncate font-bold">{label}</span>
     {/if}
   </nav>
-  <AccountMenu {name} {email} />
+  <AccountMenu {name} {email} {onSignedOut} />
 </header>

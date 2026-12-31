@@ -26,6 +26,23 @@ export const linkForm = z.object({
   password: z.string().min(1, "Isi password.").max(128, "Password maksimal 128 karakter."),
 }) satisfies z.ZodType<Omit<Body<"PortalGoogleLinkRequest">, "challenge_token">>;
 
+const changePasswordFields = z.object({
+  current_password: z
+    .string()
+    .min(1, "Isi password sekarang.")
+    .max(128, "Password maksimal 128 karakter."),
+  new_password: newPassword,
+}) satisfies z.ZodType<Body<"PortalChangePasswordRequest">>;
+// The repeat is a check of the form only: it never goes to the API.
+export const changePasswordForm = changePasswordFields
+  .extend({ repeat_password: z.string().min(1, "Ulangi password baru.") })
+  .refine((form) => form.new_password === form.repeat_password, {
+    path: ["repeat_password"],
+    message: "Password tidak sama.",
+  });
+
+export const endSessionForm = z.object({ id: z.uuid() });
+
 export const registerForm = z.object({ name, email }) satisfies z.ZodType<
   Body<"PortalRegistrationRequest">
 >;

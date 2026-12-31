@@ -3,6 +3,9 @@
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
 
+  import { signOutSubmit } from "./sign-out.ts";
+
+  let { onSignedOut }: { onSignedOut: () => void } = $props();
   let form = $state<HTMLFormElement | null>(null);
 
   export const submit = () => form?.requestSubmit();
@@ -13,5 +16,5 @@
   method="POST"
   action={resolve("/logout")}
   bind:this={form}
-  {@attach fromAction(enhance)}
+  {@attach fromAction(enhance, () => signOutSubmit(onSignedOut))}
 ></form>

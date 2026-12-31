@@ -13,5 +13,10 @@ export const NAVIGATION: NavGroup[] = [
 export const isWithin = (pathname: string, { href }: Pick<NavItem, "href">) =>
   pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
+/** Own-account pages sit in the account menu, not in the sidebar (DS-L06). */
+const MENU_PAGES = [{ label: "Akun saya", href: "/account" }];
+
 export const pageLabel = (pathname: string) =>
-  NAVIGATION.flatMap((group) => group.items).find((item) => isWithin(pathname, item))?.label;
+  [...NAVIGATION.flatMap((group) => group.items), ...MENU_PAGES].find((item) =>
+    isWithin(pathname, item),
+  )?.label;

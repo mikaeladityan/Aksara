@@ -1,5 +1,6 @@
 import type { Cookies } from "@sveltejs/kit";
 import { z } from "zod";
+import type { Preferences } from "#lib/components/shell/preferences.ts";
 
 // The only file that names a cookie (FS02).
 const SESSION = "__Host-portal-session";
@@ -59,8 +60,28 @@ export const writeGoogleLink = (cookies: Cookies, link: z.infer<typeof linkValue
   writeStep(cookies, GOOGLE_LINK, link);
 export const clearGoogleLink = (cookies: Cookies) => clear(cookies, GOOGLE_LINK);
 
+const YEAR_SECONDS = 365 * 24 * 60 * 60;
+
 /** The chosen theme. Only a known word goes into the page. */
 export function readTheme(cookies: Cookies): "light" | "dark" | "" {
   const theme = cookies.get("theme");
   return theme === "light" || theme === "dark" ? theme : "";
+}
+
+export const readSidebar = (cookies: Cookies): "open" | "collapsed" =>
+  cookies.get("sidebar") === "collapsed" ? "collapsed" : "open";
+
+export function writePreferences(cookies: Cookies, { theme, sidebar }: Preferences) {
+  const save = (name: string, value: string) =>
+    cookies.set(name, value, {
+      path: "/",
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      maxAge: YEAR_SECONDS,
+    });
+  // "system" is the absence of a choice: the page then has no class (DESIGN.md → Themes).
+  if (theme === "system") cookies.delete("theme", { path: "/", secure: true });
+  else if (theme) save("theme", theme);
+  if (sidebar) save("sidebar", sidebar);
 }
