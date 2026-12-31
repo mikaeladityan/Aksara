@@ -13,7 +13,7 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 - **Who:** a Pemilik who starts a Lembaga, and the Admin Lembaga, Operator, Pengajar, and Pengawas who join it.
 - **Outcome:** a Pemilik has a working team in the Portal without help of the Aksara team.
 - **Success signal:** the acceptance criteria pass in the UAT: a Lembaga with members in two roles, and no way into another Lembaga.
-- **Non-goals:** events, questions, participants, results, and billing. They are later modules.
+- **Non-goals:** events, questions, participants, results, and billing. They are later modules. MFA and the logo are stages 2 and 3 of this module.
 - **Affected:** the Portal session (it holds the active Lembaga), the Portal shell, the permission registry, and the mail jobs.
 
 ## Codebase findings
@@ -48,3 +48,9 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 ### Session 2026-12-31
 
 - PO1 to PO4 of `docs/prd/portal.md` are the start. PO4 is a proposal that needs the word of the owner.
+- Q: Who builds and reviews? → A: the roster of portal-auth: transport Orca; doc author this session; contract, be, and fe `claude:sonnet`; doc and code
+  reviewer `codex:gpt-6-luna` high; review cap 5; push and draft PR; no GitHub tracking (user)
+- Q: How is the module split? → A: three stages, each with its own plan and PR. Stage 1: create, members, roles, invitation, switch. Stage 2: MFA for the
+  Portal. Stage 3: object storage and the logo (user)
+- Q: Who must use MFA? → A: every member of a Lembaga, before the data of the Lembaga opens. A participant of an open event does not (user). Built in stage 2
+- Q: When does a Lembaga choose its exam address? → A: in the module event, when the domain is known (user)
