@@ -1,6 +1,6 @@
 # Design review: lembaga stage 1, round 1
 
-Reviewed commit: `4fa2e9b` · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktrees · Doc author: claude:opus-5.6
+Reviewed commit: `837ae1d` · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktrees · Doc author: claude:opus-5.6
 
 | Slice | Files | Verdict |
 |---|---|---|
@@ -22,3 +22,5 @@ Containment: both reviewer worktrees stayed at the reviewed commit with no chang
 - d2-F3, low, Consumer rule, `ui.md:52`: `tenant_name` has no source. **Accepted.** `api.md` names it.
 
 Limitations: static review of the docs. `schema_security.rs` still accepts only the Tenant policy; the plan changes it with ADR 0022.
+
+The commits got new ids on 2026-12-31, before the first push: `docs/product-context.md` moved behind the approval of the plan. The reviewed files did not change.

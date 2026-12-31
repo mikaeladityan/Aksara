@@ -1,6 +1,6 @@
 # Design review round 3 and plan review round 1: lembaga stage 1
 
-Reviewed commit: `f1ff560` · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktree · Author: claude:opus-5.6
+Reviewed commit: `be984a9` · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktree · Author: claude:opus-5.6
 
 Verdict DESIGN: REVISE · Verdict PLAN: REVISE. Finding r2-F1 of the design is fixed.
 
@@ -10,3 +10,5 @@ Verdict DESIGN: REVISE · Verdict PLAN: REVISE. Finding r2-F1 of the design is f
 - p1-F4, plan, low, N2: the migration changes three tables that exist, not two. **Accepted.** N2 names them.
 
 Limitations: static review. Containment: the reviewer worktree stayed at the reviewed commit with no changed file.
+
+The commits got new ids on 2026-12-31, before the first push: `docs/product-context.md` moved behind the approval of the plan. The reviewed files did not change.

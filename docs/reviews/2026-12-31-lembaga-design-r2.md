@@ -1,6 +1,6 @@
 # Design review: lembaga stage 1, round 2
 
-Reviewed commit: `e9061e6` (delta since `4fa2e9b`) · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktree · Doc author: claude:opus-5.6
+Reviewed commit: `81a4093` (delta since `837ae1d`) · Reviewer: Codex CLI 0.180.0, `gpt-6-luna`, effort high, Orca worktree · Doc author: claude:opus-5.6
 
 Verdict: REVISE
 
@@ -11,3 +11,5 @@ The five findings of round 1 are fixed.
 
 Limitations: static review of the docs.
 Containment: the reviewer worktree stayed at the reviewed commit with no changed file.
+
+The commits got new ids on 2026-12-31, before the first push: `docs/product-context.md` moved behind the approval of the plan. The reviewed files did not change.
