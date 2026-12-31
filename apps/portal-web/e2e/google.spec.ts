@@ -111,7 +111,9 @@ test("AC17, FU10 an account with a password links after it, and then asks nothin
   await expect(page).toHaveURL("/login/link");
   await checkAxe(page, "link page");
   await linkWithPassword(page, "salah salah salah");
-  await expect(page.getByText("Password salah.")).toBeVisible();
+  await expect(
+    page.getByText("Password salah. Setelah 5 kali salah, tunggu 15 menit"),
+  ).toBeVisible();
   await linkWithPassword(page, person.password);
   await expect(heading(page)).toHaveText(`Selamat datang, ${person.name}`);
 
@@ -160,6 +162,21 @@ test("AC23 a cancel at Google comes back to the sign-in with a notice", async ({
   await refused(page, GOOGLE.cancel, "google_cancelled", "Masuk dengan Google dibatalkan.");
 });
 
+test("AC23 a used Google return opened again says that the time ran out", async ({ page }) => {
+  const returned = page.waitForRequest((request) =>
+    request.url().includes("/login/google/callback"),
+  );
+  await signUpWithGoogle(page);
+  const callback = (await returned).url();
+  await signOut(page);
+
+  // The flow cookie is gone, as after Back in the browser.
+  await open(page, callback);
+  await expect(page).toHaveURL("/login?reason=link_expired");
+  await expect(page.getByText("Waktu habis. Masuk lagi dengan Google.")).toBeVisible();
+  expect(await sessionCookie(page)).toBeUndefined();
+});
+
 test("AC27 an address that Google does not own registers by mail first, then links", async ({
   page,
 }) => {
@@ -167,7 +184,7 @@ test("AC27 an address that Google does not own registers by mail first, then lin
   await open(page, "/login");
   await withGoogle(page, GOOGLE.outsider);
   await expect(page).toHaveURL("/register?reason=google_confirm");
-  await expect(page.getByText("Konfirmasi email ini dulu.")).toBeVisible();
+  await expect(page.getByText("Email akun Google Anda perlu dikonfirmasi.")).toBeVisible();
   expect(await sessionCookie(page)).toBeUndefined();
   expect(countAccounts(email)).toBe(0);
 
