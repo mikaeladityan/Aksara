@@ -45,6 +45,10 @@ erDiagram
         timestamptz window_started_at
         smallint sent_count
     }
+    MAIL_DELIVERIES {
+        uuid mail_id PK
+        timestamptz claimed_at
+    }
     PORTAL_SESSIONS {
         uuid id PK "the token sid"
         uuid account_id FK
@@ -65,6 +69,7 @@ erDiagram
 | `portal_registrations` | An open registration. No account yet | `UNIQUE (email)`; `CHECK expires_at > requested_at` | `(requested_at)` for the purge | planned |
 | `portal_password_resets` | The one open reset of an account | PK `account_id`; `UNIQUE (id)`; `CHECK expires_at > requested_at` | `(expires_at)` for the purge | planned |
 | `portal_mail_requests` | Dedupe and hourly limit of mails (BR21, BR27). Also written for an unknown email, so both cases cost the same | PK `(kind, email_hash)`; `CHECK kind`; `CHECK sent_count >= 1` | `(last_sent_at)` for the purge | planned |
+| `mail_deliveries` | Platform table: one row per mail that left or may have left (J03). No address, no text | PK `mail_id` | `(claimed_at)` for the purge | planned |
 | `portal_sessions` | Revocable session | as `admin_sessions` | as `admin_sessions` | planned |
 
 ## Normalization
@@ -76,6 +81,7 @@ erDiagram
 | `portal_registrations` | `id`, `email` | – | BCNF |
 | `portal_password_resets` | `account_id`, `id` | – | BCNF |
 | `portal_mail_requests` | `(kind, email_hash)` | – | BCNF |
+| `mail_deliveries` | `mail_id` | – | BCNF |
 | `portal_sessions` | `id` | `expires_at` is a stored limit, as in `admin_sessions` | 3NF |
 
 ## Delete strategy (D11)
@@ -86,6 +92,7 @@ erDiagram
 | `portal_registrations` | hard | on confirmation, on a Google sign-up of that email, or 7 days after `requested_at` (BR24) | Personal data of a person without an account |
 | `portal_password_resets` | hard | on use, or in the daily purge after `expires_at` | Short-lived |
 | `portal_mail_requests` | hard | daily purge, 1 day after `last_sent_at`; longer than both windows | A counter, no history |
+| `mail_deliveries` | hard | daily purge, 30 days after `claimed_at`; longer than any retry of the queue | A guard, no history |
 | `portal_sessions` | hard | 30 days after the end | as `admin_sessions` |
 
 ## Data rules

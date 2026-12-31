@@ -15,6 +15,8 @@ real job of the worker.
   hash of one. Deleting or renewing the row kills the link.
 - **Mail goes out through SMTP from the worker** (`lettre` with rustls), in plain text. Any provider with SMTP works.
   Local development uses Mailpit.
+- **A mail leaves at most once.** The worker claims the mail id in `mail_deliveries` before the send. A lost mail is better than a
+  double one here, because the person can ask again. A mail that must arrive needs another decision.
 - **The API talks to Google, not the BFF.** Only the API holds the client secret. The flow uses the authorization code
   with PKCE, `state`, and `nonce`. The browser holds the flow only as a sealed cookie.
 - **The ID token comes straight from the token endpoint over TLS.** The API then checks `iss`, `aud`, `exp`, and `nonce`, but

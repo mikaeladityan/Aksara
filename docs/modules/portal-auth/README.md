@@ -154,6 +154,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | AB14 | Replayed registration | Send `POST /portal/auth/registrations` twice in a row, then 10 times in parallel, for a new and for a known email | One mail each; the first link still works | S11, T08, BR27 | – | planned |
 | AB15 | Replayed reset request | The same for `POST /portal/auth/password-resets` | One mail; the first link still works | S11, T08, BR27 | – | planned |
 | AB16 | Replayed reset save | Send `POST /portal/auth/password-resets/confirm` twice, then 10 times in parallel | One change and one notice; the others get 404 `link_invalid` | S11, T08, BR13 | – | planned |
+| AB17 | Repeated mail job | Run one mail job twice, 10 times in parallel, and after a crash behind the SMTP answer | One mail; after a clear refusal the retry sends one | J03, S11, T08 | – | planned |
 | AB13 | Foreign session | End or read a session of another account | 404; not in the list | S05 | – | planned |
 | AB11 | Open redirect | A foreign address in `redirect`, also through the Google flow | The home page opens | FS04 | – | planned |
 
@@ -169,7 +170,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | S15 | Lock per account (BR8), mails per email (BR21, BR27) in `portal_mail_requests`, and a Redis counter per address (BR22). The row holds a hash of the email | A school shares one address, so the address limit is high |
 | S20 | Audience of its own for the session, both mail links, the Google flow, and the link challenge | A token of one step never opens another |
 | S25 | No link token in the database; the row id is sealed (ADR 0021) | A stolen database opens no account |
-| J03 | The queue holds one job per outbox id. A retry runs only after a failed send, with the outbox id as the stable `Message-ID` | SMTP has no idempotency key. A crash between the SMTP answer and the end of the job can send one mail twice; both hold a link to the same row. The owner accepts this rest in the start bundle |
+| J03, S11 | Each mail leaves at most once. The worker inserts the mail id into `mail_deliveries` before it talks to SMTP. An existing row stops the job. A clear refusal of the server deletes the row, so the retry sends. A crash or an unclear answer keeps it. Tests: AB17 | SMTP has no idempotency key, and the provider is still open. A lost mail costs one more click after 60 seconds, and the notice of a reset can be lost in a crash |
 | D11 | See `data.md` | – |
 | H06 | Additive contract | New route group |
 
@@ -184,7 +185,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | C5 | Data, lifecycle, delete strategy | Clear | Personal data; BR24 |
 | C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
 | C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
-| C8 | Edge, failure, and abuse cases | Clear | AB1–AB16 |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB17 |
 | C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
 | C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
 | C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |

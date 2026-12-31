@@ -38,6 +38,7 @@ sequenceDiagram
     A->>A: take the mail slot, write the row with a new id, outbox (one transaction)
     A-->>W: 202, always the same
     Q->>Q: load the row by id, stop when it is gone
+    Q->>Q: claim the mail id, stop when it is taken
     Q->>Q: seal the id into a token, build the link from PORTAL_ORIGIN
     Q->>U: mail over SMTP
     U->>W: open the link (GET)
@@ -50,7 +51,8 @@ sequenceDiagram
 - Registration and reset answer after the same minimum time (300 ms), so a known email is not faster or slower (AB2).
 - The mail never holds the typed name: a stranger could write an advertisement into it (AB12).
 - A blocked mail slot (BR21, BR27) writes nothing else, so the older link stays alive.
-- The mail carries the outbox id as its `Message-ID`. A retry follows only a failed send (J03, README → SOP decisions).
+- Each mail has an id in its job payload. The worker claims it in `mail_deliveries` in its own short transaction, then sends. A clear
+  refusal frees the claim and the queue tries again. A crash or an unclear answer keeps the claim: no second mail (J03, AB17).
 
 ## Google
 
@@ -92,10 +94,10 @@ The name comes from Google, cut to 120 characters. Without a name, the part befo
 
 | Name | Trigger | Idempotency key | Retry | Status |
 |---|---|---|---|---|
-| `portal_auth.confirmation_mail` | outbox after a registration | outbox id | platform default; stops when the row is gone | planned |
-| `portal_auth.account_exists_mail` | outbox after a registration of a known email | outbox id | platform default | planned |
-| `portal_auth.reset_mail` | outbox after a reset request | outbox id | platform default; stops when the row is gone | planned |
-| `portal_auth.password_changed_mail` | outbox after a finished reset | outbox id | platform default | planned |
+| `portal_auth.confirmation_mail` | outbox after a registration | mail id in `mail_deliveries` | platform default; stops when the row is gone | planned |
+| `portal_auth.account_exists_mail` | outbox after a registration of a known email | mail id in `mail_deliveries` | platform default | planned |
+| `portal_auth.reset_mail` | outbox after a reset request | mail id in `mail_deliveries` | platform default; stops when the row is gone | planned |
+| `portal_auth.password_changed_mail` | outbox after a finished reset | mail id in `mail_deliveries` | platform default | planned |
 | `retention.portal_auth` | daily schedule | none, `DELETE` by predicate | next run | planned |
 
 No other module calls this module. Later modules take the Portal actor from the extractor.
