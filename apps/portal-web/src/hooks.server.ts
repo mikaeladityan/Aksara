@@ -1,9 +1,8 @@
-import { ApiError, GENERIC, unwrap } from "@aksara/web-core/api-error";
+import { ApiError, frameworkText, GENERIC, unwrap } from "@aksara/web-core/api-error";
 import { log } from "@aksara/web-core/log";
 import type { RequestEvent } from "@sveltejs/kit";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { z } from "zod";
-import { frameworkText } from "#lib/error-text.ts";
 import { type Api, createApi } from "#lib/server/api.ts";
 import type { Actor } from "#lib/server/actor.ts";
 import { clearSession, readSession, readTheme } from "#lib/server/session.ts";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from "@aksara/ui/ui/button";
   import { resolve } from "$app/paths";
-  import { NOT_FOUND } from "#lib/error-text.ts";
+  import { NOT_FOUND } from "@aksara/web-core/api-error";
 
   type Props = { status: number; message?: string; requestId?: string };
   let { status, message, requestId }: Props = $props();

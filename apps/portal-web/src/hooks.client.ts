@@ -1,6 +1,6 @@
 import type { HandleClientError } from "@sveltejs/kit/hooks";
 import { z } from "zod";
-import { frameworkText } from "#lib/error-text.ts";
+import { frameworkText } from "@aksara/web-core/api-error";
 
 // Zod compiles schemas with `new Function`. The CSP forbids that, and each try would send a report.
 z.config({ jitless: true });

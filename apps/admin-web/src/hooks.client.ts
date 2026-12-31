@@ -1,10 +1,12 @@
+import { frameworkText } from "@aksara/web-core/api-error";
 import type { HandleClientError } from "@sveltejs/kit/hooks";
 import { z } from "zod";
 
 // Zod compiles schemas with `new Function`. The CSP forbids that, and each try would send a report.
 z.config({ jitless: true });
 
-export const handleError: HandleClientError = ({ kind }) => {
+export const handleError: HandleClientError = ({ kind, error }) => {
+  if (kind === "framework") return { message: frameworkText(error.status) };
   if (kind !== "unknown") return;
   // Report the route and the build here, without the text of the error: it can quote user data (FS11).
   return {

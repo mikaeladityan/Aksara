@@ -1,6 +1,10 @@
 import { property, stringProperty } from "./record.ts";
 
 export const GENERIC = "Terjadi kesalahan di server. Coba lagi.";
+export const NOT_FOUND = "Halaman tidak ditemukan";
+
+/** SvelteKit writes its own errors in English. This text replaces that one. */
+export const frameworkText = (status: number) => (status === 404 ? NOT_FOUND : GENERIC);
 
 /** Common codes of the API and their text. A feature maps its own codes (FS06). */
 const TEXT: Record<string, string> = {
