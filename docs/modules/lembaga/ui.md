@@ -185,10 +185,11 @@ Texts of `/lembaga/members`:
 - Row actions: "Ubah peran", "Hapus", "Kirim ulang", "Tarik". Their dialogs repeat the full words: "Hapus anggota", "Tarik undangan".
 - Results: "Undangan dikirim.", "Undangan dikirim ulang.", "Undangan ditarik.", "Peran disimpan.", "Anggota dihapus."
 - A lost answer of an invite: "Status pengiriman belum pasti", with "Kirim Ulang" and "Periksa Data" (DS-M07).
+- `idempotency_key_reused` (the email or the roles changed after a lost answer): the same title, "Undangan pertama mungkin sudah terkirim. Periksa daftar undangan.", and "Periksa Data" only.
 
 ## Live updates
 
-No screen needs a channel. A switch, a leave, and a close tell the other tabs (`live-updates`, tab sync), which load again.
+No screen needs a channel. A switch, a leave, a close, and a change of the own roles tell the other tabs (`live-updates`, tab sync), which load again.
 
 ## States
 
