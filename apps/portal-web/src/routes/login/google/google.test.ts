@@ -22,6 +22,7 @@ const SESSION = "__Host-portal-session";
 const expiresAt = "2026-12-31T00:00:00Z";
 const authorization = "https://accounts.google.com/o/oauth2/v2/auth?client_id=x&state=s1";
 const failed = "/login?reason=google_failed";
+const expired = "/login?reason=link_expired";
 /** The sign-in keeps the return page, so a second try still ends there. */
 const failedBack = `${failed}&redirect=%2Faccount`;
 
@@ -40,9 +41,10 @@ const start = (search = "", cookies = cookieJar(), actor: object | null = null) 
 const written = (cookies: CookieJar, name: string) =>
   cookies.written.find((call) => call.name === name);
 
-test("the callback without a flow cookie goes to google_failed", async () => {
+// Back in the browser opens the return address again: the flow is used up, and Google is fine.
+test("the callback without a flow cookie goes to link_expired", async () => {
   const { requests } = fakeFetch({ status: 500 });
-  expect(await callback(undefined, cookieJar())).toEqual({ status: 303, location: failed });
+  expect(await callback(undefined, cookieJar())).toEqual({ status: 303, location: expired });
   expect(requests).toEqual([]);
 });
 
@@ -176,7 +178,7 @@ describe("callback", () => {
   });
 
   test.each([
-    [401, "google_flow_invalid", "google_failed", "AB5"],
+    [401, "google_flow_invalid", "link_expired", "AB5"],
     [503, "google_unavailable", "google_failed", "BR18"],
     [422, "google_email_unverified", "google_unverified", "AC16"],
     [422, "validation_failed", "google_failed", "AB5"],
@@ -229,7 +231,7 @@ describe("callback", () => {
     const { requests } = fakeFetch({ status: 500 });
     expect(await callback(undefined, cookieJar({ [FLOW]: "{not json" }))).toEqual({
       status: 303,
-      location: failed,
+      location: expired,
     });
     expect(requests).toEqual([]);
   });

@@ -15,6 +15,7 @@ import type { RequestHandler } from "./$types";
 const REASONS: Record<string, NoticeReason> = {
   google_email_unverified: "google_unverified",
   google_other_identity: "google_other",
+  google_flow_invalid: "link_expired",
 };
 
 const back = (reason: NoticeReason, target = "/") => withRedirect("/login", target, reason);
@@ -28,7 +29,9 @@ export const GET: RequestHandler = async (event) => {
   if (event.url.searchParams.has("error")) redirect(303, back("google_cancelled", target));
   const code = event.url.searchParams.get("code");
   const state = event.url.searchParams.get("state");
-  if (!flow || !code || !state) redirect(303, back("google_failed", target));
+  // No cookie: the flow ended, or it was used and the page came back with Back.
+  if (!flow) redirect(303, back("link_expired", target));
+  if (!code || !state) redirect(303, back("google_failed", target));
 
   let answer;
   try {
