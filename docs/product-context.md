@@ -43,6 +43,8 @@ a test, or UI text. They become configuration or data with an approved design.
 | Operator | Operator | role | A Portal user who manages participants, registration, and sessions |
 | Teacher | Pengajar | role | A Portal user who prepares questions, grades essays, and publishes results |
 | Proctor | Pengawas | role | A Portal user who watches a running session and gives extra time |
+| Member | Anggota | `Member` | A Portal user with one or more roles in a Lembaga |
+| Invitation | Undangan | `Invitation` | An open offer to one email to become a Member |
 | Participant | Peserta | `Participant` | A person who takes an exam, with a Portal account or with a participant number and a PIN |
 | Event | Kegiatan | `Event` | One exam activity with a participant list and a schedule |
 | Session | Sesi | `ExamSession` | One time slot of an Event. Never call a login session only "session" in exam code |
