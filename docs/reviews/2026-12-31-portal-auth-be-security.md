@@ -1,7 +1,7 @@
 ## Security Review — portal-auth, backend track
 
 Target: `e9c38ca..8754e67` (T1 to T8). Reviewer: the building session (`backend-security-review`).
-No finding is fixed in this launch. Each one waits for a disposition.
+Every finding was accepted on 2026-12-31. The disposition stands under each one.
 
 Routes reviewed: 15, all under `/portal`: registrations (+ `open`, `confirm`), login, logout,
 password-resets (+ `open`, `confirm`), google (`start`, `finish`, `link`), me, me/password,
@@ -24,26 +24,42 @@ None found.
    Fix (the owner decides, it changes BR17): read `hd`. When Google is not authoritative, do not create the
    account from Google; send the person to the registration by mail link. Smaller option: a finished reset
    of an account without a password also deletes its Google identity.
+   **Disposition: accepted.** Fixed in `58236b7` by rule BR28, decided by the owner on 2026-12-31: a new account needs a `@gmail.com`
+   address, or `email_verified` with `hd`; else 409 `google_confirm_email` and nothing is written. A known `sub` still
+   signs in, and an email with an account still gets the link challenge. Tests: AC27, AB18, Gmail and Workspace.
 2. **F2, low. `portal/auth/jobs.rs` (`classify`): a short mail outage loses mails (J05).**
    A refused mail retries at most 5 times with the short delay of apalis-redis, then goes to the dead set.
    The delay was not measured. Risk: the notice after a password reset (BR14) never arrives, so the owner of
    the account is not warned. A person can ask for a link again; nobody can ask for the notice again.
    Fix: measure the delay. Then give the mail queues a backoff that covers about one hour, or re-enqueue a
    refused mail through the outbox with `run_after`.
+   **Disposition: accepted.** Fixed in `005f938`. Measured before the fix, with the worker against a closed SMTP port:
+   4 sends in 8 seconds (pauses 2 s, 2 s, 4 s), then the dead set. Now a refused mail goes back to the outbox with
+   `run_after`: pauses 30 s, 1, 2, 4, 8, 16, and 30 minutes (8 sends in about 61 minutes), then the dead set. Seen with
+   the real worker: 30 s, 60 s, 120 s. The claim rule of J03 is unchanged. A link mail stops when its link ends.
+   A database error keeps the retry of the queue.
 3. **F3, low. `portal/auth/handlers*.rs` (`ClientIp`): the BFF routes do not require the BFF secret
    (S15, S24).** `docs/modules/portal-auth/api.md` says that a BFF route needs `x-bff-secret`. The code only
    ignores `x-client-ip` without it, as the Admin sign-in does. Risk: a direct caller of a public API can
    use the routes, limited by the socket address. Fix: either require the secret on the public `/portal/*`
    routes, or correct the sentence in `api.md`. The first one changes the contract.
+   **Disposition: accepted.** No code. The orchestrator corrected `api.md`: the routes ignore `x-client-ip` without the secret.
 4. **F4, low. Abuse case AB9 is only partly proven (T11, S03).** Tests cover the logs of the mail jobs and
    the `Debug` of a new session. No test reads `audit_logs` and `outbox_jobs` after the HTTP flows for an
    email, a token, or a Google code. The code review of the payloads found ids and counts only.
    Fix: one HTTP test that runs each flow and searches both tables for the email, the tokens, and the code.
+   **Disposition: accepted.** Fixed in `0f7a4f7`: `tests/it/portal_secrets.rs` runs each flow and searches `audit_logs` and
+   `outbox_jobs` for the emails, names, passwords, tokens, and Google codes. A planted leak made it fail.
 5. **F5, low. `portal/auth/tests.rs` (`one_of_two_parallel_password_changes_wins`): T07 asks for at least
    10 parallel calls.** The guard is the row lock with the password revision. Fix: run the test with 10 calls.
+   **Disposition: accepted.** Fixed in `06ac592`: 10 parallel calls, one success, one audit row. Without the revision check the test
+   fails with 10 successes.
 6. **F6, low. `portal/auth/google.rs` (`identity`): the email of Google is checked only for its length and an
    `@` (S23).** It is stored and later used as a mail recipient. Risk: low, the token comes from Google over
    TLS. Fix: validate it with the same email check as the request DTOs, and answer `google_flow_invalid`.
+
+   **Disposition: accepted.** Fixed in `58236b7`: the Google email passes `validate_email`, the check of the request DTOs, else
+   `google_flow_invalid`.
 
 ### Coverage (owasp.md)
 
