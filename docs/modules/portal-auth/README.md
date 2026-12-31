@@ -51,8 +51,8 @@ password without help. Every later Portal module needs this account (`docs/prd/p
 
 | Data | Purpose | Kept | Who receives it |
 |---|---|---|---|
-| Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; the SMTP provider receives the email address and the name |
-| Name and email of an open registration | send the confirmation link | 7 days | the SMTP provider |
+| Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; the SMTP provider receives the email address, never the name |
+| Name and email of an open registration | send the confirmation link | 7 days | the SMTP provider receives the email address, never the name |
 | Hash of an email that asked for a mail | limit the mails (BR21, BR27) | 1 day | nobody |
 | Google `sub` | recognize the Google identity | until the account is deleted | nobody |
 
