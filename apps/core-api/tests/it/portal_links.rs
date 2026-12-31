@@ -11,7 +11,7 @@ use std::{sync::Arc, time::Duration};
 
 use axum::{
     body::Body,
-    http::{Method, Request, StatusCode, header},
+    http::{HeaderMap, Method, Request, StatusCode, header},
     response::Response,
 };
 use core_api::config::Config;
@@ -126,6 +126,15 @@ async fn pass_a_minute(pool: &PgPool) {
     .execute(pool)
     .await
     .unwrap();
+}
+
+/// All that a caller can compare: status, headers, and body. The request id is random per
+/// request, so it is left out.
+async fn whole_answer(res: Response) -> (StatusCode, HeaderMap, Vec<u8>) {
+    let (mut head, body) = res.into_parts();
+    assert!(head.headers.remove("x-request-id").is_some());
+    let body = axum::body::to_bytes(body, 1024).await.unwrap();
+    (head.status, head.headers, body.to_vec())
 }
 
 async fn assert_link_invalid(res: Response) {
@@ -259,6 +268,19 @@ async fn a_known_email_gets_the_normal_answer_and_the_account_exists_mail(pool: 
 }
 
 #[sqlx::test]
+async fn a_registration_answers_the_same_for_a_known_and_an_unknown_email(pool: PgPool) {
+    // BR5, AB2, S15
+    let app = TestApp::new(pool).await;
+    app.seed_portal_account(EMAIL, true).await;
+
+    let known = whole_answer(register(&app, EMAIL).await).await;
+    let unknown = whole_answer(register(&app, "nobody@example.test").await).await;
+
+    assert_eq!(known.0, StatusCode::ACCEPTED);
+    assert_eq!(known, unknown);
+}
+
+#[sqlx::test]
 async fn a_reset_answers_the_same_for_a_known_and_an_unknown_email(pool: PgPool) {
     // AC9, BR11, AB2
     let app = TestApp::new(pool.clone()).await;
@@ -267,8 +289,9 @@ async fn a_reset_answers_the_same_for_a_known_and_an_unknown_email(pool: PgPool)
     let known = ask_reset(&app, " BUDI@example.test ").await;
     let unknown = ask_reset(&app, "nobody@example.test").await;
 
-    assert_eq!(known.status(), StatusCode::ACCEPTED);
-    assert_eq!(unknown.status(), StatusCode::ACCEPTED);
+    let known = whole_answer(known).await;
+    assert_eq!(known.0, StatusCode::ACCEPTED);
+    assert_eq!(known, whole_answer(unknown).await);
     let sent = mails(&pool, RESET_MAIL).await;
     assert_eq!(sent.len(), 1);
     let reset: Uuid = sqlx::query_scalar("SELECT id FROM portal_password_resets")
