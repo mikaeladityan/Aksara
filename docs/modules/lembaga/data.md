@@ -94,8 +94,9 @@ A later module with a table of a Lembaga joins the deletion of BR21, with its te
   - *Create* has no row to lock. It inserts the Lembaga and its first member in one transaction, and the seat key decides a race (BR2).
   - *Switch* writes only the session and the account of the caller. It reads the membership and the state without a lock: when a close or a removal wins later, the next
     request gets 404 `not_a_member`.
-- **One Pemilik stays (BR6).** A deferred trigger on `portal_members` refuses a commit that leaves an existing Lembaga without a Pemilik. The trigger takes no lock of
-  its own, so it cannot deadlock like the guard of the Admin accounts did. It accepts the commit when the `tenants` row is gone.
+- **One Pemilik stays (BR6).** A deferred trigger on `portal_members` refuses a commit that leaves an existing Lembaga without a Pemilik. The trigger
+  first locks the `tenants` row with `FOR NO KEY UPDATE`, so two commits decide one after the other. Every write of the service holds this lock already, so the lock order
+  stays. It accepts the commit when the `tenants` row is gone.
 - **A close clears every pointer to the Lembaga** in `portal_sessions` and `portal_accounts`, in its transaction. So no sign-in points to a Lembaga that the deletion
   job removes.
 - **The deletion is one transaction per Lembaga:** `begin_tenant`, lock the row, check again that it is closed for more than 30 days, then delete the sends, the
