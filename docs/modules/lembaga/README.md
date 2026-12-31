@@ -181,6 +181,7 @@ Out of scope:
 | D13 | A deferred trigger for BR6, a unique seat for BR2 | A service check alone loses a race |
 | D10, FD04 | Members and invitations are `paged`, 20 rows, without a search | user; a search on names comes when a Lembaga needs it |
 | S11 | `Idempotency-Key` on create, invite, and send again. Accept, decline, leave, and close need none: each changes a state once under the lock of the Lembaga, and a replay gets 404 or 409 without a second effect (AB6, AB17) | Two Lembaga may share a name, and a mail is an external effect |
+| S11 | The stored request hash holds the active Lembaga. The same key in another Lembaga is refused, and never answers with the data of the first one | The key belongs to one account across Lembaga |
 | S14 | A reason for a change of roles, a removal, and a close. Nobody removes the own membership with this action | user (BR25) |
 | S15 | The slot of one address (60 seconds, 3 an hour) and a limit per client address on invite and send again | AB13; the numbers of portal-auth BR21 |
 | S22 | At most 100 rows for the two lists of an account | A person with more needs another screen |

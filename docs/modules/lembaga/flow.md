@@ -15,7 +15,7 @@ stateDiagram-v2
 | Transition | Who | Guard | Side effects |
 |---|---|---|---|
 | create | Portal user | a free `owner_slot` | member with Pemilik, active Lembaga of the session, audit |
-| close | Pemilik | the typed name equals the name | open invitations end, one mail per Pemilik through the outbox, audit with the reason |
+| close | Pemilik | the typed name equals the name | open invitations end, no session and no account points to the Lembaga any more, one mail per Pemilik through the outbox, audit with the reason |
 | reopen | Pemilik | closed for at most 30 days, checked again under the lock | audit; ended invitations stay ended |
 | delete | worker | closed for more than 30 days, checked again under the lock | invitations, sends, members, then the Lembaga; audit |
 

@@ -83,7 +83,9 @@ A later module with a table of a Lembaga joins the deletion of BR21, with its te
 
 ## Data rules
 
-- **Every write locks the Lembaga first.** A write of the profile, a member, or an invitation, an accept, and a decline start with `SELECT … FROM tenants … FOR UPDATE`.
+- **Every write locks the Lembaga first.** A write of the profile, a member, or an invitation, an accept, and a decline start with `SELECT … FROM tenants … FOR NO KEY UPDATE`.
+  Two writes still wait for each other. A sign-in does not wait: its new session points to the last Lembaga, and that foreign key takes only a key lock. With
+  `FOR UPDATE`, an accept and a sign-in of the same account would deadlock.
   Then, in the same transaction, they read `closed_at` and the own membership again. A closed Lembaga or a lost right refuses the write (AB10, AB15). The check
   before the lock is not enough.
 - **Three writes differ:**
@@ -94,6 +96,8 @@ A later module with a table of a Lembaga joins the deletion of BR21, with its te
     request gets 404 `not_a_member`.
 - **One Pemilik stays (BR6).** A deferred trigger on `portal_members` refuses a commit that leaves an existing Lembaga without a Pemilik. The trigger takes no lock of
   its own, so it cannot deadlock like the guard of the Admin accounts did. It accepts the commit when the `tenants` row is gone.
+- **A close clears every pointer to the Lembaga** in `portal_sessions` and `portal_accounts`, in its transaction. So no sign-in points to a Lembaga that the deletion
+  job removes.
 - **The deletion is one transaction per Lembaga:** `begin_tenant`, lock the row, check again that it is closed for more than 30 days, then delete the sends, the
   invitations, the members, and the `tenants` row. Every foreign key to `tenants` in these tables is `RESTRICT`, so a forgotten table stops the deletion.
 - **At most 3 as Pemilik (BR2).** The service picks a free `owner_slot`. In a race the unique key refuses the loser, who gets `owner_limit` or one more try.
