@@ -156,6 +156,8 @@ There is no search in stage 1. A name or an email never goes into the URL (FS11)
 | change roles, remove, leave | 409 `last_owner`, `owner_limit`, `stale_version` → form message |
 | close | 422 `name_mismatch` → the name field |
 
+Under each field "Alasan": "Jangan tulis nama atau email." An `@` in a reason gives the field error "Hapus email dari alasan."
+
 ## Messages
 
 | Code | Text |
