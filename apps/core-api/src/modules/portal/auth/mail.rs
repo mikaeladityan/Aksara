@@ -17,7 +17,7 @@ use super::repository;
 
 /// Why a mail job failed. No variant carries an address, a text, or a token (S03).
 #[derive(Debug, thiserror::Error)]
-pub(super) enum MailJobError {
+pub(crate) enum MailJobError {
     #[error("database error")]
     Database(#[from] sqlx::Error),
     #[error("the mail link could not be made")]
@@ -114,8 +114,18 @@ impl PortalMailService {
             .await
     }
 
+    /// The configured Portal address. Every link of a mail starts with it (AB10).
+    pub(crate) fn origin(&self) -> &str {
+        &self.origin
+    }
+
+    /// The email of an account, for a mail of another Portal module.
+    pub(crate) async fn account_email(&self, account_id: Uuid) -> sqlx::Result<Option<String>> {
+        repository::find_account_email(&self.db, account_id).await
+    }
+
     /// Puts a refused mail back in the outbox, to be sent after `pause`.
-    pub(super) async fn send_later<J: Serialize>(
+    pub(crate) async fn send_later<J: Serialize>(
         &self,
         queue: &str,
         job: &J,
@@ -127,7 +137,7 @@ impl PortalMailService {
     /// Claims the mail id, then sends (J03). Only a clear refusal gives the claim back, so the
     /// retry sends. A crash or an unknown outcome keeps it: a lost mail is better than
     /// a double one, because the person can ask again (ADR 0021).
-    async fn post(&self, mail_id: Uuid, mail: Mail) -> Result<(), MailJobError> {
+    pub(crate) async fn post(&self, mail_id: Uuid, mail: Mail) -> Result<(), MailJobError> {
         if !repository::claim_mail(&self.db, mail_id).await? {
             return Ok(());
         }

@@ -43,6 +43,27 @@ impl PortalSession {
     }
 }
 
+#[cfg(test)]
+impl PortalSession {
+    /// A session without its row, for a test that calls a service of another module.
+    pub(crate) fn for_tests(account_id: Uuid, email: &str) -> Self {
+        Self {
+            actor: PortalActor::new(account_id, [], false),
+            session_id: Uuid::nil(),
+            context: SessionContext {
+                session_id: Uuid::nil(),
+                account_id,
+                name: String::new(),
+                email: email.to_owned(),
+                has_password: true,
+                google_linked: false,
+                active_tenant_id: None,
+                needs_touch: false,
+            },
+        }
+    }
+}
+
 impl<S: Send + Sync> FromRequestParts<S> for PortalSession {
     type Rejection = AppError;
 

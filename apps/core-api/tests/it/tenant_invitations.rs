@@ -22,8 +22,8 @@ use uuid::Uuid;
 use crate::common::{
     TestApp, body_json,
     tenants::{
-        account, call, create, expect_code, in_tenant, my_tenants, seed_member, sign_in, switch,
-        wait_for_a_blocked_statement,
+        account, call, create, create_with_key, expect_code, in_tenant, my_tenants, new_tenant,
+        refresh_sessions, seed_member, sign_in, switch, wait_for_a_blocked_statement,
     },
 };
 
@@ -257,6 +257,50 @@ async fn a_replayed_invite_keeps_one_invitation(pool: PgPool) {
     assert_eq!(app.count("SELECT count(*) FROM outbox_jobs").await, 1);
 }
 
+/// Uses up the mail limit of the client address: a request without an address shares one bucket.
+async fn use_up_the_address_limit(app: &TestApp, owner: &Owner) {
+    // MAIL_IP_LIMIT is 60 an hour. The daily limit of BR8 answers first, so age the sends.
+    for k in 0..60 {
+        let response = invite(app, owner, &format!("fill{k}@example.test"), &["teacher"]).await;
+        if response.status() == StatusCode::TOO_MANY_REQUESTS {
+            assert_eq!(body_json(response).await["code"], "rate_limited", "{k}");
+            return;
+        }
+        sqlx::query("UPDATE portal_invitation_sends SET sent_at = now() - interval '25 hours'")
+            .execute(app.pool())
+            .await
+            .unwrap();
+    }
+}
+
+#[sqlx::test]
+async fn a_replay_passes_when_the_address_limit_is_used_up(pool: PgPool) {
+    // S11, T08: a replay sends no mail, so it takes nothing from the limit of the address.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let (invite_key, resend_key) = (Uuid::now_v7(), Uuid::now_v7());
+    let actor = (budi.token.as_str(), budi.tenant);
+    let first = invite_keyed(&app, actor, invite_key, SARI, &["teacher"]).await;
+    assert_eq!(first.status(), StatusCode::CREATED);
+    let first = body_json(first).await;
+    let id = Uuid::parse_str(first["id"].as_str().unwrap()).unwrap();
+    let again = resend(&app, &budi.token, budi.tenant, id, resend_key).await;
+    assert_eq!(again.status(), StatusCode::NO_CONTENT);
+    use_up_the_address_limit(&app, &budi).await;
+
+    let invite_replay = invite_keyed(&app, actor, invite_key, SARI, &["teacher"]).await;
+    let resend_replay = resend(&app, &budi.token, budi.tenant, id, resend_key).await;
+
+    assert_eq!(invite_replay.status(), StatusCode::CREATED);
+    assert_eq!(body_json(invite_replay).await, first);
+    assert_eq!(resend_replay.status(), StatusCode::NO_CONTENT);
+    let new_invite = invite(&app, &budi, "new@example.test", &["teacher"]).await;
+    let new_resend = resend(&app, &budi.token, budi.tenant, id, Uuid::now_v7()).await;
+    for response in [new_invite, new_resend] {
+        expect_code(response, StatusCode::TOO_MANY_REQUESTS, "rate_limited").await;
+    }
+}
+
 #[sqlx::test]
 async fn parallel_invites_with_one_key_keep_one_invitation(pool: PgPool) {
     // T08.
@@ -451,15 +495,16 @@ async fn an_invite_answers_the_same_for_every_email(pool: PgPool) {
 
     assert_eq!(known.status(), StatusCode::CREATED);
     assert_eq!(unknown.status(), StatusCode::CREATED);
-    let keys = |value: &Value| {
-        value
-            .as_object()
-            .map(|map| map.keys().cloned().collect::<Vec<_>>())
-    };
-    assert_eq!(
-        keys(&body_json(known).await),
-        keys(&body_json(unknown).await)
-    );
+    // Each invitation has its own id, email, and time of expiry; every other value is equal.
+    let mut known = body_json(known).await;
+    let mut unknown = body_json(unknown).await;
+    for answer in [&mut known, &mut unknown] {
+        let answer = answer.as_object_mut().unwrap();
+        for own in ["id", "email", "expires_at"] {
+            assert!(answer.remove(own).is_some(), "{own}");
+        }
+    }
+    assert_eq!(known, unknown);
 }
 
 #[sqlx::test]
@@ -505,10 +550,14 @@ async fn parallel_requests_keep_the_invitation_limit(pool: PgPool) {
         invite(&app, &budi, "d@example.test", &["teacher"]),
     );
 
-    let created = [&a, &b, &c, &d]
-        .iter()
-        .filter(|r| r.status() == StatusCode::CREATED)
-        .count();
+    let mut created = 0;
+    for response in [a, b, c, d] {
+        if response.status() == StatusCode::CREATED {
+            created += 1;
+        } else {
+            expect_code(response, StatusCode::TOO_MANY_REQUESTS, "invitation_limit").await;
+        }
+    }
     assert_eq!(created, 1);
     assert_eq!(
         app.count("SELECT count(*) FROM portal_invitation_sends")
@@ -864,6 +913,7 @@ async fn an_accept_against_a_withdrawal_ends_in_one_state(pool: PgPool) {
     } else {
         assert_eq!((status.as_str(), members), ("withdrawn", 1));
         assert_eq!(gone.status(), StatusCode::NO_CONTENT);
+        expect_code(taken, StatusCode::CONFLICT, "invitation_ended").await;
     }
 }
 
@@ -937,6 +987,11 @@ async fn seed_routes(app: &TestApp, n: usize) -> Seeded {
         .await;
         let other = lembaga(app, &format!("o{n}-{k}@example.test"), "Lain").await;
         invited(app, &other, &guest, &["teacher"]).await;
+        // Outside the 24 hours, so the daily limit of BR8 does not interfere.
+        sqlx::query("UPDATE portal_invitation_sends SET sent_at = now() - interval '25 hours'")
+            .execute(app.pool())
+            .await
+            .unwrap();
     }
     let target = invited(app, &owner, &format!("t{n}@example.test"), &["teacher"]).await;
     let wanted = invited(app, &owner, &guest, &["teacher"]).await;
@@ -973,6 +1028,7 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usiz
         )
     };
     listing().await; // warm-up
+    refresh_sessions(pool).await;
     let (response, list) = count_queries(listing()).await;
     assert_eq!(response.status(), StatusCode::OK);
     let (response, mine) = count_queries(own(app, &guest)).await;
@@ -1010,12 +1066,88 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usiz
 }
 
 #[sqlx::test]
-async fn each_invitation_route_runs_the_same_statements_for_1_and_10_rows(pool: PgPool) {
-    // T09. Ten, so that no daily limit interferes with the seed (BR8).
-    let app = TestApp::new(pool.clone()).await;
+async fn each_invitation_route_runs_the_same_statements_for_1_and_20_rows(pool: PgPool) {
+    // T09.
+    let app = TestApp::with_one_connection(pool.clone()).await;
 
     let one = route_statement_counts(&app, &pool, 1).await;
-    let ten = route_statement_counts(&app, &pool, 10).await;
+    let twenty = route_statement_counts(&app, &pool, 20).await;
 
-    assert_eq!(one, ten);
+    assert_eq!(one, twenty);
+}
+
+#[sqlx::test]
+async fn another_tenant_is_404_and_invisible(pool: PgPool) {
+    // AB1, T10: a live invitation id of another Lembaga.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let other = lembaga(&app, "dewi@example.test", "Lain").await;
+    let id = invited(&app, &other, SARI, &["teacher"]).await;
+
+    let again = resend(&app, &budi.token, budi.tenant, id, Uuid::now_v7()).await;
+    let gone = withdraw(&app, &budi.token, budi.tenant, id).await;
+
+    expect_code(again, StatusCode::NOT_FOUND, "not_found").await;
+    expect_code(gone, StatusCode::NOT_FOUND, "not_found").await;
+    assert_eq!(status_of(&pool, id).await, "open");
+    let list = in_tenant(
+        &app,
+        (Method::GET, INVITATIONS),
+        &budi.token,
+        budi.tenant,
+        None,
+    )
+    .await;
+    assert_eq!(body_json(list).await["items"], json!([]));
+}
+
+#[sqlx::test]
+async fn parallel_requests_never_give_a_fourth_seat(pool: PgPool) {
+    // T07, BR2, AB7: 10 creates, an accept, and a promotion of one account across two Lembaga.
+    let app = TestApp::new(pool.clone()).await;
+    let budi = budi(&app).await;
+    let dewi = lembaga(&app, "dewi@example.test", "Lain").await;
+    let invitation = invited(&app, &dewi, SARI, &["owner"]).await;
+    let (sari_id, sari) = account(&app, SARI).await;
+    create(&app, &sari, "Satu").await;
+    let teacher = seed_member(&pool, budi.tenant, sari_id, &["teacher"]).await;
+    let body = new_tenant("Balapan");
+    let creates = join_all((0..10).map(|_| create_with_key(&app, &sari, Uuid::now_v7(), &body)));
+    let promotion = json!({ "roles": ["owner"], "reason": "Tugas baru", "version": 1 });
+    let uri = format!("/portal/tenant/members/{teacher}/roles");
+
+    let (created, accepted, promoted) = tokio::time::timeout(Duration::from_secs(30), async {
+        tokio::join!(
+            creates,
+            accept(&app, &sari, invitation),
+            in_tenant(
+                &app,
+                (Method::PUT, &uri),
+                &budi.token,
+                budi.tenant,
+                Some(&promotion)
+            )
+        )
+    })
+    .await
+    .unwrap();
+
+    let mut taken = 0;
+    for response in created.into_iter().chain([accepted, promoted]) {
+        if response.status().is_success() {
+            taken += 1;
+        } else {
+            expect_code(response, StatusCode::CONFLICT, "owner_limit").await;
+        }
+    }
+    assert_eq!(taken, 2);
+    let slots: Vec<i16> = sqlx::query_scalar(
+        "SELECT owner_slot FROM portal_members
+          WHERE account_id = $1 AND owner_slot IS NOT NULL ORDER BY owner_slot",
+    )
+    .bind(sari_id)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(slots, [1, 2, 3]);
 }

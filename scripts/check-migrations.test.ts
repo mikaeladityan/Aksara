@@ -195,6 +195,14 @@ CREATE POLICY second ON exams FOR INSERT WITH CHECK (tenant_id = (SELECT nullif(
         const sql = swap(MEMBERS, "UNIQUE (account_id, owner_slot)", "UNIQUE (account_id)");
         expect(check(sql)).toEqual(["S09 portal_members: unique (account_id) does not start with tenant_id"]);
     });
+    test("the seat key is legal without a predicate only", () => {
+        const seat = "UNIQUE INDEX portal_members_seat_idx ON portal_members (account_id, owner_slot)";
+        const lock = "SET LOCAL lock_timeout = '5s';\n";
+        expect(check(MEMBERS, `${lock}CREATE ${seat};`)).toEqual([]);
+        expect(check(MEMBERS, `${lock}CREATE ${seat} WHERE owner_slot > 1;`)).toEqual([
+            "S09 portal_members: unique (account_id, owner_slot) does not start with tenant_id",
+        ]);
+    });
     test("an own-row policy does not replace the Tenant policy", () => {
         const sql = swap(MEMBERS, "CREATE POLICY portal_members_tenant", "-- CREATE POLICY portal_members_tenant");
         expect(check(sql)).toEqual(["D16 portal_members: no policy on app.tenant_id"]);

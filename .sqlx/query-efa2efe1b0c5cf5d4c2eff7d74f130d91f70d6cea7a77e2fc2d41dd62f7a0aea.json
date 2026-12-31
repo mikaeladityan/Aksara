@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM portal_invitation_sends WHERE tenant_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "efa2efe1b0c5cf5d4c2eff7d74f130d91f70d6cea7a77e2fc2d41dd62f7a0aea"
+}

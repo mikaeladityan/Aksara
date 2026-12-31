@@ -118,12 +118,17 @@ ALTER TABLE portal_invitation_sends FORCE ROW LEVEL SECURITY;
 CREATE POLICY portal_invitation_sends_tenant ON portal_invitation_sends
     USING (tenant_id = (SELECT nullif(current_setting('app.tenant_id', true), '')::uuid));
 
--- One Pemilik stays (BR6, D13). Deferred, so a swap inside one transaction passes. It takes no lock. A commit
--- that also removes the `tenants` row (the deletion job) passes.
+-- One Pemilik stays (BR6, D13). Deferred, so a swap inside one transaction passes. It locks the `tenants`
+-- row, so two commits check one after the other; the service already holds this lock. No row: the same
+-- commit removed the Lembaga (the deletion job), so it passes.
 CREATE FUNCTION portal_members_keep_owner() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM tenants WHERE id = OLD.tenant_id)
-       AND NOT EXISTS (SELECT 1 FROM portal_members WHERE tenant_id = OLD.tenant_id AND 'owner' = ANY (roles)) THEN
+    PERFORM 1 FROM tenants WHERE id = OLD.tenant_id FOR NO KEY UPDATE;
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+    -- A statement of its own, so it sees what the holder of the lock committed.
+    IF NOT EXISTS (SELECT 1 FROM portal_members WHERE tenant_id = OLD.tenant_id AND 'owner' = ANY (roles)) THEN
         RAISE EXCEPTION 'a Lembaga needs one Pemilik'
             USING ERRCODE = 'check_violation', CONSTRAINT = 'portal_members_last_owner_ck';
     END IF;

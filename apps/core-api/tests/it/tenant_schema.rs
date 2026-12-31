@@ -8,11 +8,13 @@
     reason = "test helpers: a failed seed or read must abort the test"
 )]
 
+use std::{pin::pin, time::Duration};
+
 use platform::db::{begin_account, begin_tenant};
 use sqlx::{AssertSqlSafe, PgPool};
 use uuid::Uuid;
 
-use crate::common::runtime_role_pool;
+use crate::common::{runtime_role_pool, tenants::wait_for_blocked_statements};
 
 /// (table, table-level privileges, columns with UPDATE).
 type Grants = (
@@ -322,6 +324,77 @@ async fn a_lembaga_never_stays_without_a_pemilik(pool: PgPool) {
     )
     .await
     .unwrap();
+}
+
+#[sqlx::test]
+async fn two_commits_that_each_remove_a_pemilik_never_both_pass(pool: PgPool) {
+    // BR6, D13. A second deferred trigger holds the first commit after its owner check.
+    let budi = account(&pool, "budi@example.test").await;
+    let sari = account(&pool, "sari@example.test").await;
+    let id = owned_tenant(&pool, budi, 1).await;
+    run(&pool, member_sql(id, sari, "{owner}", "1"))
+        .await
+        .unwrap();
+    run(
+        &pool,
+        format!(
+            "CREATE FUNCTION hold_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN
+                 IF OLD.account_id = '{budi}' THEN PERFORM pg_advisory_xact_lock(4713); END IF;
+                 RETURN NULL;
+             END $$;
+             CREATE CONSTRAINT TRIGGER zz_hold_commit AFTER DELETE ON portal_members
+                 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION hold_commit();"
+        ),
+    )
+    .await
+    .unwrap();
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(4713)")
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let mut first = pool.begin().await.unwrap();
+    let mut second = pool.begin().await.unwrap();
+    for (tx, account) in [(&mut first, budi), (&mut second, sari)] {
+        sqlx::query("DELETE FROM portal_members WHERE account_id = $1")
+            .bind(account)
+            .execute(&mut **tx)
+            .await
+            .unwrap();
+    }
+    let second_commit = async {
+        wait_for_blocked_statements(&pool, 1).await;
+        let mut commit = pin!(second.commit());
+        // Either the second commit ends while the first is held, or it waits for the first.
+        let early = tokio::select! {
+            result = &mut commit => Some(result),
+            () = wait_for_blocked_statements(&pool, 2) => None,
+        };
+        holder.commit().await.unwrap();
+        match early {
+            Some(result) => result,
+            None => commit.await,
+        }
+    };
+
+    let (first, second) = tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(first.commit(), second_commit)
+    })
+    .await
+    .unwrap();
+
+    let failed: Vec<sqlx::Error> = [first, second]
+        .into_iter()
+        .filter_map(Result::err)
+        .collect();
+    assert_eq!(failed.len(), 1, "exactly one commit succeeds: {failed:?}");
+    assert_eq!(
+        failed[0]
+            .as_database_error()
+            .and_then(sqlx::error::DatabaseError::constraint),
+        Some("portal_members_last_owner_ck")
+    );
 }
 
 #[sqlx::test]
