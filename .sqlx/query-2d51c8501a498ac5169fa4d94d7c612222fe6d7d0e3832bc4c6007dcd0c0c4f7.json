@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM portal_registrations WHERE requested_at < now() - interval '7 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "2d51c8501a498ac5169fa4d94d7c612222fe6d7d0e3832bc4c6007dcd0c0c4f7"
+}

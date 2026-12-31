@@ -36,6 +36,8 @@ pub(super) type PortalActor = Actor<()>;
 /// (BR9).
 const IDLE_SECS: i64 = 12 * 60 * 60;
 const ABSOLUTE_SECS: i64 = 7 * 24 * 60 * 60;
+/// A dead session stays this many days before the purge deletes it (D11).
+const SESSION_RETENTION_DAYS: i32 = 30;
 /// Live sessions per account (BR10).
 const MAX_LIVE_SESSIONS: i64 = 10;
 /// Wrong passwords before a lock, and the lock time (BR8).
@@ -178,6 +180,14 @@ impl PortalAuthService {
         let session = open_session(&mut tx, &actor, &input.client, "password").await?;
         tx.commit().await?;
         self.signed_in(&session)
+    }
+
+    /// Deletes the rows past their limit (D11, BR24). Returns the count. Each table is one
+    /// statement, so a repeated or a partial run is safe (J03).
+    pub(crate) async fn purge_expired(&self) -> Result<u64, AppError> {
+        repository::purge_expired(&self.db, SESSION_RETENTION_DAYS)
+            .await
+            .map_err(db::app_error)
     }
 
     /// Turns a bearer token into the caller. Any failure is `Unauthorized`.
@@ -393,7 +403,8 @@ async fn record_failure(
     Ok(failure)
 }
 
-/// Stores the new session, ends the sessions above the cap (BR10), and audits the sign-in. The
+/// Stores the new session, ends the sessions above the cap (BR10), and audits the sign-in in one row
+/// that names the ended sessions (S02). The
 /// caller holds the lock of the account row. `method` says how the person proved the account.
 async fn open_session(
     conn: &mut PgConnection,
@@ -418,8 +429,13 @@ async fn open_session(
         },
     )
     .await?;
-    repository::revoke_sessions_above(conn, actor.user_id(), MAX_LIVE_SESSIONS).await?;
-    let payload = serde_json::json!({ "session_id": session.id, "method": method });
+    let ended = repository::revoke_sessions_above(conn, actor.user_id(), MAX_LIVE_SESSIONS).await?;
+    let mut payload = serde_json::json!({ "session_id": session.id, "method": method });
+    if !ended.is_empty()
+        && let Some(fields) = payload.as_object_mut()
+    {
+        fields.insert("ended_session_ids".to_owned(), serde_json::json!(ended));
+    }
     let action = "portal_auth.login";
     record(conn, actor, action, actor.user_id(), Some(payload)).await?;
     Ok(session)

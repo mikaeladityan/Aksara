@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use platform::{
     auth::{SecretSealer, TokenCodec},
+    mail::SmtpMailer,
     oidc::CodeExchanger,
     rate_limit::{RateLimitStore, RedisRateLimitStore},
 };
@@ -14,7 +15,7 @@ use crate::{
     config::Config,
     modules::{
         admin::{accounts::AdminAccountsService, auth::AdminAuthService},
-        portal::auth::{GoogleSignIn, PortalAuthService},
+        portal::auth::{GoogleSignIn, PortalAuthService, PortalMailService},
     },
 };
 
@@ -28,6 +29,7 @@ pub struct AppState {
     pub(crate) admin_auth: AdminAuthService,
     pub(crate) admin_accounts: AdminAccountsService,
     pub(crate) portal_auth: PortalAuthService,
+    pub(crate) portal_mail: PortalMailService,
     pub(crate) readiness: ReadinessCache,
 }
 
@@ -38,7 +40,14 @@ impl AppState {
         let tokens = TokenCodec::new(&config.token_key)?;
         let mfa_sealer = config.mfa_sealer()?;
         let limiter: Arc<dyn RateLimitStore> = Arc::new(RedisRateLimitStore::new(redis.clone()));
+        let mailer = Arc::new(SmtpMailer::new(&config.smtp_url, &config.mail_from)?);
         Ok(Self {
+            portal_mail: PortalMailService::new(
+                db.clone(),
+                tokens.clone(),
+                mailer,
+                &config.portal_origin,
+            ),
             admin_auth: AdminAuthService::new(
                 db.clone(),
                 Arc::clone(&limiter),

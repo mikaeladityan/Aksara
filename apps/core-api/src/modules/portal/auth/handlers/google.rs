@@ -54,7 +54,7 @@ pub(in crate::modules::portal::auth) async fn portal_start_google(
         (status = 200, body = PortalGoogleFinishResponse),
         (status = 400, body = ErrorBody, description = "Not JSON, or an unknown field"),
         (status = 401, body = ErrorBody, description = "`google_flow_invalid`"),
-        (status = 409, body = ErrorBody, description = "`google_other_identity`"),
+        (status = 409, body = ErrorBody, description = "`google_other_identity`, or `google_confirm_email`: register by mail link first"),
         (status = 413, body = ErrorBody, description = "Body larger than 8 KiB"),
         (status = 422, body = ErrorBody, description = "`google_email_unverified`, or a bad field"),
         (status = 429, body = ErrorBody, headers(("retry-after" = String, description = "Seconds to wait")), description = "Limit per address"),

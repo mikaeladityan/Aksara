@@ -23,6 +23,9 @@ pub(super) enum PortalAuthError {
     /// BR18.
     #[error("Google did not verify the email")]
     GoogleEmailUnverified,
+    /// A new address that Google does not own (BR28).
+    #[error("confirm the email by the registration link first")]
+    GoogleConfirmEmail,
     /// The account or the identity is linked to another one (BR20, BR25).
     #[error("another Google identity is linked")]
     GoogleOtherIdentity,
@@ -35,6 +38,10 @@ pub(super) enum PortalAuthError {
     /// Redis is down, so the limit cannot be checked: the request fails closed.
     #[error("rate limit store unavailable")]
     LimitStoreUnavailable,
+    /// The password behind a mail link is too common. Its own variant: the field of that request is
+    /// `password`, not `new_password`.
+    #[error("the password is too common")]
+    LinkPasswordTooCommon,
     /// A wrong `current_password`. A field error, not a 401: the caller is signed in.
     #[error("current password is wrong")]
     WrongCurrentPassword,
@@ -80,6 +87,7 @@ impl From<PortalAuthError> for AppError {
             | PortalAuthError::GoogleUnavailable
             | PortalAuthError::GoogleFlowInvalid
             | PortalAuthError::GoogleEmailUnverified
+            | PortalAuthError::GoogleConfirmEmail
             | PortalAuthError::GoogleOtherIdentity
             | PortalAuthError::ChallengeExpired) => refusal(&err),
             PortalAuthError::LimitStoreUnavailable => AppError::ServiceUnavailable,
@@ -96,6 +104,11 @@ impl From<PortalAuthError> for AppError {
             PortalAuthError::SessionNotFound => AppError::NotFound("session not found".to_owned()),
             PortalAuthError::AccountNotFound => AppError::Unauthorized,
             PortalAuthError::Db(inner) => platform::db::app_error(inner),
+            PortalAuthError::LinkPasswordTooCommon => field_error(
+                "password",
+                "password_too_common",
+                "the password is too common",
+            ),
             PortalAuthError::Password(PasswordError::TooCommon) => field_error(
                 "new_password",
                 "password_too_common",
@@ -119,6 +132,7 @@ fn refusal(err: &PortalAuthError) -> AppError {
         PortalAuthError::GoogleEmailUnverified => {
             (StatusCode::UNPROCESSABLE_ENTITY, "google_email_unverified")
         }
+        PortalAuthError::GoogleConfirmEmail => (StatusCode::CONFLICT, "google_confirm_email"),
         PortalAuthError::GoogleOtherIdentity => (StatusCode::CONFLICT, "google_other_identity"),
         PortalAuthError::ChallengeExpired => (StatusCode::UNAUTHORIZED, "challenge_expired"),
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),

@@ -37,6 +37,30 @@ pub const ADMIN_PASSWORD_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$YxeDzyLedl
 /// The shared secret of the Portal BFF in `Config::for_tests`.
 pub const PORTAL_BFF_SECRET: &str = "test-only-portal-bff-secret-not-for-production";
 
+/// Collects the log output of one test. Give it to `capture_logs` as the writer.
+#[derive(Clone, Default)]
+pub struct LogSink(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl LogSink {
+    pub fn text(&self) -> String {
+        let bytes = self.0.lock().map(|out| out.clone()).unwrap_or_default();
+        String::from_utf8_lossy(&bytes).into_owned()
+    }
+}
+
+impl std::io::Write for LogSink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if let Ok(mut out) = self.0.lock() {
+            out.extend_from_slice(buf);
+        }
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
 pub struct TestApp {
     router: Router,
     tokens: TokenCodec,

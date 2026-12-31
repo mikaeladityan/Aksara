@@ -11,6 +11,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use subtle::ConstantTimeEq;
 use url::Url;
+use validator::ValidateEmail;
 
 use crate::config::{Config, GOOGLE_ISSUER};
 
@@ -35,6 +36,9 @@ pub(super) struct GoogleIdentity {
     /// Lower case.
     pub email: String,
     pub name: String,
+    /// A `gmail.com` address, or a Workspace one (`hd`). For any other, the verification of Google
+    /// can be older than the owner of the mailbox (BR28).
+    pub owns_address: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +66,8 @@ struct Claims {
     email_verified: Value,
     #[serde(default)]
     name: String,
+    #[serde(default)]
+    hd: String,
 }
 
 impl GoogleSignIn {
@@ -136,13 +142,15 @@ impl GoogleSignIn {
             return Err(ClaimError::UnverifiedEmail);
         }
         let email = claims.email.trim().to_lowercase();
-        let email_fits = (3..=254).contains(&email.chars().count()) && email.contains('@');
+        // The check of the request DTOs: the address is stored and gets mail (S23).
+        let email_fits = (3..=254).contains(&email.chars().count()) && email.validate_email();
         if !(1..=255).contains(&claims.sub.chars().count()) || !email_fits {
             return Err(ClaimError::Invalid);
         }
         Ok(GoogleIdentity {
             subject: claims.sub,
             name: display_name(&claims.name, &email),
+            owns_address: email.ends_with("@gmail.com") || !claims.hd.trim().is_empty(),
             email,
         })
     }

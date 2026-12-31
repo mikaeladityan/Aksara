@@ -87,7 +87,7 @@ impl PortalAuthService {
     /// Trades the code of Google for a session, a new account, or a link challenge.
     ///
     /// Errors: `GoogleFlowInvalid` for a forged, ended, or foreign return; `GoogleUnavailable`;
-    /// `GoogleEmailUnverified`; `GoogleOtherIdentity`; the limit errors.
+    /// `GoogleEmailUnverified`; `GoogleConfirmEmail`; `GoogleOtherIdentity`; the limit errors.
     pub(in crate::modules::portal::auth) async fn finish_google(
         &self,
         input: FinishGoogleInput,
@@ -204,6 +204,10 @@ impl PortalAuthService {
                 Some(_) => Err(PortalAuthError::GoogleOtherIdentity),
                 None => self.link_challenge(found.id, found.password_changed_at, identity),
             };
+        }
+        // Nothing is written: the mail link proves the address first (BR28).
+        if !identity.owns_address {
+            return Err(PortalAuthError::GoogleConfirmEmail);
         }
         let id = Uuid::now_v7();
         if !create_account(&mut tx, id, identity).await? {

@@ -28,13 +28,17 @@ redacted_debug!(Mail);
 /// Why a mail did not leave. No variant carries an address, a text, or the server reply (S03).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 pub enum MailError {
-    /// The server did not take the mail: a 4xx or 5xx reply, no connection, or an address that
-    /// cannot be written. A second try cannot make a double.
+    /// The server did not take the mail: a 4xx or 5xx reply, or no connection. A second try cannot
+    /// make a double.
     #[error("the mail was refused")]
     Refused,
     /// The server may have taken the mail: a lost connection, a timeout, or an unreadable reply.
     #[error("the outcome of the mail is unknown")]
     Unclear,
+    /// The mail cannot be written, for example a bad address. No server was asked, and a second try
+    /// gives the same answer.
+    #[error("the mail can never be sent")]
+    Invalid,
 }
 
 /// The mail server. `SmtpMailer` in production, `fakes::FakeMailer` in tests.
@@ -67,14 +71,14 @@ impl SmtpMailer {
     }
 
     async fn deliver(&self, mail: &Mail) -> Result<(), MailError> {
-        let to: Mailbox = mail.to.parse().map_err(|_| MailError::Refused)?;
+        let to: Mailbox = mail.to.parse().map_err(|_| MailError::Invalid)?;
         let message = Message::builder()
             .from(self.from.clone())
             .to(to)
             .subject(&mail.subject)
             .header(ContentType::TEXT_PLAIN)
             .body(mail.body.clone())
-            .map_err(|_| MailError::Refused)?;
+            .map_err(|_| MailError::Invalid)?;
         // A first connection without a message: when it fails, the server surely has no mail. The
         // SMTP library does not say at which step a send failed.
         let reachable = tokio::time::timeout(TIMEOUT, self.transport.test_connection()).await;
@@ -311,6 +315,20 @@ mod tests {
 
         assert!(!format!("{url_error:?}").contains("hunter2"));
         assert!(format!("{from_error}").contains("MAIL_FROM"));
+    }
+
+    #[tokio::test]
+    async fn an_address_that_cannot_be_written_is_invalid_and_asks_no_server() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("smtp://{}", listener.local_addr().unwrap());
+        let bad = Mail {
+            to: "not an address".to_owned(),
+            ..mail()
+        };
+
+        let result = mailer(&url).send(&bad).await;
+
+        assert!(matches!(result, Err(MailError::Invalid)), "{result:?}");
     }
 
     #[test]
