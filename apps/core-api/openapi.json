@@ -3568,7 +3568,7 @@
             }
           },
           "409": {
-            "description": "`google_other_identity`",
+            "description": "`google_other_identity`, or `google_confirm_email`: register by mail link first",
             "content": {
               "application/json": {
                 "schema": {

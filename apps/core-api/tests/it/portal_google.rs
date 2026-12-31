@@ -71,7 +71,7 @@ async fn post(app: &TestApp, uri: &str, body: Value) -> Response {
     app.send(request).await
 }
 
-/// The claims that Google sends for this flow.
+/// The claims that Google sends for this flow, of a Workspace address: Google owns it (BR17).
 fn claims(flow: &Flow, sub: &str, email: &str) -> Value {
     json!({
         "iss": "https://accounts.google.com",
@@ -81,6 +81,7 @@ fn claims(flow: &Flow, sub: &str, email: &str) -> Value {
         "sub": sub,
         "email": email,
         "email_verified": true,
+        "hd": "example.test",
         "name": "Budi Santoso",
     })
 }
@@ -260,6 +261,111 @@ async fn a_new_email_gets_an_account_and_a_session_without_a_mail(pool: PgPool) 
         ["google"]
     );
     assert_eq!(audit_methods(&pool, "portal_auth.login").await, ["google"]);
+}
+
+/// The claims of an address that Google does not own: verified, no `gmail.com`, no `hd`.
+fn without_hd(claims: &mut Value) {
+    claims.as_object_mut().unwrap().remove("hd");
+}
+
+#[sqlx::test]
+async fn a_new_address_that_google_does_not_own_creates_nothing(pool: PgPool) {
+    // AC27, BR28: the person confirms the email by mail link first.
+    let google = setup(pool.clone()).await;
+    sqlx::query(
+        "INSERT INTO portal_registrations (id, email, name, expires_at)
+         VALUES ($1, $2, 'Budi', now() + interval '1 day')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(EMAIL)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    for hd in [None, Some("")] {
+        let res = google
+            .sign_in_with(|c| {
+                without_hd(c);
+                if let Some(hd) = hd {
+                    c["hd"] = json!(hd);
+                }
+            })
+            .await;
+        assert_code(res, StatusCode::CONFLICT, "google_confirm_email").await;
+    }
+
+    assert_nothing_stored(&google).await;
+    let app = &google.app;
+    assert_eq!(
+        app.count("SELECT count(*) FROM portal_registrations").await,
+        1
+    );
+    for sql in [
+        "SELECT count(*) FROM audit_logs",
+        "SELECT count(*) FROM outbox_jobs",
+    ] {
+        assert_eq!(app.count(sql).await, 0, "{sql}");
+    }
+}
+
+#[sqlx::test]
+async fn an_old_google_identity_of_a_lost_company_address_opens_nothing(pool: PgPool) {
+    // AB18, S23: the address may have a new owner, and Google does not know it.
+    let google = setup(pool.clone()).await;
+
+    let flow = google.start().await;
+    let mut old = claims(&flow, "sub-old-owner", "name@company.test");
+    without_hd(&mut old);
+    google.answers("old", &old);
+    let res = google.finish(&flow, "old", flow.get("state")).await;
+
+    assert_code(res, StatusCode::CONFLICT, "google_confirm_email").await;
+    assert_nothing_stored(&google).await;
+}
+
+#[sqlx::test]
+async fn a_gmail_or_a_workspace_address_gets_an_account_at_once(pool: PgPool) {
+    // BR17
+    let google = setup(pool.clone()).await;
+
+    let flow = google.start().await;
+    let mut gmail = claims(&flow, "sub-gmail", "Budi@Gmail.com");
+    without_hd(&mut gmail);
+    google.answers("gmail", &gmail);
+    let gmail = google.finish(&flow, "gmail", flow.get("state")).await;
+    session(gmail).await;
+    session(google.sign_in("sub-workspace", "siti@company.test").await).await;
+
+    assert_eq!(
+        google
+            .app
+            .count("SELECT count(*) FROM portal_accounts")
+            .await,
+        2
+    );
+    // Only the exact domain: a look-alike is not Gmail.
+    let res = google
+        .sign_in_with(|c| {
+            without_hd(c);
+            c["sub"] = json!("sub-lookalike");
+            c["email"] = json!("budi@notgmail.com");
+        })
+        .await;
+    assert_code(res, StatusCode::CONFLICT, "google_confirm_email").await;
+}
+
+#[sqlx::test]
+async fn an_address_that_google_does_not_own_still_links_and_signs_in(pool: PgPool) {
+    // BR28: only the new account needs the proof. A known `sub` and an account are unchanged.
+    let google = setup(pool.clone()).await;
+    google.app.seed_portal_account(EMAIL, true).await;
+
+    let body = body_json(google.sign_in_with(without_hd).await).await;
+    assert_eq!(body["status"], "link_required", "{body}");
+    let challenge = body["challenge_token"].as_str().unwrap();
+    linked(google.link(challenge, ADMIN_PASSWORD).await).await;
+
+    session(google.sign_in_with(without_hd).await).await;
 }
 
 #[sqlx::test]
@@ -467,6 +573,11 @@ async fn claims_that_do_not_fit_are_refused(pool: PgPool) {
         ("sub", json!("x".repeat(256))),
         ("email", json!("")),
         ("email", json!("x".repeat(255))),
+        // The same check as the email of the request DTOs (S23).
+        ("email", json!("budi santoso@example.test")),
+        ("email", json!("@example.test")),
+        ("email", json!("budi@")),
+        ("email", json!("budi@@example.test")),
     ];
     for (key, value) in changes {
         let res = google.sign_in_with(|c| c[key] = value.clone()).await;

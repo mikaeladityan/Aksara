@@ -23,6 +23,9 @@ pub(super) enum PortalAuthError {
     /// BR18.
     #[error("Google did not verify the email")]
     GoogleEmailUnverified,
+    /// A new address that Google does not own (BR28).
+    #[error("confirm the email by the registration link first")]
+    GoogleConfirmEmail,
     /// The account or the identity is linked to another one (BR20, BR25).
     #[error("another Google identity is linked")]
     GoogleOtherIdentity,
@@ -80,6 +83,7 @@ impl From<PortalAuthError> for AppError {
             | PortalAuthError::GoogleUnavailable
             | PortalAuthError::GoogleFlowInvalid
             | PortalAuthError::GoogleEmailUnverified
+            | PortalAuthError::GoogleConfirmEmail
             | PortalAuthError::GoogleOtherIdentity
             | PortalAuthError::ChallengeExpired) => refusal(&err),
             PortalAuthError::LimitStoreUnavailable => AppError::ServiceUnavailable,
@@ -119,6 +123,7 @@ fn refusal(err: &PortalAuthError) -> AppError {
         PortalAuthError::GoogleEmailUnverified => {
             (StatusCode::UNPROCESSABLE_ENTITY, "google_email_unverified")
         }
+        PortalAuthError::GoogleConfirmEmail => (StatusCode::CONFLICT, "google_confirm_email"),
         PortalAuthError::GoogleOtherIdentity => (StatusCode::CONFLICT, "google_other_identity"),
         PortalAuthError::ChallengeExpired => (StatusCode::UNAUTHORIZED, "challenge_expired"),
         _ => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
