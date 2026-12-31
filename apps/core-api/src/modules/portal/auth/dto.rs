@@ -1,8 +1,13 @@
 //! Request and response bodies of `/portal/auth/*` and `/portal/me*`. Each name starts with
 //! `Portal`: the OpenAPI document keys schemas by name.
 
+mod google;
 mod links;
 
+pub use google::{
+    PortalGoogleFinishRequest, PortalGoogleFinishResponse, PortalGoogleLinkRequest,
+    PortalGoogleStartResponse,
+};
 pub use links::{
     PortalLinkRequest, PortalPasswordResetConfirmRequest, PortalPasswordResetRequest,
     PortalRegistrationConfirmRequest, PortalRegistrationDraft, PortalRegistrationRequest,

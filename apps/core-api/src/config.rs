@@ -14,6 +14,8 @@ use url::Url;
 
 /// Mailpit, the local mail server of a debug build (Local setup).
 const DEV_SMTP_URL: &str = "smtp://127.0.0.1:1025";
+/// The real Google (ADR 0021).
+pub const GOOGLE_ISSUER: &str = "https://accounts.google.com";
 const DEV_MAIL_FROM: &str = "Aksara <no-reply@aksara.test>";
 /// A registration and a reset answer no sooner than this, so a known address is not told apart by
 /// its time (AB2).
@@ -24,6 +26,8 @@ const MIN_MAIL_ANSWER: Duration = Duration::from_millis(300);
 pub struct GoogleClient {
     pub client_id: String,
     pub client_secret: SecretString,
+    /// Where Google lives (plan N2). Always the real one in a release build.
+    pub issuer: String,
 }
 
 redacted_debug!(GoogleClient);
@@ -111,6 +115,7 @@ fn portal_settings(
         (Some(client_id), Some(secret)) => Some(GoogleClient {
             client_id,
             client_secret: SecretString::from(secret),
+            issuer: google_issuer(release, get("GOOGLE_ISSUER"))?,
         }),
         (None, None) if !release => None,
         (id, _) => {
@@ -129,7 +134,7 @@ fn portal_settings(
         !release || is_encrypted(&smtp_url),
         "SMTP_URL must use smtps:// or smtp://...?tls=required"
     );
-    let origin = bare_origin(origin)?;
+    let origin = bare_origin("PORTAL_ORIGIN", origin)?;
     anyhow::ensure!(
         !release || origin.starts_with("https://"),
         "PORTAL_ORIGIN must use https://"
@@ -151,19 +156,29 @@ fn is_encrypted(smtp_url: &SecretString) -> bool {
     })
 }
 
-/// `scheme://host[:port]`, without a path, a query, or a login.
-fn bare_origin(raw: &str) -> anyhow::Result<String> {
-    let url = Url::parse(raw).context("PORTAL_ORIGIN is not an address")?;
+/// The real Google, or in a debug build the address of a fake one.
+fn google_issuer(release: bool, raw: Option<String>) -> anyhow::Result<String> {
+    let issuer = match raw {
+        Some(value) => bare_origin("GOOGLE_ISSUER", &value)?,
+        None => GOOGLE_ISSUER.to_owned(),
+    };
+    anyhow::ensure!(
+        !release || issuer == GOOGLE_ISSUER,
+        "GOOGLE_ISSUER must be {GOOGLE_ISSUER} in a release build"
+    );
+    Ok(issuer)
+}
+
+/// `scheme://host[:port]`, without a path, a query, or a login. `name` is the variable.
+fn bare_origin(name: &str, raw: &str) -> anyhow::Result<String> {
+    let url = Url::parse(raw).with_context(|| format!("{name} is not an address"))?;
     let bare = matches!(url.scheme(), "http" | "https")
         && url.path() == "/"
         && url.query().is_none()
         && url.fragment().is_none()
         && url.username().is_empty()
         && url.password().is_none();
-    anyhow::ensure!(
-        bare,
-        "PORTAL_ORIGIN must look like https://portal.example.com"
-    );
+    anyhow::ensure!(bare, "{name} must look like https://portal.example.com");
     Ok(url.origin().ascii_serialization())
 }
 
@@ -255,6 +270,7 @@ impl Config {
             google: Some(GoogleClient {
                 client_id: "test-only-client-id".to_owned(),
                 client_secret: SecretString::from("test-only-google-secret".to_owned()),
+                issuer: GOOGLE_ISSUER.to_owned(),
             }),
             smtp_url: SecretString::from(DEV_SMTP_URL.to_owned()),
             mail_from: DEV_MAIL_FROM.to_owned(),
@@ -389,6 +405,32 @@ mod tests {
 
         assert!(error.contains("PORTAL_ORIGIN"), "{error}");
         assert!(portal(false, &plain).is_ok());
+    }
+
+    #[test]
+    fn only_a_debug_build_may_point_at_another_google() {
+        // Plan N2: the fake Google of the UAT.
+        let with = |issuer: &'static str| {
+            let mut env = FULL.to_vec();
+            env.push(("GOOGLE_ISSUER", issuer));
+            env
+        };
+        let issuer_of = |settings: PortalSettings| settings.google.unwrap().issuer;
+
+        assert_eq!(
+            issuer_of(portal(true, &FULL).unwrap()),
+            "https://accounts.google.com"
+        );
+        let real = with("https://accounts.google.com");
+        assert!(portal(true, &real).is_ok());
+        let fake = with("http://localhost:4444");
+        let error = portal(true, &fake).unwrap_err().to_string();
+        assert!(error.contains("GOOGLE_ISSUER"), "{error}");
+        assert_eq!(
+            issuer_of(portal(false, &fake).unwrap()),
+            "http://localhost:4444"
+        );
+        assert!(portal(false, &with("localhost:4444")).is_err());
     }
 
     #[test]

@@ -14,6 +14,21 @@ pub(super) enum PortalAuthError {
     /// A mail link that ended, was used, was replaced, or is forged. One answer gives no hint.
     #[error("the link is invalid or expired")]
     LinkInvalid,
+    /// No Google client, or Google does not answer.
+    #[error("Google sign-in is not available")]
+    GoogleUnavailable,
+    /// A forged, ended, repeated, or foreign return of Google.
+    #[error("the Google sign-in could not be checked")]
+    GoogleFlowInvalid,
+    /// BR18.
+    #[error("Google did not verify the email")]
+    GoogleEmailUnverified,
+    /// The account or the identity is linked to another one (BR20, BR25).
+    #[error("another Google identity is linked")]
+    GoogleOtherIdentity,
+    /// The link step came too late, or the password changed meanwhile (BR19).
+    #[error("the link challenge ended")]
+    ChallengeExpired,
     /// The limit per client address (BR22).
     #[error("too many sign-in attempts")]
     RateLimited { retry_after_secs: u64 },
@@ -60,12 +75,13 @@ impl From<PortalAuthError> for AppError {
             | PortalAuthError::AccountLocked { retry_after_secs } => {
                 AppError::TooManyRequests { retry_after_secs }
             }
-            PortalAuthError::LinkInvalid => AppError::Coded {
-                status: StatusCode::NOT_FOUND,
-                code: "link_invalid",
-                message: "the link is invalid or expired".to_owned(),
-                details: None,
-            },
+            err @ (PortalAuthError::LinkInvalid
+            | PortalAuthError::NoPassword
+            | PortalAuthError::GoogleUnavailable
+            | PortalAuthError::GoogleFlowInvalid
+            | PortalAuthError::GoogleEmailUnverified
+            | PortalAuthError::GoogleOtherIdentity
+            | PortalAuthError::ChallengeExpired) => refusal(&err),
             PortalAuthError::LimitStoreUnavailable => AppError::ServiceUnavailable,
             PortalAuthError::WrongCurrentPassword => field_error(
                 "current_password",
@@ -77,12 +93,6 @@ impl From<PortalAuthError> for AppError {
                 "same_password",
                 "the new password must differ from the current one",
             ),
-            PortalAuthError::NoPassword => AppError::Coded {
-                status: StatusCode::CONFLICT,
-                code: "no_password",
-                message: "the account has no password".to_owned(),
-                details: None,
-            },
             PortalAuthError::SessionNotFound => AppError::NotFound("session not found".to_owned()),
             PortalAuthError::AccountNotFound => AppError::Unauthorized,
             PortalAuthError::Db(inner) => platform::db::app_error(inner),
@@ -94,6 +104,30 @@ impl From<PortalAuthError> for AppError {
             PortalAuthError::Password(inner) => AppError::Internal(inner.into()),
             PortalAuthError::Token(inner) => AppError::Internal(inner.into()),
         }
+    }
+}
+
+/// A refusal with its own stable code. The message is the one of the error.
+fn refusal(err: &PortalAuthError) -> AppError {
+    let (status, code) = match err {
+        PortalAuthError::LinkInvalid => (StatusCode::NOT_FOUND, "link_invalid"),
+        PortalAuthError::NoPassword => (StatusCode::CONFLICT, "no_password"),
+        PortalAuthError::GoogleUnavailable => {
+            (StatusCode::SERVICE_UNAVAILABLE, "google_unavailable")
+        }
+        PortalAuthError::GoogleFlowInvalid => (StatusCode::UNAUTHORIZED, "google_flow_invalid"),
+        PortalAuthError::GoogleEmailUnverified => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "google_email_unverified")
+        }
+        PortalAuthError::GoogleOtherIdentity => (StatusCode::CONFLICT, "google_other_identity"),
+        PortalAuthError::ChallengeExpired => (StatusCode::UNAUTHORIZED, "challenge_expired"),
+        _ => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
+    };
+    AppError::Coded {
+        status,
+        code,
+        message: err.to_string(),
+        details: None,
     }
 }
 

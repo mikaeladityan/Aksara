@@ -13,6 +13,7 @@ use axum::{
 };
 use core_api::{AppState, config::Config};
 use platform::auth::{SecretSealer, TokenCodec};
+use platform::oidc::CodeExchanger;
 use platform::rate_limit::RateLimitStore;
 pub use platform::{
     rate_limit::fakes::{BrokenStore, FakeStore as MemoryStore},
@@ -64,6 +65,28 @@ impl TestApp {
         limiter: std::sync::Arc<dyn RateLimitStore>,
         config: Config,
     ) -> Self {
+        Self::build(pool, limiter, config, |state| state).await
+    }
+
+    /// Same as `new`, with a fake Google behind the client of the configuration.
+    pub async fn with_google(
+        pool: PgPool,
+        config: Config,
+        exchanger: std::sync::Arc<dyn CodeExchanger>,
+    ) -> Self {
+        let limiter = std::sync::Arc::new(MemoryStore::default());
+        Self::build(pool, limiter, config, |state| {
+            state.with_code_exchanger(exchanger)
+        })
+        .await
+    }
+
+    async fn build(
+        pool: PgPool,
+        limiter: std::sync::Arc<dyn RateLimitStore>,
+        config: Config,
+        change: impl FnOnce(AppState) -> AppState,
+    ) -> Self {
         let sealer = config.mfa_sealer().unwrap();
         let redis = apalis_redis::connect(config.redis_url.expose_secret())
             .await
@@ -72,6 +95,7 @@ impl TestApp {
         let state = AppState::new(app_pool.clone(), redis, config)
             .unwrap()
             .with_login_limiter(limiter);
+        let state = change(state);
         let tokens = state.tokens().clone();
         Self {
             router: core_api::app(state),

@@ -24,6 +24,8 @@ jiff-cron.workspace = true
 lettre.workspace = true
 pasetors.workspace = true
 redis.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
 secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -38,6 +40,7 @@ tracing-subscriber.workspace = true
 utoipa.workspace = true
 uuid.workspace = true
 validator.workspace = true
+webpki-roots.workspace = true
 
 [dev-dependencies]
 futures.workspace = true

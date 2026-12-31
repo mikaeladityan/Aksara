@@ -20,7 +20,8 @@ const HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$YxeDzyLedl4/Er4EX9JPUQ$0Tkcf2
 fn service(pool: &PgPool) -> PortalAuthService {
     let tokens = TokenCodec::new(&Config::for_tests().token_key).unwrap();
     let floor = std::time::Duration::ZERO;
-    PortalAuthService::new(pool.clone(), Arc::new(FakeStore::default()), tokens, floor)
+    let limiter = Arc::new(FakeStore::default());
+    PortalAuthService::new(pool.clone(), limiter, tokens, floor, None)
 }
 
 async fn seed(pool: &PgPool) -> Uuid {

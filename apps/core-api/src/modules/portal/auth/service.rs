@@ -1,5 +1,6 @@
 //! Portal sign-in rules: sign-in, sign-out, and the own sessions and password.
 
+mod google;
 mod links;
 
 use std::{net::IpAddr, sync::Arc, time::Duration};
@@ -9,11 +10,13 @@ use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+pub(super) use google::{FinishGoogleInput, GoogleOutcome, LinkGoogleInput};
 pub(super) use links::{ConfirmRegistrationInput, ResetPasswordInput, StartRegistrationInput};
 
 use super::{
     authenticate::PortalSession,
     error::PortalAuthError,
+    google::GoogleSignIn,
     model::{AccountAuth, FailureOutcome, NewSession, SessionRow},
     repository,
 };
@@ -22,6 +25,7 @@ use platform::{
     auth::{Actor, TokenCodec, password},
     db,
     error::AppError,
+    oidc::CodeExchanger,
     rate_limit::{RateLimit, RateLimitStore, ip_bucket},
 };
 
@@ -99,6 +103,8 @@ pub(crate) struct PortalAuthService {
     tokens: TokenCodec,
     /// The shortest answer time of a request that sends a mail (AB2).
     min_mail_answer: Duration,
+    /// `None` when Google sign-in is off (ADR 0021).
+    google: Option<GoogleSignIn>,
 }
 
 impl PortalAuthService {
@@ -107,18 +113,27 @@ impl PortalAuthService {
         limiter: Arc<dyn RateLimitStore>,
         tokens: TokenCodec,
         min_mail_answer: Duration,
+        google: Option<GoogleSignIn>,
     ) -> Self {
         Self {
             db,
             limiter,
             tokens,
             min_mail_answer,
+            google,
         }
     }
 
     /// The same service with another limit store, for tests.
     pub(crate) fn with_limiter(mut self, limiter: Arc<dyn RateLimitStore>) -> Self {
         self.limiter = limiter;
+        self
+    }
+
+    /// The same service with another Google token endpoint, for tests. No effect when Google is
+    /// off.
+    pub(crate) fn with_code_exchanger(mut self, exchanger: Arc<dyn CodeExchanger>) -> Self {
+        self.google = self.google.map(|google| google.with_exchanger(exchanger));
         self
     }
 

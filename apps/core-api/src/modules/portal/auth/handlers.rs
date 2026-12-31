@@ -1,6 +1,7 @@
 //! Thin handlers (A04). `/portal/me*` and logout use the S01 exception, authenticated-only: each
 //! touches only the rows of the caller (S05). Sign-in is public.
 
+pub(super) mod google;
 pub(super) mod links;
 
 use axum::{
