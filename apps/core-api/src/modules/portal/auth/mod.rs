@@ -6,6 +6,7 @@
 mod authenticate;
 mod dto;
 mod error;
+mod google;
 mod handlers;
 mod jobs;
 mod model;
@@ -16,5 +17,6 @@ mod service;
 mod tests;
 
 pub(crate) use authenticate::authenticate_portal;
+pub(crate) use google::GoogleSignIn;
 pub(crate) use routes::router;
 pub(crate) use service::PortalAuthService;

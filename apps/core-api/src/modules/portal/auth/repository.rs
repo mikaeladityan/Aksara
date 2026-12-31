@@ -3,8 +3,13 @@
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
+mod google;
 mod links;
 
+pub(super) use google::{
+    delete_registration_of, find_identity_account, find_identity_subject, insert_identity,
+    stamp_login,
+};
 pub(super) use links::{
     delete_password_reset_of, find_password_reset, find_registration, insert_account,
     revoke_all_sessions, take_mail_slot, take_password_reset, take_registration,

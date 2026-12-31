@@ -3,6 +3,7 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use platform::{
     auth::{SecretSealer, TokenCodec},
+    oidc::CodeExchanger,
     rate_limit::{RateLimitStore, RedisRateLimitStore},
 };
 use redis::aio::ConnectionManager;
@@ -13,7 +14,7 @@ use crate::{
     config::Config,
     modules::{
         admin::{accounts::AdminAccountsService, auth::AdminAuthService},
-        portal::auth::PortalAuthService,
+        portal::auth::{GoogleSignIn, PortalAuthService},
     },
 };
 
@@ -50,6 +51,7 @@ impl AppState {
                 limiter,
                 tokens.clone(),
                 config.min_mail_answer,
+                GoogleSignIn::from_config(&config)?,
             ),
             db,
             config: Arc::new(config),
@@ -72,6 +74,13 @@ impl AppState {
         );
         self.admin_accounts = AdminAccountsService::new(self.db.clone(), Arc::clone(&limiter));
         self.portal_auth = self.portal_auth.with_limiter(limiter);
+        self
+    }
+
+    /// Replaces the token endpoint of Google. Integration tests use a fake one.
+    #[must_use]
+    pub fn with_code_exchanger(mut self, exchanger: Arc<dyn CodeExchanger>) -> Self {
+        self.portal_auth = self.portal_auth.with_code_exchanger(exchanger);
         self
     }
 
