@@ -82,7 +82,7 @@ Notes (only decisions a skill template cannot show):
 - QA report: `n/a — solo mode`
 - Contract SHA: `PENDING`
 - Fork SHA (track worktrees start here): `PENDING`
-- Base commit: `PENDING`
+- Base commit: `e9c38ca`
 - Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
   Vite 5185; UAT `aksara_dev_uat_portal_auth`, Redis 12; Mailpit 1025 and 8025. The contract runs in the `be` worktree, because the `.env` of the main checkout names the shared `aksara_dev`. Checked on 2026-12-31: the indexes are empty and the ports free
 
@@ -92,6 +92,9 @@ Notes (only decisions a skill template cannot show):
 |---|---|---|---|---|---|---|
 | review-DESIGN | – | codex:gpt-6-luna | 7d8c3e4 → 54af978 | Orca reviewer | r1–r3 APPROVED 54af978 | `docs/reviews/2026-12-31-portal-auth-design-r{1..3}.md` |
 | review-PLAN | – | codex:gpt-6-luna | d261c9f → 4d4e7f2 | Orca reviewer | r1–r2 APPROVED 4d4e7f2 | `docs/reviews/2026-12-31-portal-auth-plan-r{1..2}.md` |
+| launch | probe | claude:sonnet | e9c38ca → c6b6684 | Orca worker probe, Claude Code 2.1.358 | pass | Two commits and every exit code; throwaway worktree removed |
+| verify | baseline | orchestrator | e9c38ca | `cargo test --workspace` | 0 | 462 passed; the first run failed on an unquoted value in the new `.env`, not on the code |
+| launch | T1–T3 | claude:sonnet | e9c38ca → | Orca worker in `portal-auth-be` | running | – |
 
 ## Record
 
