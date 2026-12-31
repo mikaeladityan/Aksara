@@ -44,7 +44,7 @@ Sidebar @sidebar | Selamat datang, Budi | Buat Lembaga @primary
 Undangan untuk Anda: Pengajar di Bimbel Cerdas, sisa 5 hari | Lihat undangan
 Lembaga Anda
 Bimbel Cerdas, Bimbel, Kota Surabaya, Pemilik | Buka
-Bimbel Lama, ditutup, dihapus 30 Januari 2027 | Buka kembali @muted
+Bimbel Lama, ditutup, akan dihapus 30 Januari 2027 | Buka kembali @muted
 ```
 
 | Element | Data shown (names) | Action → endpoint | Permission | AC |
@@ -183,6 +183,9 @@ Dialog texts of `/lembaga`:
 Texts of `/lembaga/members`:
 
 - Row actions: "Ubah peran", "Hapus", "Kirim ulang", "Tarik". Their dialogs repeat the full words: "Hapus anggota", "Tarik undangan".
+- "Ubah peran" with the same roles: "Peran belum diubah." at the roles, and no request.
+- The wait of `invitation_limit` is in minutes below one hour, else in whole hours, rounded up.
+- An error of a row button shows above the table. The page scrolls to it and gives it the focus.
 - Results: "Undangan dikirim.", "Undangan dikirim ulang.", "Undangan ditarik.", "Peran disimpan.", "Anggota dihapus."
 - A lost answer of an invite: "Status pengiriman belum pasti", with "Kirim Ulang" and "Periksa Data" (DS-M07).
 - `idempotency_key_reused` (the email or the roles changed after a lost answer): the same title, "Undangan pertama mungkin sudah terkirim. Periksa daftar undangan.", and "Periksa Data" only.
@@ -204,4 +207,4 @@ failed, and the shell stays. A 5xx has the shared text (FS06).
 | `/lembaga/members`, tab "Anggota" | never empty; with one person also "Undang orang lain untuk membantu." A filter without a match: "Tidak ada anggota yang cocok." with "Hapus filter" | the table region, also for 504 | without `members:read`: the 403 page, and no item in the sidebar |
 | `/lembaga/members`, tab "Undangan" | "Belum ada undangan." with "Undang anggota" | the table region, also for 504 | the same |
 | Switcher in the topbar | not shown without a Lembaga | the name of the app, and the page still works | – |
-| City choice in a form | "Tidak ada kota yang cocok." | "Daftar kota belum bisa dimuat." with "Coba lagi"; the form stays | – |
+| City choice in a form (hint of the search: "Cari kota atau kabupaten") | "Tidak ada kota yang cocok." | "Daftar kota belum bisa dimuat." with "Coba lagi"; the form stays | – |
