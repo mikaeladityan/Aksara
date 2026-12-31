@@ -114,7 +114,8 @@ Notes (only decisions a skill template cannot show):
 | launch | T12–T13 | claude:sonnet | 1070f1e → 0ca2ea5 | Orca worker in `portal-auth-fe` | succeeded | The orchestrator reran the tests of `portal-web`: 211 passed; pictures seen |
 | task | T12 | claude:sonnet | ef85fea → 4f06be7 | the T12 command of the plan | 0 | Chromium followed the redirect of the form (N4) |
 | task | T13 | claude:sonnet | 4f06be7 → 0ca2ea5 | the T13 command of the plan | 0 | admin 774 and portal 211 passed |
-| launch | BR28, Google mark, T14 specs | claude:sonnet | 0ca2ea5 → | Orca worker in `portal-auth-fe` | running | – |
+| launch | BR28, Google mark, T14 specs | claude:sonnet | 0ca2ea5 → 257cf8e | Orca worker in `portal-auth-fe` | succeeded | 24 browser cases written and listed, not run yet; portal 225 and admin 774 passed |
+| launch | security fe | claude:sonnet | 257cf8e → | Orca worker in `portal-auth-fe` | running | – |
 
 ## Record
 
