@@ -2,12 +2,14 @@
 //! (J03). No mail holds text that a visitor typed (BR26), and every link starts with the configured
 //! Portal address (AB10).
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use platform::{
     auth::TokenCodec,
     mail::{Mail, MailError, Mailer},
+    outbox,
 };
+use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -112,8 +114,18 @@ impl PortalMailService {
             .await
     }
 
+    /// Puts a refused mail back in the outbox, to be sent after `pause`.
+    pub(super) async fn send_later<J: Serialize>(
+        &self,
+        queue: &str,
+        job: &J,
+        pause: Duration,
+    ) -> sqlx::Result<()> {
+        outbox::enqueue_after(&self.db, queue, job, pause).await
+    }
+
     /// Claims the mail id, then sends (J03). Only a clear refusal gives the claim back, so the
-    /// retry of the queue sends. A crash or an unknown outcome keeps it: a lost mail is better than
+    /// retry sends. A crash or an unknown outcome keeps it: a lost mail is better than
     /// a double one, because the person can ask again (ADR 0021).
     async fn post(&self, mail_id: Uuid, mail: Mail) -> Result<(), MailJobError> {
         if !repository::claim_mail(&self.db, mail_id).await? {

@@ -78,6 +78,7 @@ impl PortalAuthService {
                 let job = AccountExistsMailJob {
                     account_id: account.id,
                     mail_id,
+                    tries: 0,
                 };
                 outbox::enqueue(&mut *tx, ACCOUNT_EXISTS_MAIL_QUEUE, &job).await?;
             } else {
@@ -87,6 +88,7 @@ impl PortalAuthService {
                 let job = ConfirmationMailJob {
                     registration_id,
                     mail_id,
+                    tries: 0,
                 };
                 outbox::enqueue(&mut *tx, CONFIRMATION_MAIL_QUEUE, &job).await?;
             }
@@ -171,6 +173,7 @@ impl PortalAuthService {
                 let job = ResetMailJob {
                     reset_id,
                     mail_id: Uuid::now_v7(),
+                    tries: 0,
                 };
                 outbox::enqueue(&mut *tx, RESET_MAIL_QUEUE, &job).await?;
             }
@@ -222,6 +225,7 @@ impl PortalAuthService {
         let job = PasswordChangedMailJob {
             account_id: open.account_id,
             mail_id: Uuid::now_v7(),
+            tries: 0,
         };
         outbox::enqueue(&mut *tx, PASSWORD_CHANGED_MAIL_QUEUE, &job).await?;
         tx.commit().await?;

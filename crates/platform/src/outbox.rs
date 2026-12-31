@@ -24,6 +24,29 @@ pub async fn enqueue<T: Serialize>(
     Ok(())
 }
 
+/// Records a job that the relay pushes only after `delay`, for a retry that must wait longer
+/// than the queue waits.
+pub async fn enqueue_after<T: Serialize>(
+    db: impl PgExecutor<'_>,
+    queue: &str,
+    payload: &T,
+    delay: Duration,
+) -> sqlx::Result<()> {
+    let payload =
+        serde_json::to_value(payload).map_err(|err| sqlx::Error::Encode(Box::new(err)))?;
+    sqlx::query!(
+        "INSERT INTO outbox_jobs (id, queue, payload, run_after)
+         VALUES ($1, $2, $3, now() + make_interval(secs => $4))",
+        Uuid::now_v7(),
+        queue,
+        payload,
+        delay.as_secs_f64(),
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 /// Records several jobs of one queue in the caller's transaction, with one statement (D09).
 pub async fn enqueue_many<T: Serialize>(
     db: impl PgExecutor<'_>,
@@ -231,7 +254,10 @@ mod tests {
     use sqlx::PgPool;
     use uuid::Uuid;
 
-    use super::{Dispatch, DispatchError, RelayReport, claim_batch, enqueue, push_all, relay_once};
+    use super::{
+        Dispatch, DispatchError, RelayReport, claim_batch, enqueue, enqueue_after, push_all,
+        relay_once,
+    };
     use crate::test_support::{count_queries, one_connection_runtime_role_pool, runtime_role_pool};
 
     #[derive(Serialize)]
@@ -320,6 +346,28 @@ mod tests {
         .fetch_one(pool)
         .await
         .unwrap()
+    }
+
+    #[sqlx::test(migrations = "../../apps/core-api/migrations")]
+    async fn a_delayed_row_waits_for_its_time(pool: PgPool) {
+        let db = runtime_role_pool(&pool);
+        let id = Uuid::now_v7();
+        enqueue_after(&db, "tests.job", &Payload { id }, Duration::from_secs(120))
+            .await
+            .unwrap();
+
+        let report = relay_once(&db, &TestDispatch::new(Mode::Accept), TIMEOUT)
+            .await
+            .unwrap();
+
+        assert_eq!(report, RelayReport::default());
+        let pause: f64 = sqlx::query_scalar(
+            "SELECT extract(epoch FROM run_after - created_at)::float8 FROM outbox_jobs",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert!((119.0..=121.0).contains(&pause), "{pause}");
     }
 
     #[sqlx::test(migrations = "../../apps/core-api/migrations")]

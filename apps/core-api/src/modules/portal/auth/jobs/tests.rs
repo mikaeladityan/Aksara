@@ -11,10 +11,10 @@ use apalis::prelude::{AbortError, Attempt, BoxDynError, Data};
 use futures::future::join_all;
 use platform::{
     auth::TokenCodec,
-    jobs::MAX_ATTEMPTS,
     mail::{Mail, MailError, Mailer, fakes::FakeMailer},
     test_support::{capture_logs, runtime_role_pool},
 };
+use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -94,7 +94,28 @@ async fn confirm(
     let job = ConfirmationMailJob {
         registration_id,
         mail_id,
+        tries: 0,
     };
+    confirmation_mail(job, service.clone(), Attempt::new_with_value(0)).await
+}
+
+/// The payload that waits in the outbox, newest first, with the seconds until it is due.
+async fn waiting(pool: &PgPool) -> Vec<(serde_json::Value, f64)> {
+    sqlx::query_as(
+        "SELECT payload, extract(epoch FROM run_after - created_at)::float8 FROM outbox_jobs
+          WHERE queue = 'portal_auth.confirmation_mail' ORDER BY id DESC",
+    )
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// Runs a job as the worker decodes it.
+async fn run_payload(
+    service: &Data<PortalMailService>,
+    payload: serde_json::Value,
+) -> Result<(), BoxDynError> {
+    let job: ConfirmationMailJob = serde_json::from_value(payload).unwrap();
     confirmation_mail(job, service.clone(), Attempt::new_with_value(0)).await
 }
 
@@ -141,6 +162,7 @@ async fn the_reset_mail_links_to_the_reset_page_for_30_minutes(pool: PgPool) {
     let job = ResetMailJob {
         reset_id: id,
         mail_id: Uuid::now_v7(),
+        tries: 0,
     };
 
     reset_mail(
@@ -168,6 +190,7 @@ async fn the_account_exists_mail_links_to_the_sign_in_and_the_reset(pool: PgPool
     let job = AccountExistsMailJob {
         account_id,
         mail_id: Uuid::now_v7(),
+        tries: 0,
     };
 
     account_exists_mail(
@@ -201,6 +224,7 @@ async fn the_password_notice_links_to_forgot_password(pool: PgPool) {
     let job = PasswordChangedMailJob {
         account_id,
         mail_id: Uuid::now_v7(),
+        tries: 0,
     };
 
     password_changed_mail(
@@ -243,6 +267,7 @@ async fn a_job_stops_when_its_link_row_is_gone_or_ended(pool: PgPool) {
         let job = ResetMailJob {
             reset_id,
             mail_id: Uuid::now_v7(),
+            tries: 0,
         };
         reset_mail(job, service.clone(), Attempt::new_with_value(0))
             .await
@@ -293,13 +318,71 @@ async fn after_a_clear_refusal_the_retry_sends_one_mail(pool: PgPool) {
     let mail_id = Uuid::now_v7();
     mailer.fail_next(MailError::Refused);
 
-    let refused = confirm(&service, id, mail_id).await.unwrap_err();
-    assert!(refused.downcast_ref::<AbortError>().is_none(), "retryable");
+    confirm(&service, id, mail_id).await.unwrap();
     assert_eq!(claims(&pool).await, 0);
-    confirm(&service, id, mail_id).await.unwrap();
-    confirm(&service, id, mail_id).await.unwrap();
+    let payload = waiting(&pool).await.remove(0).0;
+    assert_eq!(payload["mail_id"], mail_id.to_string(), "the same mail");
+    run_payload(&service, payload.clone()).await.unwrap();
+    run_payload(&service, payload).await.unwrap();
 
     assert_eq!(mailer.sent().len(), 1);
+}
+
+#[sqlx::test]
+async fn a_refused_mail_is_tried_again_for_an_hour_with_growing_pauses(pool: PgPool) {
+    // J05: an outage of minutes must not lose the notice of a reset (BR14).
+    let id = registration(&pool).await;
+    let mailer = Arc::new(FakeMailer::default());
+    let service = service(&pool, mailer.clone());
+    mailer.fail_next(MailError::Refused);
+    let mut result = confirm(&service, id, Uuid::now_v7()).await;
+    let mut pauses = Vec::new();
+
+    while result.is_ok() {
+        assert!(pauses.len() < 20, "the retries must end");
+        let (payload, pause) = waiting(&pool).await.remove(0);
+        pauses.push(pause.round());
+        mailer.fail_next(MailError::Refused);
+        result = run_payload(&service, payload).await;
+    }
+
+    let error = result.unwrap_err();
+    assert!(error.downcast_ref::<AbortError>().is_some(), "{error}");
+    assert!(
+        pauses.windows(2).all(|pair| pair[0] < pair[1]),
+        "{pauses:?}"
+    );
+    let total: f64 = pauses.iter().sum();
+    assert!(
+        (3600.0..=4000.0).contains(&total),
+        "{total} from {pauses:?}"
+    );
+    assert_eq!(waiting(&pool).await.len(), pauses.len());
+    assert_eq!(claims(&pool).await, 0);
+    assert!(mailer.sent().is_empty());
+}
+
+#[sqlx::test]
+async fn a_link_mail_is_not_tried_again_after_its_link_ended(pool: PgPool) {
+    // BR3, BR12
+    let id = registration(&pool).await;
+    let mailer = Arc::new(FakeMailer::default());
+    let service = service(&pool, mailer.clone());
+    mailer.fail_next(MailError::Refused);
+    confirm(&service, id, Uuid::now_v7()).await.unwrap();
+    let payload = waiting(&pool).await.remove(0).0;
+    sqlx::query(
+        "UPDATE portal_registrations
+            SET requested_at = now() - interval '25 hours', expires_at = now() - interval '1 hour'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    run_payload(&service, payload).await.unwrap();
+
+    assert!(mailer.sent().is_empty());
+    assert_eq!(waiting(&pool).await.len(), 1);
 }
 
 #[sqlx::test]
@@ -367,25 +450,6 @@ async fn a_mail_that_can_never_be_sent_gives_up_at_once(pool: PgPool) {
     assert!(error.downcast_ref::<AbortError>().is_some(), "{error}");
 }
 
-#[sqlx::test]
-async fn a_refusal_on_the_last_attempt_is_permanent(pool: PgPool) {
-    // J05
-    let registration_id = registration(&pool).await;
-    let mailer = Arc::new(FakeMailer::default());
-    mailer.fail_next(MailError::Refused);
-    let job = ConfirmationMailJob {
-        registration_id,
-        mail_id: Uuid::now_v7(),
-    };
-
-    let attempt = Attempt::new_with_value(MAX_ATTEMPTS - 1);
-    let error = confirmation_mail(job, service(&pool, mailer), attempt)
-        .await
-        .unwrap_err();
-
-    assert!(error.downcast_ref::<AbortError>().is_some(), "{error}");
-}
-
 #[derive(Clone, Default)]
 struct Logs(Arc<Mutex<Vec<u8>>>);
 
@@ -415,8 +479,10 @@ async fn no_log_and_no_job_error_holds_an_address_a_name_or_a_link(pool: PgPool)
 
     mailer.fail_next(MailError::Unclear);
     confirm(&service, id, Uuid::now_v7()).await.unwrap();
+    // The last pause is over, so the refusal is the error of the job.
     mailer.fail_next(MailError::Refused);
-    let error = confirm(&service, id, Uuid::now_v7()).await.unwrap_err();
+    let last = json!({ "registration_id": id, "mail_id": Uuid::now_v7(), "tries": 100 });
+    let error = run_payload(&service, last).await.unwrap_err();
     confirm(&service, id, Uuid::now_v7()).await.unwrap();
     drop(guard);
 
