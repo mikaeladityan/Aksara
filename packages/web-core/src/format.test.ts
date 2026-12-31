@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatDateTime, formatRelativeMinutes } from "./format.ts";
+import { formatDate, formatDateTime, formatRelativeMinutes } from "./format.ts";
 
 test.each([
   ["2026-12-30T10:45:00Z", "30 Des 2026, 17.45"],
@@ -16,4 +16,8 @@ test.each([
   [900, "15 menit"],
 ])("%i seconds are %s", (seconds, expected) => {
   expect(formatRelativeMinutes(seconds)).toBe(expected);
+});
+
+test("a date alone is the day in Jakarta", () => {
+  expect(formatDate("2026-12-31T17:05:00Z")).toBe("1 Jan 2027");
 });

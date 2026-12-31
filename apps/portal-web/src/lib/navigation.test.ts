@@ -38,3 +38,7 @@ test("the top bar knows the page of an item of the Lembaga", () => {
   expect(pageLabel("/", items)).toBe("Beranda");
   expect(pageLabel("/lembaga/members", items)).toBe("Anggota");
 });
+
+test("the top bar names the page of an invitation", () => {
+  expect(pageLabel("/invitations/0197b1c2-0000-7000-8000-0000000000dd", items)).toBe("Undangan");
+});

@@ -34,8 +34,11 @@ export function navigation(
   return open.length > 0 ? [...NAVIGATION, { label: "Lembaga", items: open }] : NAVIGATION;
 }
 
-/** Own-account pages sit in the account menu, not in the sidebar (DS-L06). */
-const MENU_PAGES = [{ label: "Akun saya", href: "/account" }];
+/** Pages without a sidebar item: the own account (DS-L06) and one invitation. */
+const MENU_PAGES = [
+  { label: "Akun saya", href: "/account" },
+  { label: "Undangan", href: "/invitations" },
+];
 
 /** The item of the page. "/lembaga/members" is within "/lembaga" too, so the longest one wins. */
 export const currentItem = <T extends Pick<NavItem, "href">>(pathname: string, items: T[]) =>

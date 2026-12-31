@@ -5,7 +5,7 @@ import { render } from "vitest-browser-svelte";
 import AppShell from "#lib/components/shell/app-shell.svelte";
 import ProfileFacts from "#lib/features/auth/components/profile-facts.svelte";
 import { TENANT_A } from "#lib/testing/tenants.ts";
-import Home from "./routes/(app)/+page.svelte";
+import Home from "./home.fixture.svelte";
 import "./app.css";
 
 const actor = { name: "Budi", email: "budi@example.test" };
@@ -123,10 +123,13 @@ describe.each([1110, 1280])("a name of 120 characters without a space, %i px (X1
 
   test("the greeting and the account facts wrap it", async () => {
     await page.viewport(width, 800);
-    await render(Home, { data: { actor: long } } as never); // reason: the page reads only the actor
+    await render(Home, { name: long.name, tenantName: "L".repeat(100) });
     await render(ProfileFacts, { ...long, googleLinked: false });
 
-    for (const node of [page.getByRole("heading"), page.getByRole("definition").first()]) {
+    for (const node of [
+      page.getByRole("heading", { level: 1 }),
+      page.getByRole("definition").first(),
+    ]) {
       await expect.element(node).toBeVisible();
       expect(scrolls(node.element())).toBe(false);
     }

@@ -63,6 +63,21 @@ test("the right password drops the unfinished Google steps", async () => {
   ]);
 });
 
+// The invitation mail links to /login without a target: the home page lists the invitation (AC5).
+test("without a target and without a Lembaga, the sign-in opens the home page", async () => {
+  fakeFetch(session, { status: 200, body: { active: null, items: [] } });
+  expect(await outcome(submit())).toEqual({ status: 303, location: "/" });
+});
+
+test("a target on an invitation survives the sign-in", async () => {
+  fakeFetch(session);
+  const target = "/invitations/0197b1c2-0000-7000-8000-0000000000dd";
+  expect(await outcome(submit(`?redirect=${encodeURIComponent(target)}`))).toEqual({
+    status: 303,
+    location: target,
+  });
+});
+
 test("a foreign redirect target opens the home page (AB11)", async () => {
   fakeFetch(session);
   expect(await outcome(submit("?redirect=https%3A%2F%2Fevil.test"))).toEqual({

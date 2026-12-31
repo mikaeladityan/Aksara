@@ -8,6 +8,9 @@ const date = new Intl.DateTimeFormat("id-ID", {
 });
 const time = new Intl.DateTimeFormat("id-ID", { timeZone, hour: "2-digit", minute: "2-digit" });
 
+/** "30 Des 2026". */
+export const formatDate = (iso: string) => date.format(new Date(iso));
+
 /** "30 Des 2026, 17.45". Joined here: the ICU versions do not agree on the separator. */
 export function formatDateTime(iso: string): string {
   const at = new Date(iso);
