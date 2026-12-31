@@ -253,8 +253,8 @@ async fn token(State(provider): State<Arc<Provider>>, body: String) -> Response 
         "email_verified": grant.identity.email_verified,
         "name": "Uji Google",
     });
-    if let Some(hd) = grant.identity.hd {
-        claims["hd"] = json!(hd);
+    if let (Some(hd), Some(claims)) = (grant.identity.hd, claims.as_object_mut()) {
+        claims.insert("hd".to_owned(), json!(hd));
     }
     let part = |value: serde_json::Value| URL_SAFE_NO_PAD.encode(value.to_string());
     let id_token = format!("{}.{}.uat", part(json!({ "alg": "none" })), part(claims));
