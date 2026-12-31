@@ -78,3 +78,22 @@ test("a message takes the focus and can offer a reload", async () => {
   await page.getByRole("button", { name: "Muat ulang" }).click();
   expect(onReload).toHaveBeenCalledOnce();
 });
+
+const long = "N".repeat(100); // one word: nothing to break at
+const fits = (element: Element) => element.scrollWidth <= element.clientWidth;
+
+test("a long name wraps in the title, the consequence, and the hint", async () => {
+  await page.viewport(1280, 800);
+  await render(Fixture, { title: `Tutup ${long}?`, consequence: long, note: `Ketik “${long}”.` });
+  const box = page.getByRole("alertdialog").element();
+  expect(fits(box)).toBe(true);
+  const edge = box.getBoundingClientRect();
+  for (const name of ["Batal", "Tangguhkan"]) {
+    const button = page
+      .getByRole("button", { name, exact: true })
+      .element()
+      .getBoundingClientRect();
+    expect(button.left).toBeGreaterThanOrEqual(edge.left);
+    expect(button.right).toBeLessThanOrEqual(edge.right);
+  }
+});

@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
+import "#ui/styles.css";
 import Fixture from "./form-sheet.fixture.svelte";
 
 const opener = () => page.getByRole("button", { name: "Akun baru" });
@@ -49,4 +50,15 @@ test("a notice shows above the form", async () => {
   await render(Fixture, { withNotice: true });
   await opener().click();
   await expect.element(page.getByText("Data ini sudah berubah.")).toBeVisible();
+});
+
+const long = "N".repeat(100); // one word: nothing to break at
+const fits = (element: Element) => element.scrollWidth <= element.clientWidth;
+
+test("a long title and help text wrap inside the sheet", async () => {
+  await page.viewport(1280, 800);
+  await render(Fixture, { title: long, help: long });
+  await opener().click();
+  await expect.element(page.getByRole("dialog")).toBeVisible();
+  expect(fits(page.getByRole("dialog").element())).toBe(true);
 });

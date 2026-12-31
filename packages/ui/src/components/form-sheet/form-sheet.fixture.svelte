@@ -4,8 +4,20 @@
   import { Input } from "#ui/components/ui/input/index.ts";
   import FormSheet from "./form-sheet.svelte";
 
-  type Props = { onClose?: () => void; withNotice?: boolean; intercept?: () => boolean };
-  let { onClose, withNotice = false, intercept }: Props = $props();
+  type Props = {
+    onClose?: () => void;
+    withNotice?: boolean;
+    intercept?: () => boolean;
+    title?: string;
+    help?: string;
+  };
+  let {
+    onClose,
+    withNotice = false,
+    intercept,
+    title = "Akun baru",
+    help = "Akun wajib ganti password.",
+  }: Props = $props();
 
   let open = $state(false);
   let name = $state("");
@@ -17,8 +29,8 @@
 
 <FormSheet
   {open}
-  title="Akun baru"
-  help="Akun wajib ganti password."
+  {title}
+  {help}
   icon={UserIcon}
   notice={withNotice ? banner : undefined}
   {intercept}

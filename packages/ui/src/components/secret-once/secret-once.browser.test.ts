@@ -62,3 +62,11 @@ test("keeps what it shows while it closes, and nothing after", async () => {
   expect(document.body.textContent).not.toContain("Rahasia-12345");
   style.remove();
 });
+
+test("a long name in the title and the help wraps inside the dialog", async () => {
+  const long = "N".repeat(100);
+  await page.viewport(1280, 800);
+  await render(SecretOnce, { ...props(), title: long, help: long });
+  const box = page.getByRole("dialog").element();
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+});

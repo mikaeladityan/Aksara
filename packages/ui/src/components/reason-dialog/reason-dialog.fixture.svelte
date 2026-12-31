@@ -14,6 +14,8 @@
     withFields?: boolean;
     min?: number;
     note?: string;
+    title?: string;
+    consequence?: string;
   };
   let {
     reasonError,
@@ -26,6 +28,8 @@
     withFields = false,
     min,
     note,
+    title = "Tangguhkan akun Budi?",
+    consequence = "Semua sesi berakhir dan akun tidak bisa masuk.",
   }: Props = $props();
 
   let open = $state(true);
@@ -50,8 +54,8 @@
   {open}
   bind:reason
   {form}
-  title="Tangguhkan akun Budi?"
-  consequence="Semua sesi berakhir dan akun tidak bisa masuk."
+  {title}
+  {consequence}
   verb="Tangguhkan"
   variant="destructive"
   fields={withFields ? extra : undefined}

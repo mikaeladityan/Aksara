@@ -17,7 +17,7 @@
 <header
   class="sticky -top-4 z-10 -mx-4 -mt-4 flex flex-col gap-3 border-b border-border bg-background p-4 sm:flex-row sm:items-end sm:justify-between md:-top-6 md:-mx-6 md:-mt-6 md:px-6"
 >
-  <div class="flex min-w-0 flex-col gap-1">
+  <div class="flex min-w-0 flex-col gap-1 wrap-anywhere">
     <a
       href={backHref}
       class="flex w-fit items-center gap-1 rounded-sm text-xs font-bold text-muted-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
