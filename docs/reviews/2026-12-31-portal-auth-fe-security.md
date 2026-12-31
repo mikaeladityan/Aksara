@@ -63,7 +63,7 @@ Disposition: accepted (`421196c`). The password sign-in and the sign-out clear `
 - Scenario: a later change drops the call. The next person in the same tab sees the session list of the last one for up to 30 s.
 - Fix: add the test that the security checklist names (two accounts in one tab).
 
-Disposition: accepted (`75045c4`). `src/lib/query/client.test.ts` runs two accounts in one tab. It fails without either `useAccount` call.
+Disposition: accepted (`75045c4`). `src/routes/two-accounts.test.ts` runs two accounts in one tab. It fails without either `useAccount` call.
 
 ### Nit
 

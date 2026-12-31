@@ -1,8 +1,8 @@
 // Two accounts in one tab (FD05): the loads of the pages keep the query client, so they must clear it.
 import { QueryClient } from "@tanstack/svelte-query";
 import { expect, test } from "vitest";
-import { load as appLoad } from "../../routes/(app)/+layout.ts";
-import { load as loginLoad } from "../../routes/login/+page.ts";
+import { load as appLoad } from "./(app)/+layout.ts";
+import { load as loginLoad } from "./login/+page.ts";
 
 const KEY = ["sessions", "list"];
 
