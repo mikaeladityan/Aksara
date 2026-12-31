@@ -1,0 +1,50 @@
+# Lembaga
+
+Status: discovery
+
+## Purpose
+
+A Portal user creates a Lembaga, invites the people who work in it, and gives them roles. Every later Portal module (event, question bank,
+results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, module 2).
+
+## Problem and impact
+
+- **Problem:** a Portal account can only sign in. Nobody can form an organization, so no exam data has an owner.
+- **Who:** a Pemilik who starts a Lembaga, and the Admin Lembaga, Operator, Pengajar, and Pengawas who join it.
+- **Outcome:** a Pemilik has a working team in the Portal without help of the Aksara team.
+- **Success signal:** the acceptance criteria pass in the UAT: a Lembaga with members in two roles, and no way into another Lembaga.
+- **Non-goals:** events, questions, participants, results, and billing. They are later modules.
+- **Affected:** the Portal session (it holds the active Lembaga), the Portal shell, the permission registry, and the mail jobs.
+
+## Codebase findings
+
+- **Exists:** Portal accounts and sessions (`apps/core-api/src/modules/portal/auth/`). The session has no Lembaga yet.
+- **Reuse:** `platform::db::begin_tenant` for the row level security (ADR 0019), `outbox`, `audit`, `idempotency`, `rate_limit`, the at-most-once mail of
+  `portal/auth/mail.rs`, the sealed link of `TokenCodec`, and the TOTP code of `apps/core-api/src/modules/admin/auth/mfa.rs`.
+- **Affected:** `apps/core-api/src/permission.rs` holds Admin keys only. The Portal needs its own registry and a role map (ADR 0015).
+- **Affected:** the first table with a `tenant_id`. `apps/core-api/tests/it/schema_security.rs` checks its policy.
+- **Not found:** a Tenant table, object storage in code (ADR 0013 is a decision only), a screen to switch the scope, MFA for the Portal.
+- **Conflict:** no mail holds text that a visitor typed (portal-auth BR26). An invitation wants to name the Lembaga, and its Pemilik typed that name.
+- **Open before this module:** the domain of the product, so also the subdomain of a Lembaga (ADR 0016, `docs/prd/portal.md`).
+- Practice: an invitation to an organization ends after 7 days. An organization can require a second factor before a person joins. GitHub Docs,
+  <https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization>
+- Practice: MFA for all users, and at least for accounts with high rights. OWASP,
+  <https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html>
+- Practice: the address of a workspace can change, and another group can then take the old one. Slack,
+  <https://slack.com/help/articles/201663443-Change-your-workspace-or-org-name-and-URL>. For an exam address this is a risk of phishing.
+- Practice: a deleted organization stays recoverable for 28 days, by its owner only. Azure DevOps,
+  <https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/recover-your-organization?view=azure-devops>
+
+## Weak points of the request
+
+1. Module 2 of the PRD holds four separate risks: Tenant isolation, MFA, object storage, and a public address. One plan would review all of them at once.
+2. Object storage has no provider and no code. A logo is the only use of it in this module.
+3. Anyone can create a Lembaga with the name of a real school (PO1). Nobody checks it before the first event.
+4. Three of the five roles (Operator, Pengajar, Pengawas) have nothing to do before the modules event and question bank exist.
+5. The free plan of Resend sends 100 mails a day. Invitations share it with registrations.
+
+## Clarifications
+
+### Session 2026-12-31
+
+- PO1 to PO4 of `docs/prd/portal.md` are the start. PO4 is a proposal that needs the word of the owner.
