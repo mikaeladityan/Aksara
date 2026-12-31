@@ -131,7 +131,10 @@ pub(super) struct CreateTenantRequest {
     pub name: String,
     pub kind: TenantKind,
     /// A code of `GET /portal/regions/options`.
-    #[validate(custom(function = "validate_city"))]
+    #[validate(
+        length(max = 5, message = "Pilih kota dari daftar."),
+        custom(function = "validate_city")
+    )]
     pub city_code: String,
 }
 

@@ -340,6 +340,11 @@ async fn a_role_change_writes_one_audit_row_without_email(pool: PgPool) {
     .await;
 
     assert_eq!(done.status(), StatusCode::OK);
+    assert_eq!(
+        app.count("SELECT count(*) FROM audit_logs WHERE action = 'portal_tenants.member_roles'")
+            .await,
+        1
+    );
     let payload: Value = sqlx::query_scalar(
         "SELECT payload FROM audit_logs WHERE action = 'portal_tenants.member_roles'
            AND actor_id = $1 AND entity_id = $2 AND tenant_id = $3",

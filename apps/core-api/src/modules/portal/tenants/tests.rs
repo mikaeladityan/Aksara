@@ -314,30 +314,64 @@ async fn wait_for_blocked(pool: &PgPool, n: i64) {
 #[sqlx::test]
 async fn a_reopen_and_the_deletion_never_mix(pool: PgPool) {
     // AB16, the reopen holds the lock first: the job waits, reads again, and keeps everything. The
-    // test makes the change of the reopen itself, because no real reopen is allowed for a Lembaga
-    // that the job already picked.
+    // reopen starts just inside the 30 days, the job just outside; the test trigger holds the reopen
+    // after it took the lock.
     let budi = account(&pool, "budi@example.test").await;
-    let tenant = old_lembaga(&pool, "Back", budi).await;
-    let service = service(&pool);
-    let mut reopen = pool.begin().await.unwrap();
-    sqlx::query("UPDATE tenants SET closed_at = NULL WHERE id = $1")
-        .bind(tenant)
-        .execute(&mut *reopen)
+    let tenant = lembaga(
+        &pool,
+        "Back",
+        budi,
+        Some("29 days 23 hours 59 minutes 57 seconds"),
+    )
+    .await;
+    let email = "new@example.test";
+    invitation(&pool, (tenant, budi), email, ("1 day", Some("1 hour"))).await;
+    send(&pool, tenant, "1 hour").await;
+    sqlx::raw_sql(
+        "CREATE FUNCTION hold_reopen() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN PERFORM pg_advisory_xact_lock(4714); RETURN NEW; END $$;
+         CREATE TRIGGER hold_reopen BEFORE UPDATE ON tenants
+             FOR EACH ROW EXECUTE FUNCTION hold_reopen();",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(4714)")
+        .execute(&mut *holder)
         .await
         .unwrap();
-    let release = async {
+    let service = service(&pool);
+    let session = PortalSession::for_tests(budi, "budi@example.test");
+    let late_job = async {
         wait_for_blocked(&pool, 1).await;
-        reopen.commit().await.unwrap();
+        let past = "SELECT closed_at < clock_timestamp() - interval '30 days' FROM tenants";
+        while !sqlx::query_scalar::<_, bool>(past)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+        {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        service.purge_expired().await
+    };
+    let release = async {
+        wait_for_blocked(&pool, 2).await;
+        holder.commit().await.unwrap();
     };
 
-    let (purged, ()) = tokio::time::timeout(Duration::from_secs(20), async {
-        tokio::join!(service.purge_expired(), release)
+    let (reopened, purged, ()) = tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(service.reopen(&session, tenant), late_job, release)
     })
     .await
     .unwrap();
 
+    reopened.unwrap();
     purged.unwrap();
     assert_eq!(rows(&pool, tenant).await, [1, 1, 1, 1]);
+    let audits = "SELECT count(*) FROM audit_logs
+                   WHERE action = 'portal_tenants.reopen' AND tenant_id = $1";
+    assert_eq!(count(&pool, audits, tenant).await, 1);
 }
 
 #[sqlx::test]

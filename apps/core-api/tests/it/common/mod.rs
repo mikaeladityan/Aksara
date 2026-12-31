@@ -19,7 +19,7 @@ use platform::oidc::CodeExchanger;
 use platform::rate_limit::RateLimitStore;
 pub use platform::{
     rate_limit::fakes::{BrokenStore, FakeStore as MemoryStore},
-    test_support::runtime_role_pool,
+    test_support::{one_connection_runtime_role_pool, runtime_role_pool},
 };
 use secrecy::{ExposeSecret, SecretString};
 use sha2::{Digest, Sha256};
@@ -80,6 +80,17 @@ impl TestApp {
         Self::with_limiter(pool, std::sync::Arc::new(MemoryStore::default())).await
     }
 
+    /// Same as `new`, with exactly one database connection, for a T09 statement count: a new
+    /// connection inside a counted request adds its set-up statement.
+    pub async fn with_one_connection(pool: PgPool) -> Self {
+        let app_pool = one_connection_runtime_role_pool(&pool).await;
+        let limiter = std::sync::Arc::new(MemoryStore::default());
+        Self::build((pool, app_pool), limiter, Config::for_tests(), |state| {
+            state
+        })
+        .await
+    }
+
     /// Same as `new`, with another login limit store (for example `BrokenStore`).
     pub async fn with_limiter(pool: PgPool, limiter: std::sync::Arc<dyn RateLimitStore>) -> Self {
         Self::with_config(pool, limiter, Config::for_tests()).await
@@ -91,7 +102,8 @@ impl TestApp {
         limiter: std::sync::Arc<dyn RateLimitStore>,
         config: Config,
     ) -> Self {
-        Self::build(pool, limiter, config, |state| state).await
+        let app_pool = runtime_role_pool(&pool);
+        Self::build((pool, app_pool), limiter, config, |state| state).await
     }
 
     /// Same as `new`, with a fake Google behind the client of the configuration.
@@ -101,14 +113,15 @@ impl TestApp {
         exchanger: std::sync::Arc<dyn CodeExchanger>,
     ) -> Self {
         let limiter = std::sync::Arc::new(MemoryStore::default());
-        Self::build(pool, limiter, config, |state| {
+        let app_pool = runtime_role_pool(&pool);
+        Self::build((pool, app_pool), limiter, config, |state| {
             state.with_code_exchanger(exchanger)
         })
         .await
     }
 
     async fn build(
-        pool: PgPool,
+        (pool, app_pool): (PgPool, PgPool),
         limiter: std::sync::Arc<dyn RateLimitStore>,
         config: Config,
         change: impl FnOnce(AppState) -> AppState,
@@ -117,7 +130,6 @@ impl TestApp {
         let redis = apalis_redis::connect(config.redis_url.expose_secret())
             .await
             .unwrap(); // same call as the binaries
-        let app_pool = runtime_role_pool(&pool);
         let state = AppState::new(app_pool.clone(), redis, config)
             .unwrap()
             .with_login_limiter(limiter);

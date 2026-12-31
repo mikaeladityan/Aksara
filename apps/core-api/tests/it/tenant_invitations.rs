@@ -495,15 +495,16 @@ async fn an_invite_answers_the_same_for_every_email(pool: PgPool) {
 
     assert_eq!(known.status(), StatusCode::CREATED);
     assert_eq!(unknown.status(), StatusCode::CREATED);
-    let keys = |value: &Value| {
-        value
-            .as_object()
-            .map(|map| map.keys().cloned().collect::<Vec<_>>())
-    };
-    assert_eq!(
-        keys(&body_json(known).await),
-        keys(&body_json(unknown).await)
-    );
+    // Each invitation has its own id, email, and time of expiry; every other value is equal.
+    let mut known = body_json(known).await;
+    let mut unknown = body_json(unknown).await;
+    for answer in [&mut known, &mut unknown] {
+        let answer = answer.as_object_mut().unwrap();
+        for own in ["id", "email", "expires_at"] {
+            assert!(answer.remove(own).is_some(), "{own}");
+        }
+    }
+    assert_eq!(known, unknown);
 }
 
 #[sqlx::test]
@@ -549,10 +550,14 @@ async fn parallel_requests_keep_the_invitation_limit(pool: PgPool) {
         invite(&app, &budi, "d@example.test", &["teacher"]),
     );
 
-    let created = [&a, &b, &c, &d]
-        .iter()
-        .filter(|r| r.status() == StatusCode::CREATED)
-        .count();
+    let mut created = 0;
+    for response in [a, b, c, d] {
+        if response.status() == StatusCode::CREATED {
+            created += 1;
+        } else {
+            expect_code(response, StatusCode::TOO_MANY_REQUESTS, "invitation_limit").await;
+        }
+    }
     assert_eq!(created, 1);
     assert_eq!(
         app.count("SELECT count(*) FROM portal_invitation_sends")
@@ -908,6 +913,7 @@ async fn an_accept_against_a_withdrawal_ends_in_one_state(pool: PgPool) {
     } else {
         assert_eq!((status.as_str(), members), ("withdrawn", 1));
         assert_eq!(gone.status(), StatusCode::NO_CONTENT);
+        expect_code(taken, StatusCode::CONFLICT, "invitation_ended").await;
     }
 }
 
@@ -981,6 +987,11 @@ async fn seed_routes(app: &TestApp, n: usize) -> Seeded {
         .await;
         let other = lembaga(app, &format!("o{n}-{k}@example.test"), "Lain").await;
         invited(app, &other, &guest, &["teacher"]).await;
+        // Outside the 24 hours, so the daily limit of BR8 does not interfere.
+        sqlx::query("UPDATE portal_invitation_sends SET sent_at = now() - interval '25 hours'")
+            .execute(app.pool())
+            .await
+            .unwrap();
     }
     let target = invited(app, &owner, &format!("t{n}@example.test"), &["teacher"]).await;
     let wanted = invited(app, &owner, &guest, &["teacher"]).await;
@@ -1055,14 +1066,14 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usiz
 }
 
 #[sqlx::test]
-async fn each_invitation_route_runs_the_same_statements_for_1_and_10_rows(pool: PgPool) {
-    // T09. Ten, so that no daily limit interferes with the seed (BR8).
-    let app = TestApp::new(pool.clone()).await;
+async fn each_invitation_route_runs_the_same_statements_for_1_and_20_rows(pool: PgPool) {
+    // T09.
+    let app = TestApp::with_one_connection(pool.clone()).await;
 
     let one = route_statement_counts(&app, &pool, 1).await;
-    let ten = route_statement_counts(&app, &pool, 10).await;
+    let twenty = route_statement_counts(&app, &pool, 20).await;
 
-    assert_eq!(one, ten);
+    assert_eq!(one, twenty);
 }
 
 #[sqlx::test]

@@ -7,6 +7,7 @@ use axum::{
     response::Response,
 };
 use futures::future::join_all;
+use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -15,7 +16,7 @@ use crate::common::{
     TestApp, body_json,
     tenants::{
         EXPECTED, account, call, close, create, create_with_key, expect_code, my_tenants,
-        new_tenant, seed_member, sign_in, switch,
+        new_tenant, refresh_sessions, seed_member, sign_in, switch,
     },
 };
 
@@ -102,6 +103,38 @@ async fn a_replayed_create_makes_one_lembaga(pool: PgPool) {
 }
 
 #[sqlx::test]
+async fn parallel_creates_with_one_key_make_one_lembaga(pool: PgPool) {
+    // T08, S11. A request that waits more than 1 s for the key may get `idempotency_in_progress`.
+    let app = TestApp::new(pool).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let key = Uuid::now_v7();
+    let body = new_tenant("Satu");
+
+    let responses = join_all((0..10).map(|_| create_with_key(&app, &budi, key, &body))).await;
+
+    let mut answers = Vec::new();
+    for response in responses {
+        if response.status() == StatusCode::CREATED {
+            answers.push(body_json(response).await);
+        } else {
+            expect_code(response, StatusCode::CONFLICT, "idempotency_in_progress").await;
+        }
+    }
+    assert!(!answers.is_empty());
+    assert!(
+        answers.iter().all(|answer| answer == &answers[0]),
+        "{answers:?}"
+    );
+    assert_eq!(app.count("SELECT count(*) FROM tenants").await, 1);
+    assert_eq!(app.count("SELECT count(*) FROM portal_members").await, 1);
+    assert_eq!(
+        app.count("SELECT count(*) FROM audit_logs WHERE action = 'portal_tenants.create'")
+            .await,
+        1
+    );
+}
+
+#[sqlx::test]
 async fn a_fourth_lembaga_is_refused_also_when_one_is_closed(pool: PgPool) {
     // AC2, BR2.
     let app = TestApp::new(pool.clone()).await;
@@ -150,6 +183,7 @@ async fn a_create_checks_its_input(pool: PgPool) {
         json!({ "name": "  ab  ", "kind": "course", "city_code": "35.78" }),
         json!({ "name": "a".repeat(101), "kind": "course", "city_code": "35.78" }),
         json!({ "name": "Bimbel", "kind": "course", "city_code": "99.99" }),
+        json!({ "name": "Bimbel", "kind": "course", "city_code": "35.780" }),
         json!({ "name": "Bimbel", "kind": "gym", "city_code": "35.78" }),
     ] {
         let response = create_with_key(&app, &budi, Uuid::now_v7(), &body).await;
@@ -196,15 +230,17 @@ async fn two_lembaga_can_share_a_name_and_stay_apart(pool: PgPool) {
     let of_budi = create(&app, &budi, "SMAN 5 Surabaya").await;
     let of_sari = create(&app, &sari, "SMAN 5 Surabaya").await;
 
-    let list = my_tenants(&app, &sari).await;
-    assert_eq!(list["items"].as_array().map(Vec::len), Some(1));
-    assert_eq!(list["items"][0]["id"], json!(of_sari));
-    expect_code(
-        switch(&app, &sari, of_budi).await,
-        StatusCode::NOT_FOUND,
-        "not_a_member",
-    )
-    .await;
+    for (token, own, other) in [(&budi, of_budi, of_sari), (&sari, of_sari, of_budi)] {
+        let list = my_tenants(&app, token).await;
+        assert_eq!(list["items"].as_array().map(Vec::len), Some(1));
+        assert_eq!(list["items"][0]["id"], json!(own));
+        expect_code(
+            switch(&app, token, other).await,
+            StatusCode::NOT_FOUND,
+            "not_a_member",
+        )
+        .await;
+    }
 }
 
 #[sqlx::test]
@@ -573,4 +609,49 @@ async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
             .await,
         1
     );
+}
+
+/// Statements of the own list, the detail, the edit, the create, and the switch for an account with
+/// `n` memberships in other Lembaga, whose own Lembaga has `n` other members.
+async fn profile_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usize; 5] {
+    let (account_id, token) = account(app, &format!("boss{n}@example.test")).await;
+    for k in 0..n {
+        let (_, other) = account(app, &format!("other{n}-{k}@example.test")).await;
+        let elsewhere = create(app, &other, "Lain").await;
+        seed_member(pool, elsewhere, account_id, &["teacher"]).await;
+    }
+    let tenant = create(app, &token, "Hitungan").await;
+    for k in 0..n {
+        let (member, _) = account(app, &format!("member{n}-{k}@example.test")).await;
+        seed_member(pool, tenant, member, &["teacher"]).await;
+    }
+    let body = profile("Hitungan Baru", 1);
+    my_tenants(app, &token).await; // warm-up
+    read_tenant(app, &token, tenant).await;
+    refresh_sessions(pool).await;
+
+    let (list, listed) = count_queries(my_tenants(app, &token)).await;
+    assert_eq!(list["items"].as_array().map(Vec::len), Some(n + 1));
+    let (response, detail) = count_queries(read_tenant(app, &token, tenant)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let (response, edited) = count_queries(edit(app, &token, tenant, &body)).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    let key = Uuid::now_v7();
+    let new = new_tenant("Kedua");
+    let (response, created) = count_queries(create_with_key(app, &token, key, &new)).await;
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let (response, switched) = count_queries(switch(app, &token, tenant)).await;
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    [listed, detail, edited, created, switched]
+}
+
+#[sqlx::test]
+async fn each_profile_route_runs_the_same_statements_for_1_and_20_rows(pool: PgPool) {
+    // T09.
+    let app = TestApp::with_one_connection(pool.clone()).await;
+
+    let one = profile_statement_counts(&app, &pool, 1).await;
+    let twenty = profile_statement_counts(&app, &pool, 20).await;
+
+    assert_eq!(one, twenty);
 }
