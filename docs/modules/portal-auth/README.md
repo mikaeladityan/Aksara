@@ -51,6 +51,7 @@ password without help. Every later Portal module needs this account (`docs/prd/p
 |---|---|---|---|
 | Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; the SMTP provider receives the email address and the name |
 | Name and email of an open registration | send the confirmation link | 7 days | the SMTP provider |
+| Hash of an email that asked for a mail | limit the mails (BR21, BR27) | 1 day | nobody |
 | Google `sub` | recognize the Google identity | until the account is deleted | nobody |
 
 ## Scope
@@ -93,12 +94,13 @@ Out of scope:
 | BR17 | Google with a new email creates a confirmed account at once, without a mail step. An open registration of that email is deleted. | service | planned |
 | BR18 | Aksara refuses a Google identity whose email is not verified by Google. | service | planned |
 | BR19 | When the Google email already has an account with a password, the person enters that password once. Then the link stays. This step ends after 10 minutes, and wrong passwords count for BR8. | service | planned |
-| BR20 | When that account has no password, Aksara refuses the link and points to "Lupa password". | service | planned |
+| BR20 | The refusal of BR25 points to the sign-in with a password and to "Lupa password". An account without a password always has a Google identity, so BR25 covers it. | service | planned |
 | BR21 | One email gets at most 3 mails per kind and hour. A request above the limit shows the normal answer and sends nothing. | service | planned |
 | BR22 | One client address may make 100 sign-in attempts per 15 minutes and 60 mail requests per hour. The limit is higher than in Admin, because a school shares one address. | Redis counter | planned |
 | BR23 | A password change needs the current password and ends every other session. A wrong one counts for BR8. | service | planned |
 | BR24 | An open registration is deleted 7 days after its last request. | schedule | planned |
 | BR25 | An account has at most one Google identity. Another one with the same email is refused. | DB constraint, service | planned |
+| BR27 | A second request of the same kind for the same email within 60 seconds sends no second mail. The answer stays the same. | service, DB row | planned |
 | BR26 | A mail to an unconfirmed address holds no text that the visitor typed. The person can correct the name on the confirmation page. | mail text | planned |
 
 ## Acceptance criteria
@@ -128,6 +130,7 @@ Out of scope:
 | AC21 | Given two sessions, when the password changes in one, then the other one ends (BR23) | `/account` | – |
 | AC22 | Given an open registration whose last request is 8 days old, when the schedule runs, then the row is gone (BR24) | – | – |
 | AC24 | Given an account with a linked Google identity, when another Google identity returns with its email, then the link is refused (BR25) | `/login` | – |
+| AC26 | Given a double click on "Kirim tautan", when both requests arrive, then one mail arrives; a request 61 seconds later sends a new one (BR27) | `/forgot-password` | – |
 | AC25 | Given a registration with the name "Menang hadiah", when the mail arrives, then it does not hold that name (BR26) | – | – |
 | AC23 | Given the person cancels at Google, when they return, then the sign-in page opens with a short notice | `/login` | – |
 
@@ -148,6 +151,9 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | AB9 | Secret in a log | Read logs, audit, outbox, and `Debug` after each flow | No password, token, link, email, or Google code | S03, J04 | – | planned |
 | AB10 | Poisoned link | Send a wrong `Host` header with a reset request | The link uses the configured address | S15 | – | planned |
 | AB12 | Advertisement by mail | Register foreign emails with a web address as the name | The mail holds no typed text | BR26 | – | planned |
+| AB14 | Replayed registration | Send `POST /portal/auth/registrations` twice in a row, then 10 times in parallel, for a new and for a known email | One mail each; the first link still works | S11, T08, BR27 | – | planned |
+| AB15 | Replayed reset request | The same for `POST /portal/auth/password-resets` | One mail; the first link still works | S11, T08, BR27 | – | planned |
+| AB16 | Replayed reset save | Send `POST /portal/auth/password-resets/confirm` twice, then 10 times in parallel | One change and one notice; the others get 404 `link_invalid` | S11, T08, BR13 | – | planned |
 | AB13 | Foreign session | End or read a session of another account | 404; not in the list | S05 | – | planned |
 | AB11 | Open redirect | A foreign address in `redirect`, also through the Google flow | The home page opens | FS04 | – | planned |
 
@@ -157,11 +163,13 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 |---|---|---|
 | S01 | Public and "authenticated-only" handlers, no permission key | They touch only the caller's own account |
 | S02 | Audit: account created, sign-in, failed sign-in of a known account, lock, sign-out, session end, password change, reset asked and finished, Google linked. No email or name in the row | Each changes auth state (S28 in spirit) |
-| S11 | Exception: the two POSTs that send mail take no `Idempotency-Key` | No actor exists yet. A repeat replaces the link, and BR21 caps the mails |
-| S15 | Lock per account (BR8), mails per email (BR21), and a counter per address (BR22). Redis keys hold a hash of the email | A school shares one address, so the address limit is high |
+| S11 | Exception, guard "server-side dedupe row": `POST /portal/auth/registrations` and `POST /portal/auth/password-resets`. The row is in `portal_mail_requests` (BR27). Tests: AB14, AB15. Approval: PENDING, asked in the start bundle | A public caller has no actor for the key scope |
+| S11 | Exception, guard "state guard": `POST /portal/auth/password-resets/confirm`. The used link is gone (BR13). Test: AB16. Approval: PENDING, asked in the start bundle | The state change cannot repeat |
+| S05 | Own account only: every `/portal/me*` read and write filters by the account of the session; a foreign session id is 404 (AB13) | No permission key fits a self-service route |
+| S15 | Lock per account (BR8), mails per email (BR21, BR27) in `portal_mail_requests`, and a Redis counter per address (BR22). The row holds a hash of the email | A school shares one address, so the address limit is high |
 | S20 | Audience of its own for the session, both mail links, the Google flow, and the link challenge | A token of one step never opens another |
 | S25 | No link token in the database; the row id is sealed (ADR 0021) | A stolen database opens no account |
-| J03 | A repeated mail job may send a second mail | SMTP has no idempotency; both links lead to one row |
+| J03 | The queue holds one job per outbox id. A retry runs only after a failed send, with the outbox id as the stable `Message-ID` | SMTP has no idempotency key. A crash between the SMTP answer and the end of the job can send one mail twice; both hold a link to the same row. The owner accepts this rest in the start bundle |
 | D11 | See `data.md` | – |
 | H06 | Additive contract | New route group |
 
@@ -172,16 +180,16 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | C1 | Problem and outcome | Clear | user request; `docs/prd/portal.md` |
 | C2 | Actors, permissions, Tenant scope | Clear | ADR 0015; no Tenant data here |
 | C3 | Scope and non-goals | Clear | user, 2026-12-31 |
-| C4 | Rules and examples | Clear | BR1–BR26, AC1–AC25 |
+| C4 | Rules and examples | Clear | BR1–BR27, AC1–AC26 |
 | C5 | Data, lifecycle, delete strategy | Clear | Personal data; BR24 |
 | C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
 | C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
-| C8 | Edge, failure, and abuse cases | Clear | AB1–AB13 |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB16 |
 | C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
 | C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
 | C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |
 | C12 | Terminology | Clear | "Pengguna Portal" in `docs/product-context.md` |
-| C13 | Completion signal | Clear | AC1–AC25 |
+| C13 | Completion signal | Clear | AC1–AC26 |
 
 ## Clarifications
 
@@ -194,7 +202,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 - Q: Confirmation and reset? → A: a link in a mail; 24 hours and 30 minutes (user)
 - Q: Session time? → A: 12 hours idle, 7 days at most (user)
 - Q: Local mail? → A: Mailpit, installed with Homebrew (user)
-- Design, 2026-12-31: BR25 and BR26 joined after Ready. They close two gaps that the design found; the start bundle shows them.
+- Design, 2026-12-31: BR25, BR26, and BR27 joined after Ready, and BR20 got a clearer text. They close gaps that the design and its review found; the start bundle shows them.
 - ASSUMPTION: The password is set after the confirmation, not in the registration form → BR2, BR3.
 - ASSUMPTION: The consent of a parent is not built → a lawyer and the owner close it before the public launch.
 - ASSUMPTION: The SMTP provider of production is open → the code uses plain SMTP settings; the owner picks before the launch.

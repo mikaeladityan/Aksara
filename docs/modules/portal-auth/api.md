@@ -17,7 +17,7 @@ answer 413, 422, 429 with `Retry-After`, and 503 when Redis fails (closed).
 | POST | `/portal/auth/password-resets/open` | Check a token. Changes nothing. BFF | none | 204 | 404 `link_invalid` | planned |
 | POST | `/portal/auth/password-resets/confirm` | Save the new password. BFF | none | 204 | 404 `link_invalid`, 422 `password_too_common` | planned |
 | POST | `/portal/auth/google/start` | Return the Google address and a sealed flow token. BFF | none | 200 | 503 `google_unavailable` | planned |
-| POST | `/portal/auth/google/finish` | Trade the code. Answers a session or a link challenge. BFF | none | 200 | 401 `google_flow_invalid`, 409 `google_no_password`, 409 `google_other_identity`, 422 `google_email_unverified`, 503 `google_unavailable` | planned |
+| POST | `/portal/auth/google/finish` | Trade the code. Answers a session or a link challenge. BFF | none | 200 | 401 `google_flow_invalid`, 409 `google_other_identity`, 422 `google_email_unverified`, 503 `google_unavailable` | planned |
 | POST | `/portal/auth/google/link` | Link with the password and start a session. BFF | none | 200 | 401 `invalid_credentials`, 401 `challenge_expired`, 409 `google_other_identity` | planned |
 | GET | `/portal/me` | Own profile | authenticated | 200 | 401 | planned |
 | POST | `/portal/me/password` | Change the password, end other sessions. BFF | authenticated | 204 | 401, 409 `no_password`, 422 `wrong_password`, `same_password`, `password_too_common` | planned |
@@ -31,6 +31,19 @@ answer 413, 422, 429 with `Retry-After`, and 503 when Redis fails (closed).
 - Tokens travel in a request body, never in a path or query of the API.
 - `google/finish` and `google/link` give 409 only to a person who proved the email at Google. It is no account search.
 - The session token goes to the BFF only (FA02).
+
+## Source of the shown values
+
+| Name in `ui.md` | Endpoint | Source |
+|---|---|---|
+| `name`, `email` | `GET /portal/me` | `portal_accounts` |
+| `has_password` | `GET /portal/me` | derived: `password_hash` is not null |
+| `google_linked` | `GET /portal/me` | derived: a `portal_identities` row with `google` exists |
+| `name`, `email` of a link | `POST /portal/auth/registrations/open` | `portal_registrations` |
+| `email` of the link page | `POST /portal/auth/google/finish` | `portal_accounts`, only in the link challenge answer |
+| address, `last_seen_at` | `GET /portal/me/sessions` | `portal_sessions.ip`, `last_seen_at` |
+| device | `GET /portal/me/sessions` | the BFF makes a short name from `portal_sessions.user_agent` |
+| current | `GET /portal/me/sessions` | derived: the row is the session of the request |
 
 ## Contract changes
 

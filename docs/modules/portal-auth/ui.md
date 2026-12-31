@@ -186,8 +186,20 @@ The session table has at most 10 rows (BR10). It has no page, search, or URL sta
 | URL param | On | Meaning |
 |---|---|---|
 | `redirect` | `/login` | Return page, through `safeRedirect` (FS04). The Google flow carries it in the flow cookie |
-| `reason` | `/login` | Enum `ended`, `confirmed`, `reset`, `google_cancelled`, `google_failed`, `google_unverified`, `google_no_password`, `google_other`, `link_expired`; any other value is dropped |
+| `reason` | `/login` | Enum `ended`, `confirmed`, `reset`, `google_cancelled`, `google_failed`, `google_unverified`, `google_other`, `link_expired`; any other value is dropped |
 | `token` | the two mail pages | Token of the link |
+
+The callback and the link page map each API answer to one `reason`:
+
+| API answer | `reason` |
+|---|---|
+| Google returned `error` (the person cancelled) | `google_cancelled` |
+| 401 `google_flow_invalid`, 503 `google_unavailable`, no flow cookie | `google_failed` |
+| 422 `google_email_unverified` | `google_unverified` |
+| 409 `google_other_identity` | `google_other` |
+| 401 `challenge_expired`, no link cookie | `link_expired` |
+| a dead session | `ended` |
+| 204 of registration confirm, 204 of reset confirm | `confirmed`, `reset` |
 
 ## Forms and messages
 
@@ -205,7 +217,9 @@ The session table has at most 10 rows (BR10). It has no page, search, or URL sta
 | `reason=google_cancelled` | – | "Masuk dengan Google dibatalkan." |
 | `reason=google_failed` | – | "Google belum bisa dihubungi. Coba lagi, atau masuk dengan password." |
 | `reason=google_unverified` | – | "Email akun Google ini belum terverifikasi." |
-| `reason=google_no_password`, `google_other` | – | "Email ini terhubung ke akun Google lain. Gunakan Lupa password untuk masuk." |
+| `reason=google_other` | – | "Email ini terhubung ke akun Google lain. Masuk dengan password, atau buat password lewat Lupa password." |
+| `reason=link_expired` | – | "Waktu habis. Masuk lagi dengan Google." |
+| register and forgot result | – | "Cek email Anda. Belum masuk? Coba lagi setelah 1 menit." |
 
 ## BFF behavior
 

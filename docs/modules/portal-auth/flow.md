@@ -34,7 +34,8 @@ sequenceDiagram
     participant Q as worker
     U->>W: ask for a link
     W->>A: POST registrations or password-resets
-    A->>A: count limits, write the row with a new id, outbox (one transaction)
+    A->>A: count the address limit in Redis
+    A->>A: take the mail slot, write the row with a new id, outbox (one transaction)
     A-->>W: 202, always the same
     Q->>Q: load the row by id, stop when it is gone
     Q->>Q: seal the id into a token, build the link from PORTAL_ORIGIN
@@ -48,7 +49,8 @@ sequenceDiagram
 
 - Registration and reset answer after the same minimum time (300 ms), so a known email is not faster or slower (AB2).
 - The mail never holds the typed name: a stranger could write an advertisement into it (AB12).
-- A repeated job sends a second mail with a link to the same row. Both links work until one is used (J03).
+- A blocked mail slot (BR21, BR27) writes nothing else, so the older link stays alive.
+- The mail carries the outbox id as its `Message-ID`. A retry follows only a failed send (J03, README → SOP decisions).
 
 ## Google
 
@@ -78,8 +80,8 @@ sequenceDiagram
         U->>W: password
         W->>A: POST google/link
         A-->>W: identity, session
-    else account has no password, or another Google identity
-        A-->>W: 409
+    else account has another Google identity
+        A-->>W: 409 google_other_identity
     end
 ```
 
