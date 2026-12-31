@@ -103,6 +103,7 @@ Out of scope:
 | BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | planned |
 | BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | planned |
 | BR25 | No module stores pupil data in a Lembaga before stage 2 (MFA) is live | release order | planned |
+| BR26 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters. The audit row keeps it | service | planned |
 
 ## Acceptance criteria
 
@@ -128,6 +129,8 @@ Out of scope:
 | AC18 | Given an open invitation, when a Pemilik withdraws it or Sari declines it, then an accept is refused | BR12 |
 | AC19 | Given an Admin Lembaga with an open invitation, when a Pemilik removes that person, then the invitation gives no access | BR14 |
 | AC20 | Given sari@example.test is a member or has an open invitation, when somebody invites that email again, then it is refused | BR9 |
+| AC21 | Given a Pemilik, when they remove Sari without a reason, then it is refused and Sari stays a member | BR26 |
+| AC22 | Given Budi changes a role in "Bimbel Cerdas", when the change is saved, then one audit row holds the ids, the roles before and after, and no email | BR23 |
 
 ## Abuse cases
 
@@ -152,7 +155,7 @@ Out of scope:
 | C1 | Problem and outcome | Clear | `docs/prd/portal.md`, module 2 |
 | C2 | Actors, permissions, Tenant scope | Clear | ADR 0015, ADR 0019, user |
 | C3 | Scope and non-goals | Clear | user (three stages) |
-| C4 | Rules and examples | Clear | BR1–BR25, AC1–AC20 |
+| C4 | Rules and examples | Clear | BR1–BR26, AC1–AC22 |
 | C5 | Data, lifecycle, delete strategy | Clear | BR12, BR20, BR21; the strategy per table comes with `data.md` |
 | C6 | States and transitions | Clear | Lembaga: open, closed, deleted. Invitation: open, then accepted, declined, withdrawn, or expired |
 | C7 | UX flow and list mode | Clear | user: last Lembaga first, member list `paged` |
@@ -161,7 +164,7 @@ Out of scope:
 | C10 | Non-functional, privacy, compliance | Clear | Personal data; no pupil data in this module |
 | C11 | Impact on modules and the contract | Clear | Portal session, shell, permission registry, mail jobs |
 | C12 | Terminology | Partial | "Anggota" (member) and "Undangan" (invitation) are new; the Ready stop asks for them |
-| C13 | Completion signal | Clear | AC1–AC20 in the UAT |
+| C13 | Completion signal | Clear | AC1–AC22 in the UAT |
 
 ## Clarifications
 
@@ -197,6 +200,7 @@ Out of scope:
 - ASSUMPTION: An ended invitation is deleted 7 days after its end → Personal data.
 - ASSUMPTION: Every member can leave. The last Pemilik cannot → BR18.
 - ASSUMPTION: The deletion after a close removes the Lembaga, its memberships, and its invitations. The audit rows stay 2 years → BR21.
+- ASSUMPTION: A change of roles, a removal, and a close need a reason, as rule S14 asks → BR26.
 - ASSUMPTION: Stage 1 and stage 2 are both done before the first module with pupil data → BR25.
 
 ## Ready
