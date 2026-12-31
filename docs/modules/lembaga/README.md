@@ -24,7 +24,7 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 - **Affected:** `apps/core-api/src/permission.rs` holds Admin keys only. The Portal needs its own registry and a role map (ADR 0015).
 - **Affected:** the first table with a `tenant_id`. `apps/core-api/tests/it/schema_security.rs` checks its policy.
 - **Not found:** a Tenant table, object storage in code (ADR 0013 is a decision only), a screen to switch the scope, MFA for the Portal.
-- **Conflict:** no mail holds text that a visitor typed (portal-auth BR26). An invitation wants to name the Lembaga, and its Pemilik typed that name.
+- **Conflict:** no mail holds text that a visitor typed (portal-auth BR25). An invitation wants to name the Lembaga, and its Pemilik typed that name.
 - **Open before this module:** the domain of the product, so also the subdomain of a Lembaga (ADR 0016, `docs/prd/portal.md`).
 - Practice: an invitation to an organization ends after 7 days. An organization can require a second factor before a person joins. GitHub Docs,
   <https://docs.github.com/en/organizations/managing-membership-in-your-organization/inviting-users-to-join-your-organization>
@@ -68,6 +68,8 @@ In scope (stage 1):
 - Members with the five fixed roles, and invitations by mail.
 - The first Tenant tables with row level security.
 
+Release order: no module stores pupil data in a Lembaga before stage 2 (MFA) is live.
+
 Out of scope:
 - MFA for the Portal: stage 2. Object storage and the logo: stage 3.
 - The exam address, NPSN, address, and contact: module event.
@@ -102,8 +104,7 @@ Out of scope:
 | BR22 | Nobody reads or changes data of a Lembaga without a membership in it. The answer is 404 | service, RLS | planned |
 | BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | planned |
 | BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | planned |
-| BR25 | No module stores pupil data in a Lembaga before stage 2 (MFA) is live | release order | planned |
-| BR26 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters. The audit row keeps it | service | planned |
+| BR25 | A change of roles, a removal of a member, and a close need a reason of 5 to 500 characters. The audit row keeps it | service | planned |
 
 ## Acceptance criteria
 
@@ -129,7 +130,7 @@ Out of scope:
 | AC18 | Given an open invitation, when a Pemilik withdraws it or Sari declines it, then an accept is refused | BR12 |
 | AC19 | Given an Admin Lembaga with an open invitation, when a Pemilik removes that person, then the invitation gives no access | BR14 |
 | AC20 | Given sari@example.test is a member or has an open invitation, when somebody invites that email again, then it is refused | BR9 |
-| AC21 | Given a Pemilik, when they remove Sari without a reason, then it is refused and Sari stays a member | BR26 |
+| AC21 | Given a Pemilik, when they remove Sari without a reason, then it is refused and Sari stays a member | BR25 |
 | AC22 | Given Budi changes a role in "Bimbel Cerdas", when the change is saved, then one audit row holds the ids, the roles before and after, and no email | BR23 |
 
 ## Abuse cases
@@ -155,7 +156,7 @@ Out of scope:
 | C1 | Problem and outcome | Clear | `docs/prd/portal.md`, module 2 |
 | C2 | Actors, permissions, Tenant scope | Clear | ADR 0015, ADR 0019, user |
 | C3 | Scope and non-goals | Clear | user (three stages) |
-| C4 | Rules and examples | Clear | BR1–BR26, AC1–AC22 |
+| C4 | Rules and examples | Clear | BR1–BR25, AC1–AC22 |
 | C5 | Data, lifecycle, delete strategy | Clear | BR12, BR20, BR21; the strategy per table comes with `data.md` |
 | C6 | States and transitions | Clear | Lembaga: open, closed, deleted. Invitation: open, then accepted, declined, withdrawn, or expired |
 | C7 | UX flow and list mode | Clear | user: last Lembaga first, member list `paged` |
@@ -179,7 +180,7 @@ Out of scope:
 - Q: When does a Lembaga choose its exam address? → A: in the module event, when the domain is known (user)
 - Q: Who manages the members? → A: a Pemilik manages every role. An Admin Lembaga manages Operator, Pengajar, and Pengawas only. A Lembaga always keeps one
   Pemilik. This confirms PO4 (user)
-- Q: What does the invitation mail say? → A: a neutral text without the name of the Lembaga. The name and the inviter show after the sign-in. BR26 of
+- Q: What does the invitation mail say? → A: a neutral text without the name of the Lembaga. The name and the inviter show after the sign-in. BR25 of
   portal-auth stays without an exception (user)
 - Q: Who can accept an invitation? → A: only an account with the invited email. A person without an account registers first with that email. The invitation also
   shows on the home page, lives 7 days, can be declined, and can be withdrawn (user)
@@ -200,8 +201,8 @@ Out of scope:
 - ASSUMPTION: An ended invitation is deleted 7 days after its end → Personal data.
 - ASSUMPTION: Every member can leave. The last Pemilik cannot → BR18.
 - ASSUMPTION: The deletion after a close removes the Lembaga, its memberships, and its invitations. The audit rows stay 2 years → BR21.
-- ASSUMPTION: A change of roles, a removal, and a close need a reason, as rule S14 asks → BR26.
-- ASSUMPTION: Stage 1 and stage 2 are both done before the first module with pupil data → BR25.
+- ASSUMPTION: A change of roles, a removal, and a close need a reason, as rule S14 asks → BR25.
+- ASSUMPTION: Stage 1 and stage 2 are both done before the first module with pupil data → Scope.
 
 ## Ready
 
