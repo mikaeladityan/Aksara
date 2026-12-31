@@ -281,7 +281,7 @@ async fn list_runs_same_statement_count_for_1_and_20_rows(pool: PgPool) {
 }
 ```
 
-Through the router, use `TestApp::with_one_connection` and `refresh_sessions` before the count. A new connection or a write of
+Through the router, use `TestApp::with_one_connection`, `refresh_sessions`, and `count_statements`, which refuses another app. A new connection or a write of
 `last_seen_at` adds a statement (L016).
 
 For a detail endpoint with child rows (invoice with lines), seed 1 child, then 20 children.

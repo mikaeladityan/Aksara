@@ -7,13 +7,12 @@ use axum::{
     response::Response,
 };
 use futures::future::join_all;
-use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::common::{
-    TestApp, body_json,
+    TestApp, body_json, count_statements,
     tenants::{
         EXPECTED, account, call, close, create, create_with_key, expect_code, my_tenants,
         new_tenant, refresh_sessions, seed_member, sign_in, switch,
@@ -655,17 +654,17 @@ async fn profile_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [us
     read_tenant(app, &token, tenant).await;
     refresh_sessions(pool).await;
 
-    let (list, listed) = count_queries(my_tenants(app, &token)).await;
+    let (list, listed) = count_statements(app, my_tenants(app, &token)).await;
     assert_eq!(list["items"].as_array().map(Vec::len), Some(n + 1));
-    let (response, detail) = count_queries(read_tenant(app, &token, tenant)).await;
+    let (response, detail) = count_statements(app, read_tenant(app, &token, tenant)).await;
     assert_eq!(response.status(), StatusCode::OK);
-    let (response, edited) = count_queries(edit(app, &token, tenant, &body)).await;
+    let (response, edited) = count_statements(app, edit(app, &token, tenant, &body)).await;
     assert_eq!(response.status(), StatusCode::OK);
     let key = Uuid::now_v7();
     let new = new_tenant("Kedua");
-    let (response, created) = count_queries(create_with_key(app, &token, key, &new)).await;
+    let (response, created) = count_statements(app, create_with_key(app, &token, key, &new)).await;
     assert_eq!(response.status(), StatusCode::CREATED);
-    let (response, switched) = count_queries(switch(app, &token, tenant)).await;
+    let (response, switched) = count_statements(app, switch(app, &token, tenant)).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
     [listed, detail, edited, created, switched]
 }

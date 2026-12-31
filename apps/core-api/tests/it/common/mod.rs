@@ -17,6 +17,7 @@ use core_api::{AppState, config::Config};
 use platform::auth::{SecretSealer, TokenCodec};
 use platform::oidc::CodeExchanger;
 use platform::rate_limit::RateLimitStore;
+use platform::test_support::count_queries;
 pub use platform::{
     rate_limit::fakes::{BrokenStore, FakeStore as MemoryStore},
     test_support::{one_connection_runtime_role_pool, runtime_role_pool},
@@ -400,6 +401,17 @@ impl TestApp {
     pub async fn send(&self, req: Request<Body>) -> Response {
         self.router.clone().oneshot(req).await.unwrap()
     }
+}
+
+/// `count_queries` for a request of `app` (T09). It refuses an app whose pool can open a second
+/// connection, because that connection adds its set-up statements to the count (L016).
+pub async fn count_statements<F: Future>(app: &TestApp, fut: F) -> (F::Output, usize) {
+    assert_eq!(
+        app.app_pool().options().get_max_connections(),
+        1,
+        "a statement count needs an app from TestApp::with_one_connection"
+    );
+    count_queries(fut).await
 }
 
 fn request(method: Method, uri: &str, token: Option<&str>) -> axum::http::request::Builder {
