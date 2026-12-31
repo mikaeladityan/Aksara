@@ -19,8 +19,8 @@ use uuid::Uuid;
 use crate::common::{
     TestApp, body_json,
     tenants::{
-        account, call, create, expect_code, in_tenant, my_tenants, seed_member, sign_in, switch,
-        wait_for_a_blocked_statement,
+        account, call, create, expect_code, in_tenant, my_tenants, refresh_sessions, seed_member,
+        sign_in, switch, wait_for_a_blocked_statement,
     },
 };
 
@@ -792,6 +792,7 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, others: usize) -> 
     let target = person(app, pool, tenant, &format!("target{others}"), &["teacher"]).await;
     let leaver = person(app, pool, tenant, &format!("leaver{others}"), &["teacher"]).await;
     members(app, &budi.token, tenant, "").await; // warm-up
+    refresh_sessions(pool).await;
     let (_, list) = count_queries(members(app, &budi.token, tenant, "?limit=100")).await;
     let body = change(&["proctor"], 1);
     let (changed, roles) =
@@ -855,6 +856,55 @@ async fn a_reason_with_a_control_character_is_refused(pool: PgPool) {
     assert_eq!(changed.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(removed.status(), StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(app.count("SELECT count(*) FROM portal_members").await, 2);
+}
+
+#[sqlx::test]
+async fn a_reason_with_an_email_is_refused(pool: PgPool) {
+    // BR23, S28: the audit row keeps the reason, so it must not hold an address.
+    let app = TestApp::new(pool.clone()).await;
+    let (tenant, budi) = lembaga(&app, &pool).await;
+    let sari = person(&app, &pool, tenant, "sari", &["teacher"]).await;
+    let why = "diminta siti@example.test";
+    let roles = json!({ "roles": ["admin"], "reason": why, "version": 1 });
+
+    let changed = put_roles(&app, &budi.token, tenant, sari.member, &roles).await;
+    let removed = remove(
+        &app,
+        &budi.token,
+        tenant,
+        sari.member,
+        &json!({ "reason": why }),
+    )
+    .await;
+
+    for response in [changed, removed] {
+        assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body_json(response).await["details"][0]["path"], "reason");
+    }
+    assert_eq!(app.count("SELECT count(*) FROM portal_members").await, 2);
+}
+
+#[sqlx::test]
+async fn a_reason_may_hold_line_breaks_and_a_tab(pool: PgPool) {
+    // The reason comes from a text area.
+    let app = TestApp::new(pool.clone()).await;
+    let (tenant, budi) = lembaga(&app, &pool).await;
+    let sari = person(&app, &pool, tenant, "sari", &["teacher"]).await;
+    let why = "Baris satu\r\nBaris dua\n\tbaris tiga";
+    let roles = json!({ "roles": ["admin"], "reason": why, "version": 1 });
+
+    let changed = put_roles(&app, &budi.token, tenant, sari.member, &roles).await;
+    let removed = remove(
+        &app,
+        &budi.token,
+        tenant,
+        sari.member,
+        &json!({ "reason": why }),
+    )
+    .await;
+
+    assert_eq!(changed.status(), StatusCode::OK);
+    assert_eq!(removed.status(), StatusCode::NO_CONTENT);
 }
 
 #[sqlx::test]

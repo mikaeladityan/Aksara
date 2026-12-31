@@ -23,7 +23,7 @@ use crate::common::{
     TestApp, body_json,
     tenants::{
         account, call, create, create_with_key, expect_code, in_tenant, my_tenants, new_tenant,
-        seed_member, sign_in, switch, wait_for_a_blocked_statement,
+        refresh_sessions, seed_member, sign_in, switch, wait_for_a_blocked_statement,
     },
 };
 
@@ -973,6 +973,7 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usiz
         )
     };
     listing().await; // warm-up
+    refresh_sessions(pool).await;
     let (response, list) = count_queries(listing()).await;
     assert_eq!(response.status(), StatusCode::OK);
     let (response, mine) = count_queries(own(app, &guest)).await;

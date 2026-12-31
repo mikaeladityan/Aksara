@@ -160,3 +160,12 @@ pub async fn wait_for_a_blocked_statement(pool: &PgPool) {
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
 }
+
+/// Call it right before counted requests. A session older than one minute adds one write of
+/// `last_seen_at` to its first request, so a slow seed would change a statement count (T09).
+pub async fn refresh_sessions(pool: &PgPool) {
+    sqlx::query("UPDATE portal_sessions SET last_seen_at = now()")
+        .execute(pool)
+        .await
+        .unwrap();
+}

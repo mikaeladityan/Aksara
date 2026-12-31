@@ -20,7 +20,8 @@ use uuid::Uuid;
 use crate::common::{
     TestApp, body_json,
     tenants::{
-        account, call, create, expect_code, in_tenant, my_tenants, seed_member, sign_in, switch,
+        account, call, create, expect_code, in_tenant, my_tenants, refresh_sessions, seed_member,
+        sign_in, switch,
     },
 };
 
@@ -509,6 +510,7 @@ async fn statement_counts(app: &TestApp, pool: &PgPool, others: usize) -> [usize
         .await
         .unwrap();
     }
+    refresh_sessions(pool).await;
     let (closed, closing) = count_queries(close(app, &budi.token, tenant)).await;
     assert_eq!(closed.status(), StatusCode::NO_CONTENT);
     let (opened, opening) = count_queries(reopen(app, &budi.token, tenant)).await;
@@ -543,4 +545,32 @@ async fn a_close_reason_with_a_control_character_is_refused(pool: PgPool) {
         );
     }
     assert!(!is_closed(&pool, tenant).await);
+}
+
+#[sqlx::test]
+async fn a_close_reason_with_an_email_is_refused(pool: PgPool) {
+    // BR23, S28.
+    let app = TestApp::new(pool.clone()).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let tenant = create(&app, &budi, NAME).await;
+    let body = closing(NAME, "diminta siti@example.test");
+
+    let response = in_tenant(&app, (Method::POST, CLOSE), &budi, tenant, Some(&body)).await;
+
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body_json(response).await["details"][0]["path"], "reason");
+    assert!(!is_closed(&pool, tenant).await);
+}
+
+#[sqlx::test]
+async fn a_close_reason_may_hold_line_breaks_and_a_tab(pool: PgPool) {
+    let app = TestApp::new(pool.clone()).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let tenant = create(&app, &budi, NAME).await;
+    let body = closing(NAME, "Baris satu\r\nBaris dua\n\tbaris tiga");
+
+    let response = in_tenant(&app, (Method::POST, CLOSE), &budi, tenant, Some(&body)).await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert!(is_closed(&pool, tenant).await);
 }

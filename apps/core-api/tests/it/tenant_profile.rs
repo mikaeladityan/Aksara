@@ -549,7 +549,12 @@ async fn a_name_with_a_control_character_is_refused(pool: PgPool) {
     let (_, budi) = account(&app, "budi@example.test").await;
     let tenant = create(&app, &budi, "Bimbel Cerdas").await;
 
-    for name in ["abc\0def", "Bimbel\nCerdas"] {
+    for name in [
+        "abc\0def",
+        "Bimbel\nCerdas",
+        "Bimbel\rCerdas",
+        "Bimbel\tCerdas",
+    ] {
         let created = create_with_key(&app, &budi, Uuid::now_v7(), &new_tenant(name)).await;
         assert_eq!(
             created.status(),
