@@ -33,6 +33,7 @@ None found.
    2 years, also after the person leaves and after the Lembaga is deleted. BR23 says that an audit row holds no email and no name.
    Fix (the owner decides, BR25 keeps the reason): refuse an `@` in a reason, or say on the screen not to type a name or an email.
    In both cases, add the reason to README → Personal data with its 2 years.
+   Disposition: accepted, fixed in 8fdb1d9.
 3. **F3, low. An invited email stays longer, and in one more place, than README → Personal data says.**
    - `repository/retention.rs:73` (`expire_invitations`) and `repository/invitations.rs:59` (`expire_invitation_of`) set
      `ended_at` to the time of the run, not to `expires_at`. The row is deleted 7 days after `ended_at`: up to 8 days after the
@@ -64,6 +65,7 @@ None found.
    create an own Lembaga (BR2), and gets the seats back only 30 days after closing all three. No mail tells about the promotion.
    Fix (changes BR2 or BR5): the new Pemilik confirms the role, or the last other Pemilik cannot leave within some days of the
    promotion, or at least a mail to the new Pemilik.
+   Disposition: accepted as a known limit by the owner, 2027-01-01 (README, Known limits).
 
 ### Coverage (owasp.md)
 
