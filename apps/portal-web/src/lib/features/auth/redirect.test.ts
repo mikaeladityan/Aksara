@@ -10,6 +10,17 @@ test.each([
   expect(redirectTarget(new URL(`http://localhost/login${search}`))).toBe(target);
 });
 
+// The return page rides in the Google flow cookie, and a browser drops a cookie that is too large.
+test.each([
+  [`/${"a".repeat(499)}`, `/${"a".repeat(499)}`],
+  [`/${"a".repeat(500)}`, "/"],
+  [`/${"é".repeat(100)}`, "/"],
+])("a return page above 500 characters is the home page: %s", (page, target) => {
+  expect(redirectTarget(new URL(`http://localhost/login?redirect=${encodeURIComponent(page)}`))).toBe(
+    target,
+  );
+});
+
 test.each([
   ["/", undefined, "/login"],
   ["/account", undefined, "/login?redirect=%2Faccount"],
