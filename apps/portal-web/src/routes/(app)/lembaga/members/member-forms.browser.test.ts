@@ -140,7 +140,10 @@ describe("invite", () => {
 const sari = memberRow("1", "Sari Guru", ["teacher"]);
 
 describe("roles", () => {
-  async function open(message?: { type: "error"; text: string; code: string }) {
+  async function open(
+    message?: { type: "error"; text: string; code: string },
+    member: typeof sari = sari,
+  ) {
     const data = await superValidate(zod4(changeRolesForm), { errors: false });
     data.message = message;
     const onFetch = vi.fn(async () => ({ ...sari, roles: ["proctor" as const], version: 2 }));
@@ -149,8 +152,8 @@ describe("roles", () => {
       data,
       open: true,
       tenantId: TENANT_A,
-      member: sari,
-      latest: sari,
+      member,
+      latest: member,
       canHigh: false,
       onFetch,
       onClose,
@@ -179,6 +182,29 @@ describe("roles", () => {
     await reason().fill("Minta dari sari@example.test");
     await button("Simpan").click();
     await expect.element(page.getByText("Hapus email dari alasan.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+  });
+
+  test("the same roles in any order are refused, and nothing is sent", async () => {
+    const sent = posts();
+    await open(undefined, { ...sari, roles: ["teacher", "proctor"] });
+    await box("Pengajar").click();
+    await box("Pengajar").click(); // now last in the list
+    await reason().fill("Ganti tugas");
+    await button("Simpan").click();
+    await expect.element(page.getByText("Peran belum diubah.")).toBeVisible();
+    expect(sent).toHaveLength(0);
+  });
+
+  test("after Muat ulang the roles are compared with the new ones", async () => {
+    const sent = posts();
+    const { screen } = await open();
+    await screen.rerender({ latest: { ...sari, version: 2 } });
+    await button("Muat ulang").click();
+    await expect.element(box("Pengawas")).toBeChecked();
+    await reason().fill("Ganti tugas");
+    await button("Simpan").click();
+    await expect.element(page.getByText("Peran belum diubah.")).toBeVisible();
     expect(sent).toHaveLength(0);
   });
 

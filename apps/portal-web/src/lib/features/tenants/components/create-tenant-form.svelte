@@ -94,6 +94,7 @@
           aria-label="Kota"
           name="city_code"
           placeholder="Pilih kota atau kabupaten"
+          searchPlaceholder="Cari kota atau kabupaten"
           emptyText="Tidak ada kota yang cocok."
           failedText="Daftar kota belum bisa dimuat."
           search={regionChoices}

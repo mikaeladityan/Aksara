@@ -21,6 +21,8 @@
     selectedLabel?: string;
     search: (q: string | undefined) => Promise<Option[]>;
     placeholder: string;
+    /** The hint inside the search box. */
+    searchPlaceholder?: string;
     /** Adds a row that clears the value, for a filter. */
     emptyLabel?: string;
     /** The text of a search without a match. */
@@ -40,6 +42,7 @@
     selectedLabel,
     search,
     placeholder,
+    searchPlaceholder,
     emptyLabel,
     emptyText = "Tidak ada yang cocok.",
     failedText = "Gagal memuat pilihan.",
@@ -131,6 +134,7 @@
       <Command.Input
         bind:value={() => query, type}
         aria-label="Cari"
+        placeholder={searchPlaceholder}
         aria-controls="{id}-list"
         aria-describedby={problem ? `${id}-hint` : undefined}
       />

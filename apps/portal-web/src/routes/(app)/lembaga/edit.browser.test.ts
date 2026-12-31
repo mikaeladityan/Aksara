@@ -56,6 +56,18 @@ const save = () => page.getByRole("button", { name: "Simpan" });
 const reload = () => page.getByRole("button", { name: "Muat ulang" });
 const question = () => page.getByRole("alertdialog", { name: "Buang perubahan?" });
 
+test("the city search has a hint (X8)", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ items: [] })),
+  );
+  await open();
+  await page.getByRole("combobox", { name: "Kota" }).click();
+  await expect
+    .element(page.getByRole("combobox", { name: "Cari", exact: true }))
+    .toHaveAttribute("placeholder", "Cari kota atau kabupaten");
+});
+
 test("a stale version keeps the draft and offers Muat ulang", async () => {
   openPost();
   const { onFetch } = await open(staleMessage);

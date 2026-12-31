@@ -8,6 +8,7 @@
   import { BffError } from "@aksara/web-core/bff";
   import UserPlusIcon from "@lucide/svelte/icons/user-plus";
   import { createQuery, keepPreviousData } from "@tanstack/svelte-query";
+  import type { Attachment } from "svelte/attachments";
   import { goto, invalidate } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
@@ -68,7 +69,15 @@
   let removing = $state.raw<MemberRow>();
   let withdrawing = $state.raw<SentInvitation>();
   /** A button action of a row has no dialog: its error shows above the table (DS-M01). */
-  let failure = $state<string>();
+  // An object, so the same text a second time is a new error.
+  let failure = $state.raw<{ text: string }>();
+
+  /** A low row is far below the alert: without this, nothing seems to happen. */
+  const reveal: Attachment<HTMLElement> = (node) => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+    node.focus({ preventScroll: true });
+  };
 
   function closeAll() {
     inviting = false;
@@ -146,11 +155,13 @@
       <Tabs.Trigger value="invitations">Undangan</Tabs.Trigger>
     </Tabs.List>
 
-    {#if failure}
-      <Alert variant="destructive" role="alert" class="bg-card">
-        <AlertDescription>{failure}</AlertDescription>
-      </Alert>
-    {/if}
+    {#key failure}
+      {#if failure}
+        <Alert variant="destructive" role="alert" tabindex={-1} class="bg-card" {@attach reveal}>
+          <AlertDescription>{failure.text}</AlertDescription>
+        </Alert>
+      {/if}
+    {/key}
 
     <Tabs.Content value={search.tab} class="flex flex-col gap-5">
       {#if onMembers}
@@ -223,7 +234,7 @@
               refreshSent();
             }}
             onFailed={(text, code) => {
-              failure = text;
+              failure = { text };
               if (!leaveIfGone(code, changeTenant)) refreshSent();
             }}
           />

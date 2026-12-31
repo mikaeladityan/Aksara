@@ -34,6 +34,9 @@ async function fill() {
   await page.getByRole("combobox", { name: "Jenis" }).click();
   await page.getByRole("option", { name: "Bimbel atau kursus" }).click();
   await page.getByRole("combobox", { name: "Kota" }).click();
+  await expect
+    .element(page.getByRole("combobox", { name: "Cari", exact: true }))
+    .toHaveAttribute("placeholder", "Cari kota atau kabupaten");
   await page.getByRole("option", { name: "Kota Surabaya Jawa Timur" }).click();
 }
 

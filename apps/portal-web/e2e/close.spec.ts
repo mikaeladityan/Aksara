@@ -73,7 +73,7 @@ test("AC14, AC15 a close mails every Pemilik and locks all out, and a reopen on 
   await open(page, "/");
   const again = page.getByRole("button", { name: `Buka kembali ${tenant.name}` });
   const reopen = question(page, `Buka kembali ${tenant.name}?`);
-  await expect(page.getByText(/^Ditutup, dihapus /)).toBeVisible();
+  await expect(page.getByText(/^Ditutup, akan dihapus /)).toBeVisible();
   await again.click();
   await reopen.getByRole("button", { name: "Batal" }).click();
   await expect(reopen).toHaveCount(0);

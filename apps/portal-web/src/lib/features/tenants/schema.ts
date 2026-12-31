@@ -90,6 +90,15 @@ export const changeRolesForm = tenantForm.extend({
   version: z.number().int(),
 }) satisfies z.ZodType<Body<"TenantMemberRolesRequest">>;
 
+/** The form of the sheet: the same roles, in any order, are no change and would only add an audit row. */
+export const changeRolesFrom = (current: () => readonly PortalRole[]) =>
+  changeRolesForm.extend({
+    roles: roles.refine(
+      (next) => next.length !== current().length || next.some((role) => !current().includes(role)),
+      "Peran belum diubah.",
+    ),
+  });
+
 export const removeMemberForm = tenantForm.extend({
   id: z.uuid(),
   reason: reasonText,

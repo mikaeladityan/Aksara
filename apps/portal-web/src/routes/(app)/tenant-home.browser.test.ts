@@ -41,7 +41,7 @@ describe("own Lembaga", () => {
     await expect
       .element(page.getByText("Bimbel atau kursus · Kota Surabaya · Pemilik"))
       .toBeVisible();
-    await expect.element(page.getByText("Ditutup, dihapus 30 Jan 2027")).toBeVisible();
+    await expect.element(page.getByText("Ditutup, akan dihapus 30 Jan 2027")).toBeVisible();
     await page.getByRole("button", { name: "Buka Bimbel Cerdas" }).click();
     expect(onOpen).toHaveBeenCalledWith(TENANT_A);
   });
