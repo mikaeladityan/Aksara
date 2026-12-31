@@ -128,6 +128,9 @@ Notes (only decisions a skill template cannot show):
 | launch | BR28, Google mark, T14 specs | claude:sonnet | 0ca2ea5 → 257cf8e | Orca worker in `portal-auth-fe` | succeeded | 24 browser cases written and listed, not run yet; portal 225 and admin 774 passed |
 | security | fe | claude:sonnet | 257cf8e → c803935 | `frontend-security-review`, `bun audit`, `verify-greps` | 0 | 1 accepted with another fix (`strict-origin`); 2, 3, 6 accepted; 4 accepted for the Portal, the Admin app is a follow-up; 5 accepted as text in T15 |
 | launch | fix fe 1–4, 6 | claude:sonnet | c803935 → a184c2b | Orca worker in `portal-auth-fe` | succeeded | The orchestrator reran the tests of `portal-web`: 234 passed. The origin proof in Chromium was red, then green |
+| verify | be | orchestrator | db43a80 | `backend-verify.ts --skip web`; `check:migrations` | 0 | 583 tests passed; fmt, sqlx, clippy, deny, openapi, rules green. Step web ran in the row below |
+| verify | fe | orchestrator | db43a80 | `lint:web`; `turbo run check test build`; `verify-greps`; `bun audit` | 0 | web-core 73, ui 114, admin 774, portal 252 passed |
+| verify | scripts | orchestrator | db43a80 | `check:refs`, `check:workflow`, `check:lessons`, `bun test scripts ./.agents/skills` | 0 | 289 passed. The later commits change docs only |
 
 ## Record
 
