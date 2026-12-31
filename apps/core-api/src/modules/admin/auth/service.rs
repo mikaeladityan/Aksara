@@ -271,7 +271,10 @@ impl AdminAuthService {
         let mut tx = self.db.begin().await?;
         // A reset can set the flag after this statement and before the row lock. That is safe: a
         // reset also sets a new hash and `password_changed_at`, so `same_password` refuses below.
-        repository::lock_super_admins_for_temporary_password(&mut tx, account.id).await?;
+        // A refused change writes no guarded column, so it takes no global lock (S22).
+        if hash.is_some() {
+            repository::lock_super_admins_for_temporary_password(&mut tx, account.id).await?;
+        }
         let current = repository::lock_account_by_id(&mut tx, actor.user_id())
             .await?
             .ok_or(AdminAuthError::AccountNotFound)?;
