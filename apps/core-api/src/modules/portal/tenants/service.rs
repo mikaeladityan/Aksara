@@ -1,6 +1,7 @@
 //! The rules of a Lembaga. Each read and write of Tenant data runs in `begin_tenant`; the own lists run
 //! in `begin_account` (ADR 0019, ADR 0022).
 
+mod closing;
 mod invitations;
 mod members;
 mod own_invitations;

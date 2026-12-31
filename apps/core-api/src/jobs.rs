@@ -107,6 +107,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_relay_dispatcher_knows_the_closing_queue() {
+        let dispatcher = dispatcher().await;
+        let id = Uuid::now_v7();
+        let payload = serde_json::json!({ "tenant_id": id, "account_id": id, "mail_id": id });
+
+        let pushed = dispatcher
+            .push("portal_tenants.closed_mail", Uuid::now_v7(), payload)
+            .await;
+
+        assert!(pushed.is_ok(), "{pushed:?}");
+    }
+
+    #[tokio::test]
     async fn the_relay_dispatcher_pushes_each_mail_queue_and_checks_the_payload() {
         let dispatcher = dispatcher().await;
         let id = Uuid::now_v7();

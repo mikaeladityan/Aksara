@@ -18,6 +18,8 @@ pub(crate) fn router() -> OpenApiRouter<AppState> {
             handlers::portal_update_tenant
         ))
         .routes(routes!(handlers::portal_region_options))
+        .routes(routes!(handlers::closing::portal_close_tenant))
+        .routes(routes!(handlers::closing::portal_reopen_tenant))
         .routes(routes!(handlers::members::portal_list_members))
         .routes(routes!(handlers::members::portal_change_member_roles))
         .routes(routes!(handlers::members::portal_remove_member))

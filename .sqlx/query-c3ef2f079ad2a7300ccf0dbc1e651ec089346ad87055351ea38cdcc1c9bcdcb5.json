@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tenants SET closed_at = clock_timestamp(), updated_at = clock_timestamp()\n          WHERE id = $1 AND closed_at IS NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c3ef2f079ad2a7300ccf0dbc1e651ec089346ad87055351ea38cdcc1c9bcdcb5"
+}

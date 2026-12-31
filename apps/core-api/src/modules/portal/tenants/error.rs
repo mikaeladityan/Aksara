@@ -44,6 +44,11 @@ pub(super) enum TenantError {
     /// The limit per client address (S15).
     #[error(transparent)]
     Limit(#[from] AppError),
+    /// The typed name of a close differs from the stored one (BR20).
+    #[error("the typed name does not match the name of the Lembaga")]
+    NameMismatch,
+    #[error("this Lembaga cannot be reopened")]
+    InvalidState,
     #[error("unknown city")]
     UnknownCity,
     #[error("idempotency key reused")]
@@ -84,6 +89,10 @@ impl From<TenantError> for AppError {
             TenantError::InvitationLimit { .. } => {
                 coded(StatusCode::TOO_MANY_REQUESTS, "invitation_limit", &err)
             }
+            TenantError::NameMismatch => {
+                coded(StatusCode::UNPROCESSABLE_ENTITY, "name_mismatch", &err)
+            }
+            TenantError::InvalidState => AppError::InvalidState(err.to_string()),
             TenantError::Limit(inner) => inner,
             TenantError::ExpectedTenant => AppError::BadRequest(err.to_string()),
             TenantError::Forbidden => AppError::Forbidden,

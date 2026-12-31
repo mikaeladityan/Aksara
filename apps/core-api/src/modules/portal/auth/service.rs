@@ -214,6 +214,15 @@ impl PortalAuthService {
         repository::clear_active_tenant(conn, account_id, tenant_id).await
     }
 
+    /// Ends every pointer to a Lembaga, at its close, inside the transaction of that change.
+    pub(crate) async fn clear_tenant_pointers(
+        &self,
+        conn: &mut PgConnection,
+        tenant_id: Uuid,
+    ) -> sqlx::Result<()> {
+        repository::clear_tenant_pointers(conn, tenant_id).await
+    }
+
     /// Turns a bearer token into the caller. Any failure is `Unauthorized`.
     pub(super) async fn authenticate(&self, token: &str) -> Result<PortalSession, AppError> {
         let claims = self.tokens.verify_portal_session(token)?;

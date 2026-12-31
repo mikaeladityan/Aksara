@@ -129,6 +129,18 @@ pub(super) struct SwitchTenantRequest {
     pub tenant_id: Uuid,
 }
 
+/// The typed name and the reason of a close (BR20, BR25).
+#[derive(Debug, Deserialize, Validate, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(super) struct TenantCloseRequest {
+    /// The name of the Lembaga, typed by the person.
+    #[validate(length(max = 200))]
+    pub name: String,
+    /// 5 to 500 characters. Stored in the audit row.
+    #[validate(custom(function = "validate_reason"))]
+    pub reason: String,
+}
+
 #[derive(Debug, Deserialize, Validate, IntoParams)]
 #[into_params(parameter_in = Query)]
 #[serde(deny_unknown_fields)]

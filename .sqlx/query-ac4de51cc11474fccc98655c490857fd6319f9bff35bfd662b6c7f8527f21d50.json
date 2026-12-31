@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_invitations\n            SET status = 'withdrawn', ended_at = clock_timestamp(), updated_at = clock_timestamp()\n          WHERE tenant_id = $1 AND status = 'open'\n         RETURNING id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "portal_invitations",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "ac4de51cc11474fccc98655c490857fd6319f9bff35bfd662b6c7f8527f21d50"
+}
