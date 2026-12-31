@@ -1,6 +1,6 @@
 import type { components } from "@aksara/api-client";
 import { z } from "zod";
-import { KIND_LABELS, type TenantKind } from "./labels.ts";
+import { KIND_LABELS, ROLE_LABELS, type PortalRole, type TenantKind } from "./labels.ts";
 
 type Body<Name extends keyof components["schemas"]> = components["schemas"][Name];
 
@@ -43,13 +43,51 @@ export const editTenantForm = tenantForm.extend({
 
 export const editDefaults = { kind: "" as TenantKind }; // reason: the sheet fills it from the profile
 
+/** 5 to 500 characters (BR25). An audit row holds no name and no address (S28). */
+const reasonText = z
+  .string()
+  .trim()
+  .min(5, "Isi alasan minimal 5 karakter.")
+  .max(500, "Maksimal 500 karakter.")
+  .refine((text) => !text.includes("@"), "Hapus email dari alasan.");
+
 export const closeTenantForm = tenantForm.extend({
   name: z.string().trim().min(1, "Ketik nama Lembaga.").max(200, "Maksimal 200 karakter."),
-  reason: z
+  reason: reasonText,
+}) satisfies z.ZodType<Body<"TenantCloseRequest">>;
+
+export const ROLES = Object.keys(ROLE_LABELS) as [PortalRole, ...PortalRole[]]; // reason: the map is not empty
+
+/** The state of the members page in the URL (FD04). A name or an email never goes into it (FS11). */
+export const memberSearch = z.object({
+  tab: z.enum(["members", "invitations"]).catch("members"),
+  role: z.enum(ROLES).optional().catch(undefined),
+  cursor: z.string().max(500).optional().catch(undefined),
+});
+export type MemberSearch = z.infer<typeof memberSearch>;
+
+const roles = z.array(z.enum(ROLES)).min(1, "Pilih minimal satu peran.");
+
+/** `key` is the Idempotency-Key: one for each form instance (FS09). */
+export const inviteMemberForm = tenantForm.extend({
+  email: z
     .string()
     .trim()
-    .min(5, "Isi alasan minimal 5 karakter.")
-    .max(500, "Maksimal 500 karakter.")
-    // An audit row holds no name and no address (S28).
-    .refine((text) => !text.includes("@"), "Hapus email dari alasan."),
-}) satisfies z.ZodType<Body<"TenantCloseRequest">>;
+    .min(1, "Isi email.")
+    .max(254, "Email paling banyak 254 karakter.")
+    .pipe(z.email("Format email belum benar.")),
+  roles,
+  key: z.uuid(),
+});
+
+export const changeRolesForm = tenantForm.extend({
+  id: z.uuid(),
+  roles,
+  reason: reasonText,
+  version: z.number().int(),
+}) satisfies z.ZodType<Body<"TenantMemberRolesRequest">>;
+
+export const removeMemberForm = tenantForm.extend({
+  id: z.uuid(),
+  reason: reasonText,
+}) satisfies z.ZodType<Body<"TenantReasonRequest">>;

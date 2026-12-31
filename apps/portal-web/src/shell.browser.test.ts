@@ -62,11 +62,16 @@ describe("shell", () => {
     vi.unstubAllGlobals();
   });
 
-  test("Ctrl+B collapses the sidebar", async () => {
+  test("Ctrl+B collapses the sidebar and the server keeps it", async () => {
+    // Without a stub the save goes to the dev server of the test run, which has no session.
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
     await renderShell();
     await expect.element(page.getByRole("button", { name: "Ciutkan menu" })).toBeVisible();
     await userEvent.keyboard("{Control>}b{/Control}");
     await expect.element(page.getByRole("button", { name: "Lebarkan menu" })).toBeVisible();
+    expect(fetch.mock.calls[0]?.[1].body).toBe('{"sidebar":"collapsed"}');
+    vi.unstubAllGlobals();
   });
 
   test("the phone sheet opens with a title and returns the focus", async () => {

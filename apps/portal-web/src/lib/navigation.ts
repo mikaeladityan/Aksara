@@ -1,6 +1,7 @@
 import { can, type Operation } from "@aksara/api-client";
 import Building2Icon from "@lucide/svelte/icons/building-2";
 import HouseIcon from "@lucide/svelte/icons/house";
+import UsersIcon from "@lucide/svelte/icons/users";
 import type { Component } from "svelte";
 
 export type NavItem = { label: string; href: string; icon: Component };
@@ -21,9 +22,15 @@ export const TENANT_HOME: "/" | "/lembaga" = "/lembaga";
 /** A page of the active Lembaga. Without `operation` every member sees it. */
 export type TenantItem = NavItem & { operation?: Operation };
 
-/** Only pages that exist: T12 adds "Anggota". */
+/** Only pages that exist. */
 export const TENANT_ITEMS: TenantItem[] = [
   { label: "Profil Lembaga", href: "/lembaga", icon: Building2Icon },
+  {
+    label: "Anggota",
+    href: "/lembaga/members",
+    icon: UsersIcon,
+    operation: "GET /portal/tenant/members",
+  },
 ];
 
 /** The group "Lembaga" shows with an active Lembaga, and holds what its keys open (ui.md → Sidebar). */

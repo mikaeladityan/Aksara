@@ -3,6 +3,10 @@ import type { Actor, TenantList } from "#lib/server/actor.ts";
 
 declare global {
   namespace App {
+    /** "Berikutnya" marks its history entry, so "Sebelumnya" can go back to the page that the person saw. */
+    interface PageState {
+      back?: boolean;
+    }
     /** The shape of every error that reaches the browser (FS06). `status` and `message` are built in. */
     interface Error {
       code?: string;
