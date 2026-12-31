@@ -4,6 +4,7 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-svelte";
 import AppShell from "#lib/components/shell/app-shell.svelte";
 import ProfileFacts from "#lib/features/auth/components/profile-facts.svelte";
+import { TENANT_A } from "#lib/testing/tenants.ts";
 import Home from "./routes/(app)/+page.svelte";
 import "./app.css";
 
@@ -30,6 +31,23 @@ describe("shell", () => {
 
     const form = document.querySelector("form");
     expect([form?.method, form?.getAttribute("action")]).toEqual(["post", "/logout"]);
+  });
+
+  test("shows the active Lembaga in the top bar", async () => {
+    await page.viewport(1280, 800);
+    const tenants = [{ id: TENANT_A, name: "Bimbel Cerdas" }];
+    const active = { id: TENANT_A, permissions: [] };
+    await render(AppShell, {
+      actor,
+      sidebar: "open",
+      tenants,
+      active,
+      onSignedOut: vi.fn(),
+      children,
+    });
+    await expect
+      .element(page.getByRole("button", { name: "Lembaga: Bimbel Cerdas" }))
+      .toBeVisible();
   });
 
   test("the theme changes at once and the server keeps it", async () => {

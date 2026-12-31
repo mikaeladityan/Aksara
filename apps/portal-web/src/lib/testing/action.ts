@@ -7,11 +7,13 @@ export function publicEvent({
   form,
   actor = null,
   cookies = cookieJar(),
+  tenants = null,
 }: {
   url: string;
   form?: Record<string, string>;
   actor?: object | null;
   cookies?: ReturnType<typeof cookieJar>;
+  tenants?: object | null;
 }) {
   return fakeEvent({
     url: `http://localhost${url}`,
@@ -20,6 +22,7 @@ export function publicEvent({
     locals: {
       api: createApi({ requestId: "r1", clientIp: () => "10.0.0.9", userAgent: null }),
       actor: async () => actor,
+      tenants: async () => tenants,
       requestId: "r1",
     },
   });

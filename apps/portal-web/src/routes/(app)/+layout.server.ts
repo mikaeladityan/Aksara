@@ -1,3 +1,4 @@
+import { ApiError } from "@aksara/web-core/api-error";
 import { redirect } from "@sveltejs/kit";
 import { withRedirect } from "#lib/features/auth/redirect.ts";
 import { broughtSession, readSidebar } from "#lib/server/session.ts";
@@ -12,5 +13,18 @@ export const load: LayoutServerLoad = async ({ locals, url, request, cookies }) 
     redirect(303, withRedirect("/login", url.pathname + url.search, reason));
   }
   const { id, name, email } = actor; // the id marks the cache of this person (FD05)
-  return { actor: { id, name, email }, sidebar: readSidebar(cookies) };
+  // Without the list the switcher does not show, and the page still works (ui.md → States).
+  const list = await locals.tenants().catch((cause: unknown) => {
+    if (cause instanceof ApiError) return null;
+    throw cause;
+  });
+  const active = list?.active;
+  return {
+    actor: { id, name, email },
+    sidebar: readSidebar(cookies),
+    tenants: (list?.items ?? [])
+      .filter((tenant) => tenant.status === "open")
+      .map((tenant) => ({ id: tenant.id, name: tenant.name })),
+    active: active ? { id: active.id, permissions: active.permissions } : null,
+  };
 };

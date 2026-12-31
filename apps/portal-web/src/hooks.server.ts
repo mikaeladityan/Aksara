@@ -3,14 +3,15 @@ import { log } from "@aksara/web-core/log";
 import type { RequestEvent } from "@sveltejs/kit";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { z } from "zod";
-import { type Api, createApi } from "#lib/server/api.ts";
-import type { Actor } from "#lib/server/actor.ts";
+import { tenantTexts } from "#lib/features/tenants/messages.ts";
+import { createApi } from "#lib/server/api.ts";
+import type { Actor, TenantList } from "#lib/server/actor.ts";
 import { clearSession, readSession, readTheme } from "#lib/server/session.ts";
 
 /** Only a 401 ends the session. Every other failure shows the error page, and the person stays signed in. */
-async function loadActor(event: RequestEvent, api: Api): Promise<Actor | null> {
+async function own<T>(event: RequestEvent, read: () => Promise<T>): Promise<T | null> {
   try {
-    return unwrap(await api.GET("/portal/me"));
+    return await read();
   } catch (cause) {
     if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
     clearSession(event.cookies);
@@ -37,7 +38,15 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.api = api;
 
   let actor: Promise<Actor | null> | undefined;
-  event.locals.actor = () => (actor ??= token ? loadActor(event, api) : Promise.resolve(null));
+  event.locals.actor = () =>
+    (actor ??= token
+      ? own(event, async () => unwrap(await api.GET("/portal/me")))
+      : Promise.resolve(null));
+  let tenants: Promise<TenantList | null> | undefined;
+  event.locals.tenants = () =>
+    (tenants ??= token
+      ? own(event, async () => unwrap(await api.GET("/portal/me/tenants")))
+      : Promise.resolve(null));
 
   const theme = readTheme(event.cookies);
   const response = await resolve(event, {
@@ -65,8 +74,11 @@ export const handleError: HandleServerError = ({ kind, error, event }) => {
   // SvelteKit writes its own errors in English.
   if (kind === "framework") return { message: pageErrorText(error.status), requestId };
   if (kind !== "unknown") return { requestId };
-  if (error instanceof ApiError)
-    return { status: error.status, code: error.code, message: error.message, requestId };
+  if (error instanceof ApiError) {
+    const texts = tenantTexts(error);
+    const text = Object.hasOwn(texts, error.code) ? texts[error.code] : error.message;
+    return { status: error.status, code: error.code, message: text, requestId };
+  }
   if (error instanceof z.ZodError)
     return { status: 400, code: "bad_request", message: "Permintaan tidak valid.", requestId };
   log("error", "unexpected error", {

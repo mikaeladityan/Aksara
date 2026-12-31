@@ -1,3 +1,4 @@
+import { can, type Operation } from "@aksara/api-client";
 import HouseIcon from "@lucide/svelte/icons/house";
 import type { Component } from "svelte";
 
@@ -13,10 +14,35 @@ export const NAVIGATION: NavGroup[] = [
 export const isWithin = (pathname: string, { href }: Pick<NavItem, "href">) =>
   pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
 
+/** The page that opens after a switch, and after a sign-in with an active Lembaga. T11 makes it "/lembaga". */
+export const TENANT_HOME: "/" | "/lembaga" = "/";
+
+/** A page of the active Lembaga. Without `operation` every member sees it. */
+export type TenantItem = NavItem & { operation?: Operation };
+
+/** Only pages that exist: T11 adds "Profil Lembaga", T12 "Anggota". */
+export const TENANT_ITEMS: TenantItem[] = [];
+
+/** The group "Lembaga" shows with an active Lembaga, and holds what its keys open (ui.md → Sidebar). */
+export function navigation(
+  active: { permissions: readonly string[] } | null,
+  items: TenantItem[] = TENANT_ITEMS,
+): NavGroup[] {
+  if (!active) return NAVIGATION;
+  const grants = { permissions: active.permissions, references: [] };
+  const open = items.filter(({ operation }) => !operation || can(grants, operation));
+  return open.length > 0 ? [...NAVIGATION, { label: "Lembaga", items: open }] : NAVIGATION;
+}
+
 /** Own-account pages sit in the account menu, not in the sidebar (DS-L06). */
 const MENU_PAGES = [{ label: "Akun saya", href: "/account" }];
 
-export const pageLabel = (pathname: string) =>
-  [...NAVIGATION.flatMap((group) => group.items), ...MENU_PAGES].find((item) =>
-    isWithin(pathname, item),
-  )?.label;
+/** The item of the page. "/lembaga/members" is within "/lembaga" too, so the longest one wins. */
+export const currentItem = <T extends Pick<NavItem, "href">>(pathname: string, items: T[]) =>
+  items
+    .filter((item) => isWithin(pathname, item))
+    .toSorted((a, b) => b.href.length - a.href.length)[0];
+
+export const pageLabel = (pathname: string, items: TenantItem[] = TENANT_ITEMS) =>
+  currentItem(pathname, [...NAVIGATION.flatMap((group) => group.items), ...items, ...MENU_PAGES])
+    ?.label;

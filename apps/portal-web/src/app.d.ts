@@ -1,5 +1,5 @@
 import type { Api } from "#lib/server/api.ts";
-import type { Actor } from "#lib/server/actor.ts";
+import type { Actor, TenantList } from "#lib/server/actor.ts";
 
 declare global {
   namespace App {
@@ -13,6 +13,8 @@ declare global {
       api: Api;
       /** Loads the signed-in person at most once per request. */
       actor: () => Promise<Actor | null>;
+      /** The own Lembaga and the active one, loaded at most once per request. */
+      tenants: () => Promise<TenantList | null>;
     }
   }
 }

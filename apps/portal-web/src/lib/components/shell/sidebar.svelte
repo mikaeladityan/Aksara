@@ -2,11 +2,17 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import Logo from "#lib/components/logo.svelte";
-  import { isWithin, type NavGroup, type NavItem } from "#lib/navigation.ts";
+  import { currentItem, type NavGroup, type NavItem } from "#lib/navigation.ts";
 
   type Props = { groups: NavGroup[]; collapsed?: boolean; onNavigate?: () => void };
   let { groups, collapsed = false, onNavigate }: Props = $props();
-  const isActive = (item: NavItem) => isWithin(page.url.pathname, item);
+  const current = $derived(
+    currentItem(
+      page.url.pathname,
+      groups.flatMap((group) => group.items),
+    ),
+  );
+  const isActive = (item: NavItem) => item === current;
 </script>
 
 <div class="flex h-full flex-col bg-sidebar text-sidebar-foreground">

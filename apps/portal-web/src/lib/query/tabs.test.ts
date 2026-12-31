@@ -32,6 +32,17 @@ test("a sign-out loads the other tabs again, so their cache is gone (FD05)", asy
   await expect.poll(() => reload.mock.calls.length).toBe(1);
 });
 
+test("a switch of the Lembaga loads the other tabs again (FD10)", async () => {
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const first = tab("a");
+  const second = tab("a");
+  first.tabs.tenantChanged();
+  await expect.poll(() => reload.mock.calls.length).toBe(1);
+  // The message goes to the other tabs, never back to the sender.
+  expect(second.invalidate).not.toHaveBeenCalled();
+});
+
 test("another account in one tab loads the older tabs again (FD05)", async () => {
   const reload = vi.fn();
   vi.stubGlobal("location", { reload });

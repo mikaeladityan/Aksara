@@ -9,6 +9,7 @@ import {
   writeGoogleLink,
   writeSession,
 } from "#lib/server/session.ts";
+import { signInTarget } from "#lib/server/sign-in-target.ts";
 import type { RequestHandler } from "./$types";
 
 /** ui.md → the table of answers. Any other failure is `google_failed`. */
@@ -61,5 +62,5 @@ export const GET: RequestHandler = async (event) => {
   }
   writeSession(event.cookies, answer.token, new Date(answer.expires_at));
   clearGoogleLink(event.cookies);
-  redirect(303, target);
+  redirect(303, await signInTarget(event, answer.token, target));
 };
