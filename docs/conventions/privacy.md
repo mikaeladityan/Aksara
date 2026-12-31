@@ -37,8 +37,8 @@ Each module README names its rows; this table collects them. A table with person
 | Participant, answers, scores | run and score the exam | 1 year after the event ends (PO13), then a recap without names | the Lembaga; the participant after publishing (PO10) |
 | Import file and wrong rows | load participants | 7 days | the uploader's Lembaga |
 | Consent record | prove the consent | as long as the participant data, plus the time a lawyer names [L] | the Lembaga |
-| Portal account: name, email, Google `sub` | sign-in and contact | until the account is deleted (no screen for it yet) | the SMTP provider gets the email address |
-| Open Portal registration: name, email | send the confirmation link | 7 days | the SMTP provider gets the email address |
+| Portal account: name, email, Google `sub` | sign-in and contact | until the account is deleted (no screen for it yet) | Resend gets the email address and the text of the mail |
+| Open Portal registration: name, email | send the confirmation link | 7 days | Resend gets the email address and the text of the mail |
 | Hash of an email that asked for a mail | limit the mails | 1 day | nobody |
 | Request log | find errors and attacks | 90 days [L] | the operations team |
 
@@ -78,3 +78,7 @@ Before the first customer, the owner fills in: the lead, the deputy, the lawyer,
 - Who is the data protection officer, and in which country is the data hosted?
 - Does the self-assessment of risks for children (Permen Komdigi 9/2026) apply, and by which date?
 - May deleted data stay in the backups for up to 30 days?
+- Resend sends our mails. It stores the account data and the mail logs in the United States, also for the region Tokyo
+  (<https://resend.com/docs/dashboard/domains/regions>), and keeps the mails for 30 days. The address can belong to a child. Which basis does
+  UU 27/2022 ask for this transfer, and which contract with Resend? [L]
+- A deleted account stays in the mail log of Resend for up to 30 days. Does this fit Pasal 43? [L]

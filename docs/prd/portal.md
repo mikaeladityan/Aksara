@@ -69,7 +69,8 @@ The owner decided on 2026-12-31 to build the sign-in without these. Each one blo
 
 - The consent of a parent before a person under 18 has an account (PP 17/2025 Pasal 9, 21, 22). A lawyer names the way.
 - The deletion of an own account (UU 27/2022 Pasal 43).
-- The SMTP provider, its contract, and the domain that sends the mail (SPF, DKIM, DMARC).
+- The contract with Resend, its plan for the number of mails, and the domain that sends the mail (SPF, DKIM, DMARC). The owner chose Resend on
+  2026-12-31; a lawyer checks the transfer to the United States (`docs/conventions/privacy.md` §7).
 - The OAuth client of Google with its verified consent page.
 - MFA for the roles that see pupil data. It comes with the module `lembaga`.
 

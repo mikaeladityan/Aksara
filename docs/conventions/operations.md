@@ -86,6 +86,22 @@ The proxy in front of the Portal MUST NOT log the query of `/register/confirm` a
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the OAuth client with the return address `<PORTAL_ORIGIN>/login/google/callback` |
 | `PORTAL_BFF_SECRET` | its own value, the same in the API and in the Portal web app |
 
+### Resend
+
+Production sends through Resend (owner, 2026-12-31). Local development and UAT keep Mailpit. Checked on 2026-12-31 in the Resend docs.
+
+| Topic | Rule |
+|---|---|
+| Address | `smtps://resend:<API key>@smtp.resend.com:465` (<https://resend.com/docs/send-with-smtp>) |
+| API key | permission `sending_access`, limited to the one mail domain. It lives only in the settings of the server |
+| Domain | a verified subdomain, such as `mail.<domain>`, for transactional mail only |
+| Tracking | click and open tracking stay off, which is the default. Click tracking rewrites links, and our links hold a token |
+| Free plan | 100 mails a day and 3,000 a month (<https://resend.com/docs/knowledge-base/account-quotas-and-limits>). Resend does not queue a mail over the quota |
+| Rate | 10 requests per second for the whole team, SMTP included |
+
+Our retries end after about 61 minutes, so a mail over the daily quota is lost. The person can ask again. Choose the plan by the largest
+number of registrations on one day, and alert before the quota is used up. Send one real mail from staging before the launch.
+
 A refused mail is tried 8 times in about 61 minutes. Alert when a job of a `portal_auth.*_mail` queue reaches the dead set. A new `TOKEN_KEY` ends every
 session and every open mail link.
 

@@ -51,8 +51,8 @@ password without help. Every later Portal module needs this account (`docs/prd/p
 
 | Data | Purpose | Kept | Who receives it |
 |---|---|---|---|
-| Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; the SMTP provider receives the email address, never the name |
-| Name and email of an open registration | send the confirmation link | 7 days | the SMTP provider receives the email address, never the name |
+| Name and email of a Portal account | sign-in and contact | until the account is deleted | Aksara; Resend receives the email address and the text of the mail, never the name |
+| Name and email of an open registration | send the confirmation link | 7 days | Resend receives the email address and the text of the mail, never the name |
 | Hash of an email that asked for a mail | limit the mails (BR21, BR27) | 1 day | nobody |
 | Google `sub` | recognize the Google identity | until the account is deleted | nobody |
 
@@ -194,7 +194,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 | C6 | States and transitions | Clear | BR3, BR8, BR12, BR13 |
 | C7 | UX flow and list mode | Clear | the only list is own sessions, at most 10 (BR10) |
 | C8 | Edge, failure, and abuse cases | Clear | AB1–AB18 |
-| C9 | Integrations and background work | Partial | the SMTP provider of production is an ASSUMPTION |
+| C9 | Integrations and background work | Partial | the contract with Resend is open |
 | C10 | Non-functional, privacy, compliance | Partial | the consent of a parent is an ASSUMPTION |
 | C11 | Impact on modules and the contract | Clear | additive `/portal/*`; Codebase findings |
 | C12 | Terminology | Clear | "Pengguna Portal" in `docs/product-context.md` |
@@ -215,7 +215,7 @@ No table here is Tenant-owned, so the cross-Tenant case does not apply.
 - Q: Google returns with a new email that it does not own (security finding F1)? → A: the person confirms the email by mail link first (user)
 - ASSUMPTION: The password is set after the confirmation, not in the registration form → BR2, BR3.
 - ASSUMPTION: The consent of a parent is not built → a lawyer and the owner close it before the public launch.
-- ASSUMPTION: The SMTP provider of production is open → the code uses plain SMTP settings; the owner picks before the launch.
+- Q: Which mail provider in production? → A: Resend, through SMTP; local development keeps Mailpit (user)
 - ASSUMPTION: The limits of BR21, BR22, and the 7 days of BR24 have no source → configuration-free constants, checked again after real use.
 
 ## Known limits
