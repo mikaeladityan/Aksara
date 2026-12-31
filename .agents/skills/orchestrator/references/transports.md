@@ -229,7 +229,7 @@ it here. Delete a row when its version is gone.
 | Date | Agent (version) | Transport | Role | Model | Result |
 |---|---|---|---|---|---|
 | 2026-12-31 | Claude Code 2.1.358 | orca 1.4.327 | worker | `sonnet` | pass: two commits, every exit code, `worker_done` |
-| 2026-12-31 | Codex 0.180.0 | orca 1.4.327 | reviewer | `gpt-6-luna` high | pass in 33 reviews: containment clean each time. One `worker_done` came without its dispatch id: name the flag in the spec |
+| 2026-12-31 | Codex 0.180.0 | orca 1.4.327 | reviewer | `gpt-6-luna` high | pass in 34 reviews: containment clean each time. One `worker_done` came without its dispatch id: name the flag in the spec |
 
 What earlier probes taught:
 - A worker model can do the work and still skip `worker_done`. Probe each new model.
