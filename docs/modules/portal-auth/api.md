@@ -31,6 +31,9 @@ BR13). It has a body limit of 8 KiB, and can answer 413, 422, 429 with `Retry-Af
 - Tokens travel in a request body, never in a path or query of the API.
 - `google/finish` and `google/link` give 409 only to a person who proved the email at Google. It is no account search.
 - The session token goes to the BFF only (FA02).
+- S11 covers money, quota, financial documents, and external effects. Only the three mail routes are in its reach, and each has its approved
+  exception (README → SOP decisions). Sign-in, sign-out, a password change, and the end of a session need no `Idempotency-Key`: a replay finds the
+  old password or the ended session.
 
 ## Source of the shown values
 
