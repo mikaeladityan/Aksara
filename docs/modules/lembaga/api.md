@@ -3,7 +3,8 @@
 After the contract lock, `apps/core-api/openapi.json` is the source of truth. Status of every item: planned.
 
 "Tenant route" means: a path under `/portal/tenant`. It acts on the active Lembaga of the session. The path, the query, and the body never name a Lembaga (S09).
-Each tenant route can answer 401, 409 `no_active_tenant`, 404 `not_a_member`, and 409 `tenant_changed`.
+Each tenant route can answer 400 `bad_request` (no or a malformed `X-Expected-Tenant`), 401, 409 `no_active_tenant`, 404 `not_a_member`, and 409 `tenant_changed`.
+The table lists only the further errors of a tenant route.
 
 | Method | Path | Purpose | Permission | Success | Errors |
 |---|---|---|---|---|---|
