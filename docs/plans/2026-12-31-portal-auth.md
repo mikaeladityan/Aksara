@@ -111,7 +111,10 @@ Notes (only decisions a skill template cannot show):
 | task | T9 | claude:sonnet | 15e2803 → 8058adb | `bunx vitest run` in `packages/web-core`; admin check and test | 0 | 73 and 774 passed; one admin dialog test was flaky once and green alone and on the rerun |
 | task | T10 | claude:sonnet | 8058adb → 5985384 | portal server and browser tests; check; build | 0 | RED 6 files, then 61 passed |
 | task | T11 | claude:sonnet | 5985384 → 1070f1e | the T11 command of the plan | 0 | RED 6 files, then 70 passed; pictures seen by the orchestrator |
-| launch | T12–T13 | claude:sonnet | 1070f1e → | Orca worker in `portal-auth-fe`, contract 6116693 merged | running | – |
+| launch | T12–T13 | claude:sonnet | 1070f1e → 0ca2ea5 | Orca worker in `portal-auth-fe` | succeeded | The orchestrator reran the tests of `portal-web`: 211 passed; pictures seen |
+| task | T12 | claude:sonnet | ef85fea → 4f06be7 | the T12 command of the plan | 0 | Chromium followed the redirect of the form (N4) |
+| task | T13 | claude:sonnet | 4f06be7 → 0ca2ea5 | the T13 command of the plan | 0 | admin 774 and portal 211 passed |
+| launch | BR28, Google mark, T14 specs | claude:sonnet | 0ca2ea5 → | Orca worker in `portal-auth-fe` | running | – |
 
 ## Record
 
