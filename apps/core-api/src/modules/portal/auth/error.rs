@@ -11,6 +11,9 @@ pub(super) enum PortalAuthError {
     /// variant for every cause (BR7).
     #[error("email or password is wrong")]
     InvalidCredentials,
+    /// A mail link that ended, was used, was replaced, or is forged. One answer gives no hint.
+    #[error("the link is invalid or expired")]
+    LinkInvalid,
     /// The limit per client address (BR22).
     #[error("too many sign-in attempts")]
     RateLimited { retry_after_secs: u64 },
@@ -57,6 +60,12 @@ impl From<PortalAuthError> for AppError {
             | PortalAuthError::AccountLocked { retry_after_secs } => {
                 AppError::TooManyRequests { retry_after_secs }
             }
+            PortalAuthError::LinkInvalid => AppError::Coded {
+                status: StatusCode::NOT_FOUND,
+                code: "link_invalid",
+                message: "the link is invalid or expired".to_owned(),
+                details: None,
+            },
             PortalAuthError::LimitStoreUnavailable => AppError::ServiceUnavailable,
             PortalAuthError::WrongCurrentPassword => field_error(
                 "current_password",

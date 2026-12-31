@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM portal_password_resets WHERE id = $1 AND expires_at > now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7effb40d6b624c2f650600f28f4c0db65f55163d5d2d740b861cf22b77a6ecde"
+}

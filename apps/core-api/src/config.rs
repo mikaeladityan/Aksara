@@ -1,4 +1,4 @@
-use std::net::SocketAddr;
+use std::{net::SocketAddr, time::Duration};
 
 use anyhow::Context;
 use axum::http::HeaderValue;
@@ -15,6 +15,9 @@ use url::Url;
 /// Mailpit, the local mail server of a debug build (Local setup).
 const DEV_SMTP_URL: &str = "smtp://127.0.0.1:1025";
 const DEV_MAIL_FROM: &str = "Aksara <no-reply@aksara.test>";
+/// A registration and a reset answer no sooner than this, so a known address is not told apart by
+/// its time (AB2).
+const MIN_MAIL_ANSWER: Duration = Duration::from_millis(300);
 
 /// The OAuth client of Google (ADR 0021). Only the API holds the secret.
 #[derive(Clone)]
@@ -62,6 +65,8 @@ pub struct Config {
     pub smtp_url: SecretString,
     /// The sender of every mail, for example `Aksara <no-reply@example.com>`.
     pub mail_from: String,
+    /// The shortest answer time of a public mail request (AB2). Fixed; a test shortens it.
+    pub min_mail_answer: Duration,
     /// Queue Redis. Must use maxmemory-policy noeviction (J08).
     pub redis_url: SecretString,
     /// True on exactly one worker instance: it runs the cron schedules (J09).
@@ -216,6 +221,7 @@ impl Config {
             google: portal.google,
             smtp_url: portal.smtp_url,
             mail_from: portal.mail_from,
+            min_mail_answer: MIN_MAIL_ANSWER,
             redis_url: SecretString::from(required("REDIS_URL")?),
             worker_run_schedules: optional("WORKER_RUN_SCHEDULES", "false")
                 .parse()
@@ -252,6 +258,7 @@ impl Config {
             }),
             smtp_url: SecretString::from(DEV_SMTP_URL.to_owned()),
             mail_from: DEV_MAIL_FROM.to_owned(),
+            min_mail_answer: Duration::from_millis(5),
             // Never the development index (8): tests use their own.
             redis_url: SecretString::from(
                 std::env::var("REDIS_TEST_URL")

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO portal_registrations (id, email, name, expires_at)\n        VALUES ($1, $2, $3, now() + interval '24 hours')\n        ON CONFLICT (email) DO UPDATE\n           SET id = EXCLUDED.id, name = EXCLUDED.name,\n               requested_at = now(), expires_at = EXCLUDED.expires_at\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a7603911e9f83e4454e95a0fd2cfb21c2d21f0e13715a142eea73165a7bd8e5b"
+}

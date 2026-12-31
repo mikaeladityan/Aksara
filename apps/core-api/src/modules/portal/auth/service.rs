@@ -1,11 +1,15 @@
 //! Portal sign-in rules: sign-in, sign-out, and the own sessions and password.
 
+mod links;
+
 use std::{net::IpAddr, sync::Arc, time::Duration};
 
 use secrecy::{ExposeSecret, SecretString};
 use sqlx::{PgConnection, PgPool};
 use time::OffsetDateTime;
 use uuid::Uuid;
+
+pub(super) use links::{ConfirmRegistrationInput, ResetPasswordInput, StartRegistrationInput};
 
 use super::{
     authenticate::PortalSession,
@@ -37,6 +41,10 @@ const LOCK_SECS: i64 = 15 * 60;
 const IP_LIMIT: u32 = 100;
 const IP_WINDOW: Duration = Duration::from_secs(15 * 60);
 const IP_SCOPE: &str = "portal_login_ip";
+/// Requests that send a mail, per client address and window: a second bucket (BR22).
+const MAIL_IP_LIMIT: u32 = 60;
+const MAIL_IP_WINDOW: Duration = Duration::from_secs(60 * 60);
+const MAIL_IP_SCOPE: &str = "portal_mail_ip";
 const UNKNOWN_IP_BUCKET: &str = "unknown";
 const USER_AGENT_MAX_CHARS: usize = 500;
 
@@ -89,15 +97,29 @@ pub(crate) struct PortalAuthService {
     db: PgPool,
     limiter: Arc<dyn RateLimitStore>,
     tokens: TokenCodec,
+    /// The shortest answer time of a request that sends a mail (AB2).
+    min_mail_answer: Duration,
 }
 
 impl PortalAuthService {
-    pub(crate) fn new(db: PgPool, limiter: Arc<dyn RateLimitStore>, tokens: TokenCodec) -> Self {
+    pub(crate) fn new(
+        db: PgPool,
+        limiter: Arc<dyn RateLimitStore>,
+        tokens: TokenCodec,
+        min_mail_answer: Duration,
+    ) -> Self {
         Self {
             db,
             limiter,
             tokens,
+            min_mail_answer,
         }
+    }
+
+    /// The same service with another limit store, for tests.
+    pub(crate) fn with_limiter(mut self, limiter: Arc<dyn RateLimitStore>) -> Self {
+        self.limiter = limiter;
+        self
     }
 
     /// Starts a session for a right email and password.
@@ -296,12 +318,18 @@ impl PortalAuthService {
 
     /// Counts one attempt for the client address (BR22). Fails closed when the store is down.
     async fn check_ip_limit(&self, ip: Option<IpAddr>) -> Result<(), PortalAuthError> {
+        self.count_attempt(IP_SCOPE, ip, IP_LIMIT, IP_WINDOW).await
+    }
+
+    async fn count_attempt(
+        &self,
+        scope: &str,
+        ip: Option<IpAddr>,
+        limit: u32,
+        window: Duration,
+    ) -> Result<(), PortalAuthError> {
         let bucket = ip.map_or_else(|| UNKNOWN_IP_BUCKET.to_owned(), ip_bucket);
-        match self
-            .limiter
-            .hit(IP_SCOPE, &bucket, IP_LIMIT, IP_WINDOW)
-            .await?
-        {
+        match self.limiter.hit(scope, &bucket, limit, window).await? {
             RateLimit::Allowed => Ok(()),
             RateLimit::Blocked { retry_after_secs } => {
                 Err(PortalAuthError::RateLimited { retry_after_secs })

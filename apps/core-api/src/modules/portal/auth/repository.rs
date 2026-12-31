@@ -3,6 +3,13 @@
 use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
+mod links;
+
+pub(super) use links::{
+    find_password_reset, find_registration, insert_account, revoke_all_sessions, take_mail_slot,
+    take_password_reset, take_registration, upsert_password_reset, upsert_registration,
+};
+
 use super::model::{AccountAuth, FailureOutcome, NewSession, SessionContext, SessionRow};
 
 /// The hot query: one statement for the session and its account. A revoked, expired, or idle

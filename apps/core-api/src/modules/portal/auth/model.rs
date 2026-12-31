@@ -58,3 +58,18 @@ pub(super) struct NewSession<'a> {
     pub user_agent: Option<&'a str>,
     pub absolute_secs: i64,
 }
+
+/// An open registration behind a live link.
+#[derive(Clone)]
+pub(super) struct OpenRegistration {
+    pub name: String,
+    pub email: String,
+}
+
+/// The account behind a live reset link.
+#[derive(Clone)]
+pub(super) struct OpenReset {
+    pub account_id: Uuid,
+    pub email: String,
+    pub name: String,
+}

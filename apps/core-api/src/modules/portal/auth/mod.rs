@@ -7,6 +7,7 @@ mod authenticate;
 mod dto;
 mod error;
 mod handlers;
+mod jobs;
 mod model;
 mod repository;
 mod routes;

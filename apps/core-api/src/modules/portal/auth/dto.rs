@@ -1,6 +1,13 @@
 //! Request and response bodies of `/portal/auth/*` and `/portal/me*`. Each name starts with
 //! `Portal`: the OpenAPI document keys schemas by name.
 
+mod links;
+
+pub use links::{
+    PortalLinkRequest, PortalPasswordResetConfirmRequest, PortalPasswordResetRequest,
+    PortalRegistrationConfirmRequest, PortalRegistrationDraft, PortalRegistrationRequest,
+};
+
 use platform::redact::redacted_debug;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;

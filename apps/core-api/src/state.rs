@@ -45,7 +45,12 @@ impl AppState {
                 mfa_sealer.clone(),
             ),
             admin_accounts: AdminAccountsService::new(db.clone(), Arc::clone(&limiter)),
-            portal_auth: PortalAuthService::new(db.clone(), limiter, tokens.clone()),
+            portal_auth: PortalAuthService::new(
+                db.clone(),
+                limiter,
+                tokens.clone(),
+                config.min_mail_answer,
+            ),
             db,
             config: Arc::new(config),
             redis,
@@ -66,7 +71,7 @@ impl AppState {
             self.mfa_sealer.clone(),
         );
         self.admin_accounts = AdminAccountsService::new(self.db.clone(), Arc::clone(&limiter));
-        self.portal_auth = PortalAuthService::new(self.db.clone(), limiter, self.tokens.clone());
+        self.portal_auth = self.portal_auth.with_limiter(limiter);
         self
     }
 

@@ -1,10 +1,4 @@
-// Helpers for the tests of every feature; a feature may not use all of them yet. One binary
-// (tests/it) builds this file, so the lint fires the same way everywhere: `expect`, not `allow`
-// (G05). Remove the expectation when every helper has a caller.
-#![expect(
-    dead_code,
-    reason = "shared helpers; not every helper has a caller yet"
-)]
+// Helpers for the tests of every feature.
 // clippy's allow-unwrap-in-tests covers #[test] fns and #[cfg(test)] items, not these helpers.
 #![expect(
     clippy::unwrap_used,
@@ -61,7 +55,15 @@ impl TestApp {
 
     /// Same as `new`, with another login limit store (for example `BrokenStore`).
     pub async fn with_limiter(pool: PgPool, limiter: std::sync::Arc<dyn RateLimitStore>) -> Self {
-        let config = Config::for_tests();
+        Self::with_config(pool, limiter, Config::for_tests()).await
+    }
+
+    /// Same as `with_limiter`, with a changed configuration.
+    pub async fn with_config(
+        pool: PgPool,
+        limiter: std::sync::Arc<dyn RateLimitStore>,
+        config: Config,
+    ) -> Self {
         let sealer = config.mfa_sealer().unwrap();
         let redis = apalis_redis::connect(config.redis_url.expose_secret())
             .await

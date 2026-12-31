@@ -39,6 +39,12 @@ const PUBLIC: &[&str] = &[
     "/health",
     "/health/ready",
     "/portal/auth/login",
+    "/portal/auth/password-resets",
+    "/portal/auth/password-resets/confirm",
+    "/portal/auth/password-resets/open",
+    "/portal/auth/registrations",
+    "/portal/auth/registrations/confirm",
+    "/portal/auth/registrations/open",
 ];
 
 #[test]
