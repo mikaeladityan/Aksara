@@ -215,8 +215,8 @@ async fn a_new_session_ends_after_seven_days(pool: PgPool) {
 
 #[sqlx::test]
 async fn the_eleventh_session_ends_the_oldest(pool: PgPool) {
-    // AC8, BR10
-    let app = TestApp::new(pool).await;
+    // AC8, BR10, S02
+    let app = TestApp::new(pool.clone()).await;
     app.seed_portal_account("budi@example.test", true).await;
     let oldest = sign_in(&app, "budi@example.test").await;
     let second = sign_in(&app, "budi@example.test").await;
@@ -231,6 +231,26 @@ async fn the_eleventh_session_ends_the_oldest(pool: PgPool) {
     assert_eq!(me_status(&app, &second).await, StatusCode::OK);
     let list = body_json(app.get("/portal/me/sessions", Some(&newest)).await).await;
     assert_eq!(list["items"].as_array().unwrap().len(), 10);
+    // One row per sign-in. Only the one that ended a session names it.
+    let rows: Vec<Value> = sqlx::query_scalar(
+        "SELECT payload FROM audit_logs WHERE action = 'portal_auth.login' ORDER BY id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 11);
+    assert!(
+        rows[..10]
+            .iter()
+            .all(|row| row.get("ended_session_ids").is_none()),
+        "{rows:?}"
+    );
+    let ended: Uuid =
+        sqlx::query_scalar("SELECT id FROM portal_sessions WHERE revoked_at IS NOT NULL")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(rows[10]["ended_session_ids"], json!([ended]));
 }
 
 #[sqlx::test]

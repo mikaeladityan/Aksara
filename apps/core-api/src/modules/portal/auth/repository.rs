@@ -249,14 +249,14 @@ pub(super) async fn insert_session(
     .await
 }
 
-/// Revokes the oldest live sessions of the account above `keep` (BR10). The stamp uses
-/// `clock_timestamp()`: `now()` is the start of the caller's transaction, which may be old (D07).
+/// Revokes the oldest live sessions of the account above `keep` (BR10). Returns their ids.
+/// The stamp uses `clock_timestamp()`: `now()` is the start of the caller's transaction, which may be old (D07).
 pub(super) async fn revoke_sessions_above(
     conn: &mut PgConnection,
     account_id: Uuid,
     keep: i64,
-) -> sqlx::Result<()> {
-    sqlx::query!(
+) -> sqlx::Result<Vec<Uuid>> {
+    sqlx::query_scalar!(
         r#"
         UPDATE portal_sessions SET revoked_at = clock_timestamp()
          WHERE id IN (SELECT id FROM portal_sessions
@@ -264,13 +264,13 @@ pub(super) async fn revoke_sessions_above(
                          AND expires_at > clock_timestamp()
                        ORDER BY created_at DESC, id DESC
                       OFFSET $2)
+        RETURNING id
         "#,
         account_id,
         keep,
     )
-    .execute(conn)
-    .await?;
-    Ok(())
+    .fetch_all(conn)
+    .await
 }
 
 /// Revokes one live session of this account. `false` when it is not found, already revoked, or

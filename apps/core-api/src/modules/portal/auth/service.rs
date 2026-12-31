@@ -403,7 +403,8 @@ async fn record_failure(
     Ok(failure)
 }
 
-/// Stores the new session, ends the sessions above the cap (BR10), and audits the sign-in. The
+/// Stores the new session, ends the sessions above the cap (BR10), and audits the sign-in in one row
+/// that names the ended sessions (S02). The
 /// caller holds the lock of the account row. `method` says how the person proved the account.
 async fn open_session(
     conn: &mut PgConnection,
@@ -428,8 +429,11 @@ async fn open_session(
         },
     )
     .await?;
-    repository::revoke_sessions_above(conn, actor.user_id(), MAX_LIVE_SESSIONS).await?;
-    let payload = serde_json::json!({ "session_id": session.id, "method": method });
+    let ended = repository::revoke_sessions_above(conn, actor.user_id(), MAX_LIVE_SESSIONS).await?;
+    let mut payload = serde_json::json!({ "session_id": session.id, "method": method });
+    if !ended.is_empty() {
+        payload["ended_session_ids"] = serde_json::json!(ended);
+    }
     let action = "portal_auth.login";
     record(conn, actor, action, actor.user_id(), Some(payload)).await?;
     Ok(session)
