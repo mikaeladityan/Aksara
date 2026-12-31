@@ -43,6 +43,126 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 4. Three of the five roles (Operator, Pengajar, Pengawas) have nothing to do before the modules event and question bank exist.
 5. The free plan of Resend sends 100 mails a day. Invitations share it with registrations.
 
+## Actors and permissions
+
+The keys come with the design. The API checks a key, never the name of a role (ADR 0015).
+
+| Actor | Can | Scope (S05) | Status |
+|---|---|---|---|
+| Portal user | Create a Lembaga; see, accept, and decline own invitations; switch between own Lembaga; leave a Lembaga | own account | planned |
+| Pemilik | Everything of an Admin Lembaga; give and take every role; close and reopen the Lembaga | own Lembaga | planned |
+| Admin Lembaga | Edit the profile; see the members; invite, change, and remove Operator, Pengajar, and Pengawas | own Lembaga | planned |
+| Operator, Pengajar, Pengawas | Open the Lembaga; see its name and the own roles | own Lembaga | planned |
+
+## Personal data
+
+| Data | Purpose | Kept | Who receives it |
+|---|---|---|---|
+| Membership: account, roles, date | work in a Lembaga | until the person leaves, or the Lembaga is deleted | the Pemilik and the Admin Lembaga see name and email |
+| Email of an invited person | send and match the invitation | until 7 days after the invitation ends | the Pemilik and the Admin Lembaga; Resend gets the address and the text of the mail |
+
+## Scope
+
+In scope (stage 1):
+- Create, edit, switch, close, and reopen a Lembaga.
+- Members with the five fixed roles, and invitations by mail.
+- The first Tenant tables with row level security.
+
+Out of scope:
+- MFA for the Portal: stage 2. Object storage and the logo: stage 3.
+- The exam address, NPSN, address, and contact: module event.
+- A list of Lembaga and a freeze in Aksara Admin: with the approval of events.
+- Custom roles (ADR 0015).
+
+## Business rules
+
+| ID | Rule | Enforced in | Status |
+|---|---|---|---|
+| BR1 | A signed-in Portal user creates a Lembaga with a name (3 to 100 characters), a type, and a city. The creator becomes its Pemilik | service, DB | planned |
+| BR2 | One account is Pemilik of at most 3 Lembaga. A closed Lembaga counts until it is deleted. The rule also holds when a role or an invitation gives Pemilik | service | planned |
+| BR3 | Two Lembaga can have the same name | – | planned |
+| BR4 | A member holds one or more of the five roles: Pemilik, Admin Lembaga, Operator, Pengajar, Pengawas | DB | planned |
+| BR5 | A Pemilik manages every member. An Admin Lembaga manages only members and invitations without the role Pemilik or Admin Lembaga, and never gives those two roles | service | planned |
+| BR6 | A Lembaga always keeps at least one Pemilik | service, DB | planned |
+| BR7 | An invitation names one email and one or more roles that the inviter may give | service | planned |
+| BR8 | One Lembaga sends at most 20 invitation mails in 24 hours. A repeated mail counts | service | planned |
+| BR9 | An email has at most one open invitation per Lembaga. An email of a member is refused. The answer never tells whether the email has a Portal account | service, DB | planned |
+| BR10 | The invitation mail is neutral: it names neither the Lembaga nor the inviter | service | planned |
+| BR11 | Only an account with the invited email sees, accepts, or declines the invitation. For every other account it does not exist | service | planned |
+| BR12 | An invitation ends after 7 days, at an accept, at a decline, or at a withdrawal. An ended one gives no access | service | planned |
+| BR13 | The invitation shows the name, the type, the city, the inviter, the roles, and "Belum diperiksa Tim Aksara" | screen | planned |
+| BR14 | When the inviter leaves, is removed, or loses the right to give the roles, the open invitations of that person end | service | planned |
+| BR15 | The session holds the active Lembaga. A new sign-in opens the Lembaga that the person opened last, when the membership still exists | service | planned |
+| BR16 | Each request reads the membership and the roles again. A removal or a change of a role applies to the next request | service | planned |
+| BR17 | Only a Pemilik and an Admin Lembaga read the member list | service | planned |
+| BR18 | A member can leave a Lembaga. BR6 also holds here | service | planned |
+| BR19 | A Pemilik and an Admin Lembaga edit the name, the type, and the city | service | planned |
+| BR20 | Only a Pemilik closes a Lembaga, and types its name first. Every Pemilik gets a mail. Its open invitations end, and nobody can open the Lembaga | service | planned |
+| BR21 | A Pemilik can reopen a closed Lembaga for 30 days. After that the worker deletes it with its memberships and invitations | service, job | planned |
+| BR22 | Nobody reads or changes data of a Lembaga without a membership in it. The answer is 404 | service, RLS | planned |
+| BR23 | Each change of a Lembaga, a member, or an invitation writes an audit row without an email or a name | service | planned |
+| BR24 | An edit of the profile or of the roles sends the `version` that the person read. An old one is refused | service | planned |
+| BR25 | No module stores pupil data in a Lembaga before stage 2 (MFA) is live | release order | planned |
+
+## Acceptance criteria
+
+| ID | Given / when / then | Rules |
+|---|---|---|
+| AC1 | Given Budi without a Lembaga, when Budi creates "Bimbel Cerdas" (Bimbel, Kota Surabaya), then it opens and Budi is its Pemilik | BR1, BR15 |
+| AC2 | Given Budi is Pemilik of 3 Lembaga, one of them closed, when Budi creates another, then it is refused with the limit | BR2 |
+| AC3 | Given "SMAN 5 Surabaya" exists, when another account creates the same name, then both exist, and neither account sees the other Lembaga | BR3, BR22 |
+| AC4 | Given a Pemilik, when they invite sari@example.test as Pengajar, then Sari gets a mail without the name of the Lembaga | BR7, BR10 |
+| AC5 | Given Sari has no account, when Sari registers with the invited email and signs in, then the invitation shows on the home page | BR11 |
+| AC6 | Given the invitation, when Sari opens it, then the page shows name, type, city, inviter, roles, and "Belum diperiksa Tim Aksara" | BR13 |
+| AC7 | Given the invitation, when Sari accepts, then Sari is a member with the role Pengajar and sees no page "Anggota" | BR4, BR17 |
+| AC8 | Given an invitation of 8 days ago, when Sari accepts, then it is refused and Sari is no member | BR12 |
+| AC9 | Given an Admin Lembaga, when they try to give the role Admin Lembaga or to remove a Pemilik, then it is refused | BR5 |
+| AC10 | Given one Pemilik, when that person leaves or gives up the role, then it is refused | BR6, BR18 |
+| AC11 | Given 20 invitation mails in the last 24 hours, when a Pemilik sends one more, then it is refused with the time to wait | BR8 |
+| AC12 | Given Sari has the Lembaga open, when a Pemilik removes Sari, then the next request of Sari shows no data of the Lembaga | BR16 |
+| AC13 | Given a member of two Lembaga, when they switch, then only data of the chosen one shows, also after the next sign-in | BR15 |
+| AC14 | Given a Pemilik, when they close the Lembaga with the right name, then every Pemilik gets a mail and no member can open it | BR20 |
+| AC15 | Given a Lembaga closed 29 days ago, when a Pemilik reopens it, then the members can work again. The old invitations stay ended | BR20, BR21 |
+| AC16 | Given a Lembaga closed 31 days ago, when the job has run, then the Lembaga, its memberships, and its invitations are gone | BR21 |
+| AC17 | Given two people edit the profile from the same read, when both save, then the second one is asked to load again | BR19, BR24 |
+| AC18 | Given an open invitation, when a Pemilik withdraws it or Sari declines it, then an accept is refused | BR12 |
+| AC19 | Given an Admin Lembaga with an open invitation, when a Pemilik removes that person, then the invitation gives no access | BR14 |
+| AC20 | Given sari@example.test is a member or has an open invitation, when somebody invites that email again, then it is refused | BR9 |
+
+## Abuse cases
+
+| ID | Case | Attack | Expected result | Rule |
+|---|---|---|---|---|
+| AB1 | Cross-Tenant read | A member of Lembaga B calls an id of Lembaga A | 404; row level security also hides the row | BR22, S09, D16 |
+| AB2 | Tenant in the request | A client sends a Lembaga id in a header, a body, or a query to read another one | It is ignored or refused; the session decides | S09 |
+| AB3 | Own promotion | An Admin Lembaga gives itself the role Pemilik, or invites a second own email as Pemilik | 403; nothing changes | BR5, S14 |
+| AB4 | Forwarded invitation | Another account opens the link of an invitation | 404 | BR11 |
+| AB5 | Last Pemilik race | Two Pemilik remove each other, or both leave, at the same moment | One succeeds; one Pemilik stays | BR6, D14 |
+| AB6 | Double accept | Ten parallel accepts, or an accept against a withdrawal | One membership, or none; never both states | BR12, D12 |
+| AB7 | Limit race | Parallel creates at 2 Lembaga, and parallel invitations at 19 mails | At most 3 and 20 | BR2, BR8 |
+| AB8 | Account search | Somebody invites many emails to learn who has an account | The same answer for each email; the daily limit holds | BR9 |
+| AB9 | Text in a mail | A Lembaga is named "Hadiah: evil.example" | The mail does not hold the name | BR10 |
+| AB10 | Old rights | A removed member uses an open tab or an old session | 404 or 403 at the next request | BR16 |
+| AB11 | Hijacked Pemilik | A thief closes the Lembaga | Every Pemilik gets a mail; the data stays 30 days | BR20, BR21 |
+
+## Coverage
+
+| # | Category | Status | Source |
+|---|---|---|---|
+| C1 | Problem and outcome | Clear | `docs/prd/portal.md`, module 2 |
+| C2 | Actors, permissions, Tenant scope | Clear | ADR 0015, ADR 0019, user |
+| C3 | Scope and non-goals | Clear | user (three stages) |
+| C4 | Rules and examples | Clear | BR1–BR25, AC1–AC20 |
+| C5 | Data, lifecycle, delete strategy | Clear | BR12, BR20, BR21; the strategy per table comes with `data.md` |
+| C6 | States and transitions | Clear | Lembaga: open, closed, deleted. Invitation: open, then accepted, declined, withdrawn, or expired |
+| C7 | UX flow and list mode | Clear | user: last Lembaga first, member list `paged` |
+| C8 | Edge, failure, and abuse cases | Clear | AB1–AB11 |
+| C9 | Integrations and background work | Clear | mail through the outbox (portal-auth); the deletion job |
+| C10 | Non-functional, privacy, compliance | Clear | Personal data; no pupil data in this module |
+| C11 | Impact on modules and the contract | Clear | Portal session, shell, permission registry, mail jobs |
+| C12 | Terminology | Partial | "Anggota" (member) and "Undangan" (invitation) are new; the Ready stop asks for them |
+| C13 | Completion signal | Clear | AC1–AC20 in the UAT |
+
 ## Clarifications
 
 ### Session 2026-12-31
@@ -67,3 +187,18 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
 - Q: What happens at a close? → A: only a Pemilik closes, by typing the name. Every Pemilik gets a mail. A Pemilik can reopen it for 30 days. Then it is
   deleted (user)
 - Q: A list of Lembaga in Aksara Admin? → A: later, with the approval of events (user)
+- Q: Which page opens after the sign-in? → A: the Lembaga that the person opened last. A person without one sees the home page with invitations and "Buat
+  Lembaga" (user)
+- Q: Who sees the members and their emails? → A: a Pemilik and an Admin Lembaga only (user)
+- Q: List mode of the members? → A: `paged` (user)
+- Q: How is the city filled in? → A: a choice from the list of regencies and cities. The design names the official source (user)
+- ASSUMPTION: The number of a Pemilik counts closed Lembaga too, until they are deleted → BR2.
+- ASSUMPTION: The removal of a member, or the loss of the right to invite, withdraws the open invitations of that person → BR14.
+- ASSUMPTION: An ended invitation is deleted 7 days after its end → Personal data.
+- ASSUMPTION: Every member can leave. The last Pemilik cannot → BR18.
+- ASSUMPTION: The deletion after a close removes the Lembaga, its memberships, and its invitations. The audit rows stay 2 years → BR21.
+- ASSUMPTION: Stage 1 and stage 2 are both done before the first module with pupil data → BR25.
+
+## Ready
+
+Ready: pending
