@@ -66,6 +66,14 @@ pub(super) struct OpenRegistration {
     pub email: String,
 }
 
+/// What a link mail needs: the address and the life of its link.
+#[derive(Clone)]
+pub(super) struct LinkMail {
+    pub email: String,
+    pub requested_at: OffsetDateTime,
+    pub expires_at: OffsetDateTime,
+}
+
 /// The account behind a live reset link.
 #[derive(Clone)]
 pub(super) struct OpenReset {

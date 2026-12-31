@@ -36,6 +36,8 @@ pub(super) type PortalActor = Actor<()>;
 /// (BR9).
 const IDLE_SECS: i64 = 12 * 60 * 60;
 const ABSOLUTE_SECS: i64 = 7 * 24 * 60 * 60;
+/// A dead session stays this many days before the purge deletes it (D11).
+const SESSION_RETENTION_DAYS: i32 = 30;
 /// Live sessions per account (BR10).
 const MAX_LIVE_SESSIONS: i64 = 10;
 /// Wrong passwords before a lock, and the lock time (BR8).
@@ -178,6 +180,14 @@ impl PortalAuthService {
         let session = open_session(&mut tx, &actor, &input.client, "password").await?;
         tx.commit().await?;
         self.signed_in(&session)
+    }
+
+    /// Deletes the rows past their limit (D11, BR24). Returns the count. Each table is one
+    /// statement, so a repeated or a partial run is safe (J03).
+    pub(crate) async fn purge_expired(&self) -> Result<u64, AppError> {
+        repository::purge_expired(&self.db, SESSION_RETENTION_DAYS)
+            .await
+            .map_err(db::app_error)
     }
 
     /// Turns a bearer token into the caller. Any failure is `Unauthorized`.

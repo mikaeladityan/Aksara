@@ -5,6 +5,8 @@ use uuid::Uuid;
 
 mod google;
 mod links;
+mod mail;
+mod purge;
 
 pub(super) use google::{
     delete_registration_of, find_identity_account, find_identity_subject, insert_identity,
@@ -15,6 +17,10 @@ pub(super) use links::{
     revoke_all_sessions, take_mail_slot, take_password_reset, take_registration,
     upsert_password_reset, upsert_registration,
 };
+pub(super) use mail::{
+    claim_mail, find_account_email, find_registration_mail, find_reset_mail, release_mail,
+};
+pub(super) use purge::purge_expired;
 
 use super::model::{AccountAuth, FailureOutcome, NewSession, SessionContext, SessionRow};
 
