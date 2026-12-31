@@ -95,6 +95,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
 | AB24 | Read through a choice | An actor with `admin_accounts:write` and its read key calls the organization, the Positions, a Role, and the Role options | 403 on the lists and the details; the options hold three fields and no Super Admin Role | S27, BR25 | `an_accounts_operator_reads_choices_but_no_org_page` | implemented |
 | AB25 | Lost update on an Account | Two operators edit one Account from the same read; ten parallel moves at one `version` | One wins; the others get 409 `stale_version` with no write and no audit row | D12, BR24 | `ten_parallel_account_moves_at_one_version_one_wins`, `a_stale_account_edit_or_move_is_409_and_nothing_changes` | implemented |
 | AB26 | Sign-in during an operator action | A sign-in commits a session while `sessions/revoke`, `password-reset`, `mfa-reset`, or `suspend` waits for the `Account` row | 200; no session of the `Account` stays live | BR4, D07 | `an_operator_action_also_ends_a_session_made_while_it_waited` | implemented |
+| AB27 | Deadlock on a reactivate | An operator reactivates an `Account` while another action on that `Account` holds the Super Admin lock | 200 and the other action commits; the reactivate takes that lock before the rows | D14, BR6 | `a_reactivate_survives_another_operator_action_on_the_account` | implemented |
 
 ## SOP decisions
 
@@ -104,7 +105,7 @@ No table here is Tenant-owned, so the cross-Tenant case of the template does not
 | S14 | Reason on every state or permission change; audit payload with before and after; BR8 ceiling; BR5 no own-row action | A grant is the sensitive action that S14 names |
 | D10 | Keyset pagination through `platform::pagination`; one sort enum per list | Shared primitive; D05 |
 | D11 | Never delete an Account | Audit rows point at the id |
-| D12, D13, D14 | Each BR6 mutation takes one advisory lock, locks the target row, counts, then writes. Lock order: structure lock (organization writes only), Super Admin lock, Division, Position, Role, Account, session rows. A constraint trigger repeats the count at commit | Two row locks on two Super Admins do not serialize |
+| D12, D13, D14 | Each BR6 mutation takes one advisory lock, locks the target row, counts, then writes. Lock order: structure lock (organization writes only), Super Admin lock, Division, Position, Role, Account, session rows. A constraint trigger repeats the count at commit. The reactivate and the change of a temporary password fire that trigger, so they also take the Super Admin lock first | Two row locks on two Super Admins do not serialize |
 | D12 (version) | A `version` column on the Account. The check runs after the lock and after BR8. The `UPDATE` also names the sent `version` | A lost update gives a clear 409 |
 | S02 | A stale request and a no-op write no audit row | Nothing changed |
 | S11 | No `Idempotency-Key` | No money or quota; a create is unique by email |
