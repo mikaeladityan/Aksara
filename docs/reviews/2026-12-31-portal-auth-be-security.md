@@ -57,7 +57,6 @@ None found.
 6. **F6, low. `portal/auth/google.rs` (`identity`): the email of Google is checked only for its length and an
    `@` (S23).** It is stored and later used as a mail recipient. Risk: low, the token comes from Google over
    TLS. Fix: validate it with the same email check as the request DTOs, and answer `google_flow_invalid`.
-
    **Disposition: accepted.** Fixed in `58236b7`: the Google email passes `validate_email`, the check of the request DTOs, else
    `google_flow_invalid`.
 
