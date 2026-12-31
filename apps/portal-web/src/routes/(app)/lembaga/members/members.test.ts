@@ -114,15 +114,22 @@ describe("invite", () => {
     expect(JSON.stringify(result.form.errors.roles)).toContain("tidak punya izin");
   });
 
-  test("429 shows the wait (AC11)", async () => {
+  test.each([
+    ["120", "2 menit"],
+    ["3540", "59 menit"],
+    ["3541", "1 jam"],
+    ["3600", "1 jam"],
+    ["3601", "2 jam"],
+    ["86100", "24 jam"],
+  ])("429 with a wait of %s seconds says %s (AC11)", async (seconds, wait) => {
     fakeFetch({
       status: 429,
       body: { code: "invitation_limit" },
-      headers: { "retry-after": "120" },
+      headers: { "retry-after": seconds },
     });
     const result = await formResult(submitInvite());
     expect(result.form.message?.text).toBe(
-      "Batas 20 undangan per hari tercapai. Coba lagi dalam 2 menit.",
+      `Batas 20 undangan per hari tercapai. Coba lagi dalam ${wait}.`,
     );
   });
 

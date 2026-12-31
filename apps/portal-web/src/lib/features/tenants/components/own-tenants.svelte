@@ -84,7 +84,7 @@
             <p class="text-sm font-bold wrap-anywhere">{row.name}</p>
             <p class="text-sm text-muted-foreground">
               {#if row.status === "closed"}
-                Ditutup, dihapus {row.delete_after ? formatDate(row.delete_after) : "nanti"}
+                Ditutup, akan dihapus {row.delete_after ? formatDate(row.delete_after) : "nanti"}
               {:else}
                 {KIND_LABELS[row.kind]} · {row.city} · {roleNames(row.roles)}
               {/if}

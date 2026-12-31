@@ -126,6 +126,7 @@
           aria-label="Kota"
           name="city_code"
           placeholder="Pilih kota atau kabupaten"
+          searchPlaceholder="Cari kota atau kabupaten"
           selectedLabel={$form.city_code === profile.city_code ? profile.city : undefined}
           emptyText="Tidak ada kota yang cocok."
           failedText="Daftar kota belum bisa dimuat."

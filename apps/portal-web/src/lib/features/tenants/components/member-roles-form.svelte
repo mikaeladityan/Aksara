@@ -13,7 +13,7 @@
   import { zod4Client } from "sveltekit-superforms/adapters";
   import type { z } from "zod";
   import type { MemberRow } from "#lib/features/tenants/members.server.ts";
-  import { changeRolesForm } from "#lib/features/tenants/schema.ts";
+  import { changeRolesForm, changeRolesFrom } from "#lib/features/tenants/schema.ts";
   import { isTenantGone } from "#lib/features/tenants/tenant-gone.ts";
   import type { FormMessage } from "#lib/server/form.ts";
   import RoleChoices from "./role-choices.svelte";
@@ -55,13 +55,15 @@
   });
   // svelte-ignore state_referenced_locally
   const opened = values(member, tenantId);
+  /** The roles that the form started from. "Muat ulang" takes the new ones. */
+  let current: MemberRow["roles"] = [...opened.roles];
 
   // svelte-ignore state_referenced_locally
   const { form, errors, enhance, submitting, message, tainted, isTainted, reset } = superForm(
     { ...data, data: opened },
     {
       id: `member-roles-${opened.id}`,
-      validators: zod4Client(changeRolesForm),
+      validators: zod4Client(changeRolesFrom(() => current)),
       dataType: "json", // the roles are a list, `version` stays a number
       resetForm: false,
       invalidateAll: false,
@@ -91,7 +93,9 @@
     asking = false;
     const row = await onFetch();
     // Without `data`: superforms keeps a field of `data` tainted.
-    if (row) reset({ newState: values(row, opened.tenant_id) });
+    if (!row) return;
+    current = [...row.roles];
+    reset({ newState: values(row, opened.tenant_id) });
   }
 
   function reload() {

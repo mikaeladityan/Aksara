@@ -97,7 +97,7 @@ test("AC1, AC6, AC7, AC14, AC15, AC18, AC21 every Lembaga screen passes the acce
   await close.getByRole("textbox", { name: "Alasan" }).fill("Kegiatan selesai");
   await close.getByRole("button", { name: "Tutup Lembaga" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByText(/^Ditutup, dihapus /)).toBeVisible();
+  await expect(page.getByText(/^Ditutup, akan dihapus /)).toBeVisible();
   await checkAxe(page, "home with a closed Lembaga");
   await page.getByRole("button", { name: `Buka kembali ${tenant.name}` }).click();
   await expect(question(page, `Buka kembali ${tenant.name}?`)).toBeVisible();
