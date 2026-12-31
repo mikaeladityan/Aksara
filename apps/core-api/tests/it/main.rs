@@ -29,5 +29,6 @@ mod platform_grants;
 mod portal_google;
 mod portal_links;
 mod portal_schema;
+mod portal_secrets;
 mod portal_session;
 mod schema_security;
