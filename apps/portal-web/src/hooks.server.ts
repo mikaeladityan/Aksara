@@ -1,4 +1,4 @@
-import { ApiError, frameworkText, GENERIC, unwrap } from "@aksara/web-core/api-error";
+import { ApiError, pageErrorText, GENERIC, unwrap } from "@aksara/web-core/api-error";
 import { log } from "@aksara/web-core/log";
 import type { RequestEvent } from "@sveltejs/kit";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
@@ -62,7 +62,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 /** Every thrown error passes here: a load, an action, and a /bff/* handler. It decides status and text (FD03, FS06). */
 export const handleError: HandleServerError = ({ kind, error, event }) => {
   const { requestId } = event.locals;
-  if (kind === "framework") return { message: frameworkText(error.status), requestId };
+  // SvelteKit writes its own errors in English.
+  if (kind === "framework") return { message: pageErrorText(error.status), requestId };
   if (kind !== "unknown") return { requestId };
   if (error instanceof ApiError)
     return { status: error.status, code: error.code, message: error.message, requestId };

@@ -1,4 +1,4 @@
-import { frameworkText } from "@aksara/web-core/api-error";
+import { pageErrorText } from "@aksara/web-core/api-error";
 import type { HandleClientError } from "@sveltejs/kit/hooks";
 import { z } from "zod";
 
@@ -6,7 +6,8 @@ import { z } from "zod";
 z.config({ jitless: true });
 
 export const handleError: HandleClientError = ({ kind, error }) => {
-  if (kind === "framework") return { message: frameworkText(error.status) };
+  // SvelteKit writes its own errors in English.
+  if (kind === "framework") return { message: pageErrorText(error.status) };
   if (kind !== "unknown") return;
   // Report the route and the build here, without the text of the error: it can quote user data (FS11).
   return {
