@@ -621,7 +621,7 @@ async fn parallel_links_give_one_identity(pool: PgPool) {
     google.app.seed_portal_account(EMAIL, true).await;
     let challenge = google.challenge("sub-1").await;
 
-    let all = join_all((0..5).map(|_| google.link(&challenge, ADMIN_PASSWORD))).await;
+    let all = join_all((0..10).map(|_| google.link(&challenge, ADMIN_PASSWORD))).await;
 
     for res in all {
         linked(res).await;
