@@ -2,10 +2,15 @@ import adapter from "@sveltejs/adapter-node";
 import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { playwright } from "@vitest/browser-playwright";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
-import { CSP } from "./src/lib/csp.ts";
+import { cspFor } from "./src/lib/csp.ts";
+import { GOOGLE_ORIGIN_DEFAULT } from "./src/lib/google-origin.ts";
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, mode }) => {
+  // The CSP is fixed at build time. The value comes from the environment or from .env, as at runtime.
+  const googleOrigin =
+    loadEnv(mode, import.meta.dirname, "GOOGLE_").GOOGLE_ORIGIN || GOOGLE_ORIGIN_DEFAULT;
   // SvelteKit validates the variables when it loads the config. A test run and a build need no .env file (FS13).
   // The server reads these two at runtime, so a placeholder never reaches a build output.
   if (process.env.VITEST || command === "build") {
@@ -38,7 +43,7 @@ export default defineConfig(({ command }) => {
         adapter: adapter(),
         // The browser asks for a new build every minute; +layout.svelte shows the notice.
         version: { pollInterval: 60_000 },
-        csp: CSP,
+        csp: cspFor(googleOrigin),
       }),
     ],
     test: {

@@ -22,6 +22,10 @@ export const loginForm = z.object({
   password: z.string().min(1, "Isi password.").max(128, "Password maksimal 128 karakter."),
 }) satisfies z.ZodType<Body<"PortalLoginRequest">>;
 
+export const linkForm = z.object({
+  password: z.string().min(1, "Isi password.").max(128, "Password maksimal 128 karakter."),
+}) satisfies z.ZodType<Omit<Body<"PortalGoogleLinkRequest">, "challenge_token">>;
+
 export const registerForm = z.object({ name, email }) satisfies z.ZodType<
   Body<"PortalRegistrationRequest">
 >;

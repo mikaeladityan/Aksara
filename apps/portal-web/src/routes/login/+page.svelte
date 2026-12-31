@@ -8,7 +8,9 @@
   import { superForm } from "sveltekit-superforms";
   import { zod4Client } from "sveltekit-superforms/adapters";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import AuthCard from "#lib/features/auth/components/auth-card.svelte";
+  import GoogleButton from "#lib/features/auth/components/google-button.svelte";
   import { loginForm } from "#lib/features/auth/schema.ts";
   import type { PageProps } from "./$types";
 
@@ -28,6 +30,8 @@
   {#snippet notice()}
     <FormAlert tone={data.notice?.tone} message={data.notice?.text} />
   {/snippet}
+
+  <GoogleButton action={resolve("login/google") + page.url.search} />
 
   <!-- No `novalidate`: superforms then skips its own check too. So no input has a native rule, such as
        type="email": the browser would show its own bubble instead of our text. -->

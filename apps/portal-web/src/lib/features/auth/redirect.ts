@@ -1,11 +1,12 @@
 import { toQuery } from "@aksara/web-core/bff";
 import { safeRedirect } from "@aksara/web-core/safe-redirect";
+import type { NoticeReason } from "./schema.ts";
 
 /** Read the target through this each time: the URL is input of the browser (FS04). */
 export const redirectTarget = (url: URL) => safeRedirect(url.searchParams.get("redirect"), "/");
 
 /** The sign-in keeps the target. The home page needs no parameter. */
-export function withRedirect(path: string, target: string, reason?: "ended"): string {
+export function withRedirect(path: string, target: string, reason?: NoticeReason): string {
   const query = toQuery({ reason, redirect: target === "/" ? undefined : target });
   return query ? `${path}?${query}` : path;
 }

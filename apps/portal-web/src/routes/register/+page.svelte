@@ -9,6 +9,7 @@
   import { resolve } from "$app/paths";
   import AuthCard from "#lib/features/auth/components/auth-card.svelte";
   import CheckEmail from "#lib/features/auth/components/check-email.svelte";
+  import GoogleButton from "#lib/features/auth/components/google-button.svelte";
   import { registerForm } from "#lib/features/auth/schema.ts";
   import type { PageProps } from "./$types";
 
@@ -28,6 +29,7 @@
   {#if $message?.type === "success"}
     <CheckEmail email={$form.email} text={$message.text} />
   {:else}
+    <GoogleButton action={resolve("login/google")} />
     <form method="POST" {@attach fromAction(enhance)} class="flex flex-col gap-4">
       <Field label="Nama" required requiredMark={false} errors={$errors.name}>
         {#snippet children(control)}
