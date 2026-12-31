@@ -14,13 +14,12 @@ use axum::{
     response::Response,
 };
 use futures::future::join_all;
-use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::common::{
-    TestApp, body_json,
+    TestApp, body_json, count_statements,
     tenants::{
         account, call, create, create_with_key, expect_code, in_tenant, my_tenants, new_tenant,
         refresh_sessions, seed_member, sign_in, switch, wait_for_a_blocked_statement,
@@ -1029,38 +1028,35 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, n: usize) -> [usiz
     };
     listing().await; // warm-up
     refresh_sessions(pool).await;
-    let (response, list) = count_queries(listing()).await;
+    let (response, list) = count_statements(app, listing()).await;
     assert_eq!(response.status(), StatusCode::OK);
-    let (response, mine) = count_queries(own(app, &guest)).await;
+    let (response, mine) = count_statements(app, own(app, &guest)).await;
     assert!(response["items"].is_array());
-    let (response, detail) = count_queries(app.get(&format!("{OWN}/{wanted}"), Some(&guest))).await;
+    let (response, detail) =
+        count_statements(app, app.get(&format!("{OWN}/{wanted}"), Some(&guest))).await;
     assert_eq!(response.status(), StatusCode::OK);
-    let (response, inviting) = count_queries(invite(
+    let (response, inviting) = count_statements(
         app,
-        &owner,
-        &format!("new{n}@example.test"),
-        &["teacher"],
-    ))
+        invite(app, &owner, &format!("new{n}@example.test"), &["teacher"]),
+    )
     .await;
     assert_eq!(response.status(), StatusCode::CREATED);
     sqlx::query("UPDATE portal_mail_requests SET last_sent_at = now() - interval '2 minutes'")
         .execute(pool)
         .await
         .unwrap();
-    let (response, again) = count_queries(resend(
+    let (response, again) = count_statements(
         app,
-        &owner.token,
-        owner.tenant,
-        target,
-        Uuid::now_v7(),
-    ))
+        resend(app, &owner.token, owner.tenant, target, Uuid::now_v7()),
+    )
     .await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    let (response, gone) = count_queries(withdraw(app, &owner.token, owner.tenant, target)).await;
+    let (response, gone) =
+        count_statements(app, withdraw(app, &owner.token, owner.tenant, target)).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    let (response, taken) = count_queries(accept(app, &guest, wanted)).await;
+    let (response, taken) = count_statements(app, accept(app, &guest, wanted)).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
-    let (response, refused) = count_queries(decline(app, &decliner, declined)).await;
+    let (response, refused) = count_statements(app, decline(app, &decliner, declined)).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
     [list, mine, detail, inviting, again, gone, taken, refused]
 }

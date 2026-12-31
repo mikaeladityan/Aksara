@@ -11,13 +11,12 @@ use std::time::Duration;
 use axum::http::{Method, StatusCode};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures::future::join_all;
-use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::common::{
-    TestApp, body_json,
+    TestApp, body_json, count_statements,
     tenants::{
         account, call, create, expect_code, in_tenant, my_tenants, refresh_sessions, seed_member,
         sign_in, switch, wait_for_a_blocked_statement,
@@ -798,16 +797,19 @@ async fn route_statement_counts(app: &TestApp, pool: &PgPool, others: usize) -> 
     let leaver = person(app, pool, tenant, &format!("leaver{others}"), &["teacher"]).await;
     members(app, &budi.token, tenant, "").await; // warm-up
     refresh_sessions(pool).await;
-    let (_, list) = count_queries(members(app, &budi.token, tenant, "?limit=100")).await;
+    let (_, list) = count_statements(app, members(app, &budi.token, tenant, "?limit=100")).await;
     let body = change(&["proctor"], 1);
-    let (changed, roles) =
-        count_queries(put_roles(app, &budi.token, tenant, target.member, &body)).await;
+    let (changed, roles) = count_statements(
+        app,
+        put_roles(app, &budi.token, tenant, target.member, &body),
+    )
+    .await;
     assert_eq!(changed.status(), StatusCode::OK);
     let why = reason();
     let (removed, removal) =
-        count_queries(remove(app, &budi.token, tenant, target.member, &why)).await;
+        count_statements(app, remove(app, &budi.token, tenant, target.member, &why)).await;
     assert_eq!(removed.status(), StatusCode::NO_CONTENT);
-    let (left, leaving) = count_queries(leave(app, &leaver.token, tenant)).await;
+    let (left, leaving) = count_statements(app, leave(app, &leaver.token, tenant)).await;
     assert_eq!(left.status(), StatusCode::NO_CONTENT);
     [list, roles, removal, leaving]
 }
@@ -832,7 +834,7 @@ async fn lembaga_named(app: &TestApp, pool: &PgPool, n: usize) -> (Uuid, Person)
 #[sqlx::test]
 async fn each_member_route_runs_the_same_statements_for_1_and_20_members(pool: PgPool) {
     // T09.
-    let app = TestApp::new(pool.clone()).await;
+    let app = TestApp::with_one_connection(pool.clone()).await;
 
     let one = route_statement_counts(&app, &pool, 1).await;
     let twenty = route_statement_counts(&app, &pool, 20).await;

@@ -12,13 +12,12 @@ use axum::{
     http::{Method, StatusCode},
     response::Response,
 };
-use platform::test_support::count_queries;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::common::{
-    TestApp, body_json,
+    TestApp, body_json, count_statements,
     tenants::{
         account, call, create, expect_code, in_tenant, my_tenants, refresh_sessions, seed_member,
         sign_in, switch,
@@ -511,9 +510,9 @@ async fn statement_counts(app: &TestApp, pool: &PgPool, others: usize) -> [usize
         .unwrap();
     }
     refresh_sessions(pool).await;
-    let (closed, closing) = count_queries(close(app, &budi.token, tenant)).await;
+    let (closed, closing) = count_statements(app, close(app, &budi.token, tenant)).await;
     assert_eq!(closed.status(), StatusCode::NO_CONTENT);
-    let (opened, opening) = count_queries(reopen(app, &budi.token, tenant)).await;
+    let (opened, opening) = count_statements(app, reopen(app, &budi.token, tenant)).await;
     assert_eq!(opened.status(), StatusCode::NO_CONTENT);
     [closing, opening]
 }
@@ -521,7 +520,7 @@ async fn statement_counts(app: &TestApp, pool: &PgPool, others: usize) -> [usize
 #[sqlx::test]
 async fn close_and_reopen_run_the_same_statements_for_1_and_20_rows(pool: PgPool) {
     // T09.
-    let app = TestApp::new(pool.clone()).await;
+    let app = TestApp::with_one_connection(pool.clone()).await;
 
     let one = statement_counts(&app, &pool, 1).await;
     let twenty = statement_counts(&app, &pool, 20).await;
