@@ -80,7 +80,7 @@ Notes (only decisions a skill template cannot show):
 - Team mode: `solo`
 - Positions: `n/a`
 - QA report: `n/a — solo mode`
-- Contract SHA: `PENDING`
+- Contract SHA: `6116693`
 - Fork SHA (track worktrees start here): fe `15e2803` with the interim contract (user: run in parallel)
 - Base commit: `e9c38ca`
 - Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
@@ -98,7 +98,11 @@ Notes (only decisions a skill template cannot show):
 | task | T1 | claude:sonnet | e9c38ca → ac4dd4e | `cargo test -p platform`; `cargo test -p core-api config`; `cargo deny check` | 0 | 137 and 11 passed. One license exception, 0BSD for `quoted_printable` only. A release build asks for TLS mail and an https origin |
 | task | T2 | claude:sonnet | ac4dd4e → 8d84d77 | `cargo test -p core-api --test it portal_schema` | 0 | RED 5 of 5, then 5 passed |
 | task | T3 | claude:sonnet | 8d84d77 → e88ede3 | `cargo test -p core-api --test it portal_session` | 0 | RED 16 of 16, then 16 passed; two race tests proven by mutation |
-| launch | T4–T6 | claude:sonnet | e88ede3 → | Orca worker in `portal-auth-be` | running | – |
+| launch | T4–T6 | claude:sonnet | e88ede3 → 6116693 | Orca worker in `portal-auth-be` | succeeded | The orchestrator reran `cargo test -p core-api --test it portal`: 61 passed. No admin file changed |
+| task | T4 | claude:sonnet | e88ede3 → 15e2803 | `cargo test -p core-api --test it portal_links` | 0 | RED 21 of 21, then 24 passed; the fix 15e2803 has its own RED |
+| task | T5 | claude:sonnet | 15e2803 → 6461686 | `cargo test -p core-api --test it portal_google`; `cargo deny check` | 0 | RED 16 of 16, then 16 passed |
+| task | T6 | claude:sonnet | 6461686 → 6116693 | openapi, api-client build, `openapi_contract` | 0 | 15 paths added, none changed. Against the interim contract of the fe track: three Google paths added, nothing else |
+| launch | T7–T8, security | claude:sonnet | 6116693 → | Orca worker in `portal-auth-be` | running | – |
 | launch | T9–T11 | claude:sonnet | 15e2803 → | Orca worker in `portal-auth-fe` | running | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree) |
 
 ## Record
