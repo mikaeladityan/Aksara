@@ -40,7 +40,7 @@ Sidebar group "Lembaga", only with an active Lembaga: "Profil Lembaga", and "Ang
 ### Home `/`
 
 ```wireframe
-Sidebar @sidebar | Beranda | Buat Lembaga @primary
+Sidebar @sidebar | Selamat datang, Budi | Buat Lembaga @primary
 Undangan untuk Anda: Pengajar di Bimbel Cerdas, sisa 5 hari | Lihat undangan
 Lembaga Anda
 Bimbel Cerdas, Bimbel, Kota Surabaya, Pemilik | Buka

@@ -54,7 +54,7 @@ sequenceDiagram
     A->>A: lock the Lembaga, count the sends, invitation, audit, outbox (one transaction)
     A-->>W: 201
     Q->>Q: load the invitation, stop when it is not open
-    Q->>S: neutral mail with the address of the Portal
+    Q->>S: neutral mail with the address of the invitation page
     S->>W: sign in, or register with that email first
     W->>A: GET /portal/me/invitations (own rows, ADR 0022)
     S->>W: Terima undangan
@@ -63,7 +63,8 @@ sequenceDiagram
     A-->>W: 204, the Lembaga is active
 ```
 
-The mail holds no token. The right comes from the confirmed email of the account, so a forwarded mail gives nothing (AB4).
+The mail links to `/invitations/<id>`, so a person who already works in another Lembaga lands on the invitation after the sign-in, and not on the last Lembaga. The id is
+no token. The right comes from the confirmed email of the account, so a forwarded mail gives nothing (AB4). A person who registers first finds the invitation on `/`.
 
 ## Each request to a tenant route
 
