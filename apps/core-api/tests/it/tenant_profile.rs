@@ -619,3 +619,55 @@ async fn region_options_search_by_name(pool: PgPool) {
     );
     assert_eq!(long.status(), StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[sqlx::test]
+async fn a_sign_in_does_not_wait_for_a_write_of_the_last_lembaga(pool: PgPool) {
+    // data.md → Data rules: the lock of a write stops no key lock, so the foreign key of a new
+    // session passes. The test trigger holds the edit after it took the lock of the Lembaga.
+    let app = TestApp::new(pool.clone()).await;
+    let (_, budi) = account(&app, "budi@example.test").await;
+    let tenant = create(&app, &budi, "Bimbel Cerdas").await;
+    sqlx::raw_sql(
+        "CREATE FUNCTION hold_tenant_write() RETURNS trigger LANGUAGE plpgsql AS $$
+         BEGIN PERFORM pg_advisory_xact_lock(4711); RETURN NEW; END $$;
+         CREATE TRIGGER hold_tenant_write BEFORE UPDATE ON tenants
+             FOR EACH ROW EXECUTE FUNCTION hold_tenant_write();",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(4711)")
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let body = profile("Bimbel Pintar", 1);
+    let sign_in_while_held = async {
+        let waiting = "SELECT count(*) FROM pg_stat_activity
+                        WHERE wait_event_type = 'Lock' AND datname = current_database()";
+        while sqlx::query_scalar::<_, i64>(waiting)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+            == 0
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let token = tokio::time::timeout(
+            Duration::from_secs(5),
+            sign_in(&app, "budi@example.test"),
+        )
+        .await;
+        holder.commit().await.unwrap();
+        token
+    };
+
+    let (write, signed_in) = tokio::time::timeout(Duration::from_secs(20), async {
+        tokio::join!(edit(&app, &budi, tenant, &body), sign_in_while_held)
+    })
+    .await
+    .unwrap();
+
+    assert!(signed_in.is_ok(), "the sign-in waited for the write");
+    assert_eq!(write.status(), StatusCode::OK);
+}

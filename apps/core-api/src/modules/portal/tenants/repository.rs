@@ -81,7 +81,7 @@ pub(super) async fn lock_open_tenant(
     tenant_id: Uuid,
 ) -> sqlx::Result<bool> {
     let open = sqlx::query_scalar!(
-        r#"SELECT (closed_at IS NULL) AS "open!" FROM tenants WHERE id = $1 FOR UPDATE"#,
+        r#"SELECT (closed_at IS NULL) AS "open!" FROM tenants WHERE id = $1 FOR NO KEY UPDATE"#,
         tenant_id,
     )
     .fetch_optional(conn)
