@@ -13,8 +13,8 @@ server code calls the Rust API. The contract flows one way:
 Rust DTO → `utoipa` → `openapi.json` → `packages/api-client` (generated TS) → Svelte.
 
 **State on 2026-12-31.** Built: `apps/core-api` with Internal Admin sign-in, MFA, sessions, Accounts, and the organization
-(Divisions, Positions, Roles; ADR 0020); `crates/platform`; `apps/admin-web` with a screen for each of them. Planned: object
-storage (`docs/prd/README.md`), then `apps/portal-web`, `apps/exam-web`, and
+(Divisions, Positions, Roles; ADR 0020), and Portal registration, sign-in, password reset, and Google (ADR 0021); `crates/platform`;
+`apps/admin-web` and `apps/portal-web` with the screens of them. Planned: object storage (`docs/prd/README.md`), then `apps/exam-web` and
 `apps/exam-api` with its own database (ADR 0008).
 
 ## Communication rules
@@ -91,8 +91,9 @@ For docs, specs, plans, skills, code comments, OpenAPI descriptions, commits, an
 - **Bun** is the JS package manager and runtime (`bun install`, `bun run`, `bunx`). Never npm,
   yarn, pnpm, or node. **Cargo** builds Rust; Turbo wraps it through `apps/core-api/package.json`.
 - `apps/core-api` — library + binaries `core-api`, `worker`, `migrate`, `openapi`, `create_admin`,
-  `uat_seed_admin`.
+  `uat_seed_admin`, `uat_google`.
 - `apps/admin-web` — Internal Admin BFF, port 5184, cookie `__Host-admin-session`.
+- `apps/portal-web` — Portal BFF, port 5185, cookie `__Host-portal-session`.
 - `crates/platform` — Rust primitives that know no feature; later shared with `apps/exam-api` (ADR 0004).
 - `packages/ui` (`@aksara/ui`) — shadcn-svelte primitives, shared composites, design tokens.
 - `packages/web-core` (`@aksara/web-core`) — BFF logic that knows no identity and no Svelte.
@@ -124,6 +125,7 @@ apps/<app>/src/routes/               # thin routes; bff/** holds the JSON endpoi
 | Validation | `validator` through `ValidatedJson<T>`, `ValidatedQuery<T>`, `ValidatedPath<T>` |
 | Auth | PASETO v4.local, Argon2id, `secrecy`; TOTP with `totp-rs` 6 (ADR 0014) |
 | Background jobs | Redis 8 + `apalis` 1.0 (ADR 0003) |
+| Mail, Google | `lettre` 0.11 over SMTP from the worker, `reqwest` 0.13 for the code exchange (ADR 0021) |
 | Object storage | private S3-compatible bucket, planned (ADR 0013) |
 | JS tooling | Bun 1.4 + Turborepo 2 |
 | Frontend | SvelteKit 3.7 + Svelte 5 (runes), Vite 8, `adapter-node` on Bun |
@@ -344,6 +346,8 @@ No Docker (ADR 0002). Postgres and Redis run on the host and are shared with oth
 | Redis 8 | Index 8 for development (`REDIS_URL`), index 9 for tests (`REDIS_TEST_URL`). Check an index before you take another one |
 | API | `127.0.0.1:3100` |
 | Admin web | `http://localhost:5184` |
+| Portal web | `http://localhost:5185`. Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` |
+| Mailpit | SMTP `127.0.0.1:1025`, inbox `http://127.0.0.1:8025`. On an Intel Mac take the release binary, not Homebrew (L010) |
 | versitygw (S3) | Only for the storage adapter tests, when ADR 0013 is built |
 
 The API, the worker, and the HTTP and job tests run as the role `aksara_app` (ADR 0019). The local role must be a superuser, or
@@ -360,7 +364,7 @@ cargo install cargo-deny
 bun install
 bun run --cwd apps/core-api migrate       # embedded migrations; sqlx-cli is for authoring
 bun run --cwd apps/core-api create-admin <email> "<name>"  # asks for the password
-bun run dev                               # API, worker, and Admin web together
+bun run dev                               # API, worker, Admin web, and Portal web together
 ```
 
 Cargo never deletes old `target/` artifacts. Run `cargo clean` after `rustup update`.
@@ -404,7 +408,7 @@ These block the parts that depend on them. Ask the user; do not choose silently.
 Decided: stack (ADR 0001), local services (0002), jobs (0003), one web app per identity (0005), layout and
 state owners (0007), a separate exam service (0008), UAT (0009), local merge without a remote (0012), object
 storage (0013), MFA and account recovery (0014), Portal scopes and roles (0015), participant access and exam
-address (0016), one key per task (0017), live updates (0018), row level security (0019), internal organization (0020). Product answers of the owner: `docs/prd/portal.md`, `docs/prd/exam.md`.
+address (0016), one key per task (0017), live updates (0018), row level security (0019), internal organization (0020), Portal sign-in and mail (0021). Product answers of the owner: `docs/prd/portal.md`, `docs/prd/exam.md`.
 
 <!-- lessons-learned:start -->
 ## Lessons learned

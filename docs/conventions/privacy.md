@@ -14,7 +14,7 @@ participant.** Checked 2026-12-30.
 | Pasal 43 | Delete data that the purpose no longer needs, on withdrawal, or on request | read |
 | Pasal 46 | Report a failure of the protection within 3 × 24 hours to the persons and to the agency: which data, when and how, and what is done. In some cases also to the public | read |
 | PP 33/2026 | Implements UU 27/2022. In force on 2027-01-16 | date confirmed by two law firms; **articles not read at an official source** [L] |
-| PP 17/2025 | Protection of children in electronic systems, with age steps | not read at an official source [L] |
+| PP 17/2025 | Protection of children in electronic systems. Pasal 9: consent of a parent before the use. Pasal 21: age steps for an account. Pasal 22: an age check that fits the risk | read on 2026-12-31 at <https://jdih.komdigi.go.id/produk_hukum/unduh/id/965/t/peraturan+pemerintah+nomor+17+tahun+2025>; the meaning for us [L] |
 
 Read a law at an official source (`jdih.*.go.id`, `peraturan.bpk.go.id`) before a design depends on one article.
 
@@ -37,13 +37,17 @@ Each module README names its rows; this table collects them. A table with person
 | Participant, answers, scores | run and score the exam | 1 year after the event ends (PO13), then a recap without names | the Lembaga; the participant after publishing (PO10) |
 | Import file and wrong rows | load participants | 7 days | the uploader's Lembaga |
 | Consent record | prove the consent | as long as the participant data, plus the time a lawyer names [L] | the Lembaga |
+| Portal account: name, email, Google `sub` | sign-in and contact | until the account is deleted (no screen for it yet) | the SMTP provider gets the email address |
+| Open Portal registration: name, email | send the confirmation link | 7 days | the SMTP provider gets the email address |
+| Hash of an email that asked for a mail | limit the mails | 1 day | nobody |
 | Request log | find errors and attacks | 90 days [L] | the operations team |
 
 ## 4. Consent for imported pupils (owner, 2026-12-30) [L]
 
 The Lembaga collects the consent of the parents. At the import, a person of the Lembaga confirms a text such as "Kami sudah
 memiliki persetujuan orang tua atau wali untuk setiap peserta di file ini." Aksara stores who confirmed, when, the version of the text,
-and the import. Without the confirmation, "Proses" stays off. A participant who registers alone is an open question (`docs/prd/portal.md`).
+and the import. Without the confirmation, "Proses" stays off. A person who registers alone in the Portal is not asked for the age. PP 17/2025 Pasal 9 and 21 ask for the consent of a parent below 18 years, so this
+blocks the public launch (`docs/prd/portal.md`).
 
 A withdrawal stops the processing of that participant within 3 × 24 hours: no new session, no new score, hidden from lists, then
 deleted. The Lembaga does this itself on the participant page.

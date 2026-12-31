@@ -58,7 +58,7 @@ Three identities. Tokens, middleware, permissions, cookies, and tables never mix
 | Domain | Who | Web app | API | Table prefix | Status |
 |---|---|---|---|---|---|
 | Admin (Aksara Admin) | The Aksara team | `apps/admin-web` | `apps/core-api`, `/admin/*` | `admin_` | API implemented; web planned |
-| Portal (Aksara Portal) | Operators, teachers, proctors, committees | `apps/portal-web` | `apps/core-api`, `/portal/*` | `portal_` | Requirements written (`docs/prd/portal.md`) |
+| Portal (Aksara Portal) | Operators, teachers, proctors, committees | `apps/portal-web` | `apps/core-api`, `/portal/*` | `portal_` | Sign-in implemented; the rest has requirements (`docs/prd/portal.md`) |
 | Exam (Aksara Ujian) | Participants | `apps/exam-web` | `apps/exam-api`, own database | `exam_` | Requirements written (`docs/prd/exam.md`) |
 
 - An app never imports another app. Each app owns its cookie, session, and navigation.
@@ -113,7 +113,7 @@ risk review. SSO, a landing page, and server deployment have no plan yet.
 | Internal Admin sign-in, sessions, own password (API) | implemented |
 | Division tree, Positions, Roles with permission keys, Accounts (API) | implemented |
 | MFA for Internal Admins | planned (foundation) |
-| Email: registration and password reset of the Portal | planned with the Portal |
+| Portal: registration by mail link, sign-in, password reset, Google, own account | implemented. The public launch waits for its blockers (`docs/prd/portal.md`) |
 | Object storage | planned (foundation) |
 | `apps/admin-web` screens | planned (foundation) |
-| Portal, Exam, billing | requirements written, design open (`docs/prd/`) |
+| The rest of the Portal, Exam, billing | requirements written, design open (`docs/prd/`) |

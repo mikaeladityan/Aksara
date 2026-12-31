@@ -76,7 +76,7 @@ Read the detail file for the reasons, examples, and the correct pattern.
 | D04 | MUST NOT build SQL with `format!`/string concat; use `query!` or `QueryBuilder::push_bind` | compiler (sqlx 0.9) + review |
 | D05 | MUST take dynamic sort columns from an enum whitelist, never from raw input | review |
 | D06 | MUST keep `.sqlx/` in sync and committed | verify |
-| D07 | MUST store money as `i64` minor units, time as `TIMESTAMPTZ`/`OffsetDateTime` UTC, ids as UUID v7 | review + `check-migrations` |
+| D07 | MUST store money as `i64` minor units, time as `TIMESTAMPTZ`/`OffsetDateTime` UTC, ids as UUID v7. After a wait for a lock, stamp with `clock_timestamp()`, not `now()` (L008) | review + `check-migrations` |
 | D08 | MUST update counters and quota atomically in SQL, never read-modify-write in Rust | test + review |
 | D09 | MUST NOT run a query inside a loop (N+1); batch with `= ANY($1)` or `UNNEST` | review |
 | D10 | MUST use keyset pagination with a hard maximum page size. MUST read the page in `platform::db::begin_list_read`, run the hybrid search for `q`, and index each sort key (ADR 0011) | review + plan-shape test |

@@ -80,7 +80,7 @@ Notes (only decisions a skill template cannot show):
 - Team mode: `solo`
 - Positions: `n/a`
 - QA report: `n/a — solo mode`
-- Contract SHA: `6116693`
+- Contract SHA: `6116693`, then `58236b7` (one description)
 - Fork SHA (track worktrees start here): fe `15e2803` with the interim contract (user: run in parallel)
 - Base commit: `e9c38ca`
 - Environment per track: contract and be `aksara_dev_portal_auth_be`, Redis 10, API 3101; fe `aksara_dev_portal_auth_fe`, Redis 11, API 3102,
@@ -106,7 +106,14 @@ Notes (only decisions a skill template cannot show):
 | task | T7 | claude:sonnet | 6116693 → 44aec22 | `cargo test -p core-api portal::auth::jobs`; `cargo test -p core-api schedules` | 0 | RED 12 of 13, then 13 passed; one confirmation mail proven through Mailpit |
 | task | T8 | claude:sonnet | 44aec22 → 8754e67 | `cargo test -p core-api --bin uat_google` | 0 | RED 5 of 5, then 5 passed |
 | security | be | claude:sonnet | e9c38ca → 0f59cf9 | `backend-security-review` | 0 | F1 accepted, rule BR28 by the user; F2, F4, F5, F6 accepted; F3 accepted as a text fix in `api.md`. `docs/reviews/2026-12-31-portal-auth-be-security.md` |
-| launch | fix F1, F2, F4–F6 | claude:sonnet | 0f59cf9 → | Orca worker in `portal-auth-be` | running | Also the field path of `password_too_common` and two identities for T14 |
+| launch | fix F1, F2, F4–F6 | claude:sonnet | 0f59cf9 → 96b2d67 | Orca worker in `portal-auth-be` | succeeded | 582 tests passed. The contract got one description: SHA `58236b7` |
+| review-CODE be | – | codex:gpt-6-luna | 96b2d67 → a85cdb3 | Orca reviewer, 15 slices, then the delta | r1–r2 APPROVED a85cdb3 | `docs/reviews/2026-12-31-portal-auth-code-be-r{1..2}.md` |
+| launch | fix CODE r1 be | claude:sonnet | cea55af → a85cdb3 | Orca worker in `portal-auth-be` | succeeded | 583 tests passed |
+| review-CODE fe | – | codex:gpt-6-luna | f73e756 → cb7fe00 | Orca reviewer, 11 slices, then the delta | r1–r2 APPROVED cb7fe00 | `docs/reviews/2026-12-31-portal-auth-code-fe-r{1..2}.md` |
+| launch | fix CODE r1 fe | claude:sonnet | c5d54f2 → cb7fe00 | Orca worker in `portal-auth-fe` | succeeded | admin 774 and portal 238 passed |
+| task | T14 | orchestrator | cb7fe00 | `bunx playwright test --project desktop` on the UAT stack | 0 | 25 of 25 passed at the first run |
+| launch | 7b | claude:sonnet subagent | cb7fe00 | Orca browser, `.agents/prompt-uat-explore.md` | done | 8 findings: 6 accepted, X8 and a part of X7 rejected, two follow-ups |
+| launch | fix 7b | claude:sonnet | cb7fe00 → | Orca worker in `portal-auth-fe` | running | – |
 | launch | T9–T11 | claude:sonnet | 15e2803 → 1070f1e | Orca worker in `portal-auth-fe` | succeeded | Started before the contract SHA on the wish of the user, with an interim `openapi.json` of T4 (12 endpoints, skip-worktree). The orchestrator reran the tests of `portal-web`: 120 passed |
 | task | T9 | claude:sonnet | 15e2803 → 8058adb | `bunx vitest run` in `packages/web-core`; admin check and test | 0 | 73 and 774 passed; one admin dialog test was flaky once and green alone and on the rerun |
 | task | T10 | claude:sonnet | 8058adb → 5985384 | portal server and browser tests; check; build | 0 | RED 6 files, then 61 passed |

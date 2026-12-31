@@ -72,6 +72,22 @@ adapter-node reads these variables (<https://svelte.dev/docs/kit/adapter-node>):
 | `ADDRESS_HEADER`, `XFF_DEPTH` | `x-forwarded-for` and the number of our own proxies. Without them every user has the address of the proxy |
 | `BODY_SIZE_LIMIT` | default 512 KB. Set `6M` for an app with an upload or an import |
 | `SHUTDOWN_TIMEOUT` | 30 seconds |
+| `GOOGLE_ORIGIN` (Portal only) | leave it unset. The build writes it into the CSP and the server reads it again, so both must see one value. Only a UAT run sets it |
+
+The proxy in front of the Portal MUST NOT log the query of `/register/confirm` and `/reset-password`: it holds the token of a mail link.
+
+## Mail and Google
+
+| Setting of the API and the worker | Rule |
+|---|---|
+| `SMTP_URL` | `smtps://…`, or `smtp://…?tls=required`. A release build refuses anything else |
+| `MAIL_FROM` | an address of our own domain with SPF, DKIM, and DMARC. Quote it in `.env`: the value holds spaces |
+| `PORTAL_ORIGIN` | the public `https://` address. Every link in a mail starts with it |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | the OAuth client with the return address `<PORTAL_ORIGIN>/login/google/callback` |
+| `PORTAL_BFF_SECRET` | its own value, the same in the API and in the Portal web app |
+
+A refused mail is tried 8 times in about 61 minutes. Alert when a job of a `portal_auth.*_mail` queue reaches the dead set. A new `TOKEN_KEY` ends every
+session and every open mail link.
 
 ## Logs
 

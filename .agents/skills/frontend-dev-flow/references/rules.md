@@ -95,7 +95,7 @@ Binding rules for the web apps under `apps/`, and for `packages/ui`, `packages/w
 | FS05 | MUST NOT expose a secret. Server code reads `$app/env/private`. A public variable holds nothing secret | build, review |
 | FS06 | MUST show a generic text for unknown errors and 5xx. Log the real error once on the server with the request id | test, review |
 | FS07 | MUST keep the SvelteKit origin check on. A mutating endpoint accepts only same-origin requests | review |
-| FS08 | MUST set the CSP and the security headers in SvelteKit config and `hooks.server.ts`. Private pages and `/bff/*` answers send `Cache-Control: no-store` | test, review |
+| FS08 | MUST set the CSP and the security headers in SvelteKit config and `hooks.server.ts`. A page with a form never sends `no-referrer`: use `strict-origin` to hide a path (L009). Private pages and `/bff/*` answers send `Cache-Control: no-store` | test, review |
 | FS09 | MUST NOT send a price, total, score, owner, Tenant, or permission from client state to the API. A client id is validated with `z.uuid()`; the API checks its scope | review |
 | FS10 | MUST send one `Idempotency-Key` per form instance for each S11 mutation. A retry reuses it. A new form gets a new one | test |
 | FS11 | MUST keep personal data out of URLs, logs, and error reports. A search text that can hold a name or an email travels in a POST body | test, review |

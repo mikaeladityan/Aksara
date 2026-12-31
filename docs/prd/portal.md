@@ -54,7 +54,7 @@ One account, two scopes. The same person can use both (ADR 0015).
 
 | # | Module | Holds | Needs |
 |---|---|---|---|
-| 1 | portal-auth | registration, email confirmation, sign-in, password reset, mail | mail |
+| 1 | [portal-auth](../modules/portal-auth/README.md) | registration, email confirmation, sign-in, password reset, Google, mail | mail |
 | 2 | lembaga | Lembaga, members, roles, invitation, profile, logo | 1, object storage |
 | 3 | event | event, sessions, participants, import, cards, manual payment, approval in Admin | 2 |
 | 4 | question-bank | questions, images, key, packages, import | 2 |
@@ -62,6 +62,16 @@ One account, two scopes. The same person can use both (ADR 0015).
 | 6 | retention | warning, backup file, deletion | 3, 5 |
 | 7 | billing | active participants, quota, invoice of the Lembaga | 3, exam |
 | 8 | payment-gateway | registration fee through Aksara | 3, own design |
+
+## Before the public launch
+
+The owner decided on 2026-12-31 to build the sign-in without these. Each one blocks real users:
+
+- The consent of a parent before a person under 18 has an account (PP 17/2025 Pasal 9, 21, 22). A lawyer names the way.
+- The deletion of an own account (UU 27/2022 Pasal 43).
+- The SMTP provider, its contract, and the domain that sends the mail (SPF, DKIM, DMARC).
+- The OAuth client of Google with its verified consent page.
+- MFA for the roles that see pupil data. It comes with the module `lembaga`.
 
 ## Open, for the discovery of the module
 

@@ -123,7 +123,8 @@ component pattern.
 6. **Gates are not tasks.** The security and code review gates run per track after its last
    task. The `orchestrator` calls this point the track's "security checkpoint".
 7. **A move names every caller.** A task that deletes moved code lists each caller file, jobs
-   and tests included, from a grep.
+   and tests included, from a grep. A move into a shared package first compares the imports of the file with the rule of
+   that package (L011).
 8. **A required field names its fixtures.** When a task makes a DTO field required, list every
    hand-written fixture of that DTO in a task.
 9. **A detail or write method names its T09 test.** List a T09 statement-count test for every new
