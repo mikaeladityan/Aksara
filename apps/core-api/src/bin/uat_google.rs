@@ -37,15 +37,18 @@ struct TestIdentity {
     subject: &'static str,
     email: &'static str,
     email_verified: bool,
+    /// The Workspace domain: with it Google owns the address (BR17).
+    hd: Option<&'static str>,
 }
 
-const IDENTITIES: [TestIdentity; 3] = [
+const IDENTITIES: [TestIdentity; 5] = [
     TestIdentity {
         key: "verified",
         label: "Akun terverifikasi",
         subject: "uat-sub-1",
         email: "uat.google@example.test",
         email_verified: true,
+        hd: Some("example.test"),
     },
     TestIdentity {
         key: "unverified",
@@ -53,6 +56,7 @@ const IDENTITIES: [TestIdentity; 3] = [
         subject: "uat-sub-2",
         email: "uat.unverified@example.test",
         email_verified: false,
+        hd: Some("example.test"),
     },
     TestIdentity {
         key: "second",
@@ -60,6 +64,23 @@ const IDENTITIES: [TestIdentity; 3] = [
         subject: "uat-sub-3",
         email: "uat.google@example.test",
         email_verified: true,
+        hd: Some("example.test"),
+    },
+    TestIdentity {
+        key: "changed",
+        label: "Akun terverifikasi dengan email baru",
+        subject: "uat-sub-1",
+        email: "uat.changed@example.test",
+        email_verified: true,
+        hd: Some("example.test"),
+    },
+    TestIdentity {
+        key: "outsider",
+        label: "Alamat yang bukan milik Google",
+        subject: "uat-sub-4",
+        email: "uat.outsider@example.test",
+        email_verified: true,
+        hd: None,
     },
 ];
 
@@ -222,7 +243,7 @@ async fn token(State(provider): State<Arc<Provider>>, body: String) -> Response 
     let Some(grant) = grant else {
         return refused(StatusCode::BAD_REQUEST, "invalid_grant");
     };
-    let claims = json!({
+    let mut claims = json!({
         "iss": settings.issuer,
         "aud": settings.client_id,
         "exp": OffsetDateTime::now_utc().unix_timestamp() + 300,
@@ -232,6 +253,9 @@ async fn token(State(provider): State<Arc<Provider>>, body: String) -> Response 
         "email_verified": grant.identity.email_verified,
         "name": "Uji Google",
     });
+    if let Some(hd) = grant.identity.hd {
+        claims["hd"] = json!(hd);
+    }
     let part = |value: serde_json::Value| URL_SAFE_NO_PAD.encode(value.to_string());
     let id_token = format!("{}.{}.uat", part(json!({ "alg": "none" })), part(claims));
     Json(json!({
@@ -426,7 +450,7 @@ mod tests {
     async fn each_test_identity_gives_its_claims() {
         let (app, exchanger) = served("uat-secret").await;
         let mut seen = Vec::new();
-        for label in [VERIFIED, UNVERIFIED, SECOND] {
+        for label in [VERIFIED, UNVERIFIED, SECOND, CHANGED, OUTSIDER] {
             let code = code_of(&app, label).await;
             let claims = trade(&exchanger, &code, VERIFIER).await.unwrap();
             assert_eq!(claims["iss"], ISSUER);
@@ -435,8 +459,8 @@ mod tests {
             assert!(claims["exp"].as_i64().unwrap() > 1_700_000_000);
             seen.push(claims);
         }
-        let [verified, unverified, second] = &seen[..] else {
-            panic!("three identities");
+        let [verified, unverified, second, changed, outsider] = &seen[..] else {
+            panic!("five identities");
         };
 
         assert_eq!(verified["email_verified"], true);
@@ -445,11 +469,29 @@ mod tests {
         assert_eq!(verified["email"], second["email"]);
         assert_ne!(verified["sub"], second["sub"]);
         assert_ne!(verified["email"], unverified["email"]);
+        // AC15: the same `sub` with another email.
+        assert_eq!(changed["sub"], verified["sub"]);
+        assert_ne!(changed["email"], verified["email"]);
+        // BR17: Google owns a Workspace address.
+        for claims in [verified, second, changed] {
+            assert_eq!(claims["hd"], "example.test");
+        }
+        // AC27: a new, verified address that is neither Gmail nor Workspace.
+        assert_eq!(outsider["email_verified"], true);
+        assert!(outsider.get("hd").is_none());
+        let email = outsider["email"].as_str().unwrap();
+        assert!(!email.ends_with("@gmail.com"));
+        for claims in [verified, unverified, second, changed] {
+            assert_ne!(outsider["sub"], claims["sub"]);
+            assert_ne!(outsider["email"], claims["email"]);
+        }
     }
 
     const VERIFIED: &str = "Akun terverifikasi";
     const UNVERIFIED: &str = "Email belum terverifikasi";
     const SECOND: &str = "Akun kedua dengan email yang sama";
+    const CHANGED: &str = "Akun terverifikasi dengan email baru";
+    const OUTSIDER: &str = "Alamat yang bukan milik Google";
 
     #[tokio::test]
     async fn the_cancel_link_returns_an_error_and_the_state() {
