@@ -54,3 +54,10 @@ results) belongs to one Lembaga and uses these roles (`docs/prd/portal.md`, modu
   Portal. Stage 3: object storage and the logo (user)
 - Q: Who must use MFA? → A: every member of a Lembaga, before the data of the Lembaga opens. A participant of an open event does not (user). Built in stage 2
 - Q: When does a Lembaga choose its exam address? → A: in the module event, when the domain is known (user)
+- Q: Who manages the members? → A: a Pemilik manages every role. An Admin Lembaga manages Operator, Pengajar, and Pengawas only. A Lembaga always keeps one
+  Pemilik. This confirms PO4 (user)
+- Q: What does the invitation mail say? → A: a neutral text without the name of the Lembaga. The name and the inviter show after the sign-in. BR26 of
+  portal-auth stays without an exception (user)
+- Q: Who can accept an invitation? → A: only an account with the invited email. A person without an account registers first with that email. The invitation also
+  shows on the home page, lives 7 days, can be declined, and can be withdrawn (user)
+- Q: Which limits? → A: one account is Pemilik of at most 3 Lembaga. One Lembaga sends at most 20 invitations a day (user; the numbers have no source)
