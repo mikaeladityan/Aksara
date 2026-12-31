@@ -11,7 +11,10 @@ use sqlx::PgPool;
 use crate::{
     app::ReadinessCache,
     config::Config,
-    modules::admin::{accounts::AdminAccountsService, auth::AdminAuthService},
+    modules::{
+        admin::{accounts::AdminAccountsService, auth::AdminAuthService},
+        portal::auth::PortalAuthService,
+    },
 };
 
 #[derive(Clone, FromRef)]
@@ -23,6 +26,7 @@ pub struct AppState {
     pub(crate) mfa_sealer: SecretSealer,
     pub(crate) admin_auth: AdminAuthService,
     pub(crate) admin_accounts: AdminAccountsService,
+    pub(crate) portal_auth: PortalAuthService,
     pub(crate) readiness: ReadinessCache,
 }
 
@@ -40,7 +44,8 @@ impl AppState {
                 tokens.clone(),
                 mfa_sealer.clone(),
             ),
-            admin_accounts: AdminAccountsService::new(db.clone(), limiter),
+            admin_accounts: AdminAccountsService::new(db.clone(), Arc::clone(&limiter)),
+            portal_auth: PortalAuthService::new(db.clone(), limiter, tokens.clone()),
             db,
             config: Arc::new(config),
             redis,
@@ -60,7 +65,8 @@ impl AppState {
             self.tokens.clone(),
             self.mfa_sealer.clone(),
         );
-        self.admin_accounts = AdminAccountsService::new(self.db.clone(), limiter);
+        self.admin_accounts = AdminAccountsService::new(self.db.clone(), Arc::clone(&limiter));
+        self.portal_auth = PortalAuthService::new(self.db.clone(), limiter, self.tokens.clone());
         self
     }
 

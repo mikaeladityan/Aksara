@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE portal_accounts\n            SET password_hash = $2, password_changed_at = now(),\n                failed_login_count = 0, locked_until = NULL, updated_at = now()\n          WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3d7c84c1e2a698b4441f8f01d06f079b2dbea38afda5774ede10da0c97e7c955"
+}

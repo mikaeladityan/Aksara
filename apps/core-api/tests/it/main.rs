@@ -27,4 +27,5 @@ mod migrations;
 mod openapi_contract;
 mod platform_grants;
 mod portal_schema;
+mod portal_session;
 mod schema_security;

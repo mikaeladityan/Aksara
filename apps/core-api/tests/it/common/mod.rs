@@ -39,6 +39,9 @@ pub const BFF_SECRET: &str = "test-only-bff-secret-not-for-production-0000";
 /// The Argon2id hash of `ADMIN_PASSWORD`.
 pub const ADMIN_PASSWORD_HASH: &str = "$argon2id$v=19$m=19456,t=2,p=1$YxeDzyLedl4/Er4EX9JPUQ$0Tkcf2j7OksHehdhyWfg1IyD3Uaz+IDzdHhhtgZqPaM";
 
+/// The shared secret of the Portal BFF in `Config::for_tests`.
+pub const PORTAL_BFF_SECRET: &str = "test-only-portal-bff-secret-not-for-production";
+
 pub struct TestApp {
     router: Router,
     tokens: TokenCodec,
@@ -228,6 +231,38 @@ impl TestApp {
     pub async fn admin_token(&self, email: &str, all_permissions: bool, keys: &[&str]) -> String {
         let account = self.seed_admin(email, all_permissions, keys).await;
         self.session_token(account).await
+    }
+
+    /// Inserts a Portal account whose password is `ADMIN_PASSWORD`, or none when `with_password`
+    /// is false (an account that came from Google).
+    pub async fn seed_portal_account(&self, email: &str, with_password: bool) -> Uuid {
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "INSERT INTO portal_accounts (id, email, name, password_hash, password_changed_at)
+             VALUES ($1, $2, 'Budi', $3, CASE WHEN $3 IS NULL THEN NULL ELSE now() END)",
+        )
+        .bind(id)
+        .bind(email)
+        .bind(with_password.then_some(ADMIN_PASSWORD_HASH))
+        .execute(&self.pool)
+        .await
+        .unwrap();
+        id
+    }
+
+    /// Inserts a live Portal session of `account` and returns its access token, without a login.
+    pub async fn portal_token(&self, account: Uuid) -> String {
+        let session = Uuid::now_v7();
+        sqlx::query("INSERT INTO portal_sessions (id, account_id, expires_at) VALUES ($1, $2, now() + interval '7 days')")
+            .bind(session)
+            .bind(account)
+            .execute(&self.pool)
+            .await
+            .unwrap();
+        let now = time::OffsetDateTime::now_utc();
+        self.tokens
+            .issue_portal_session(session, now, now + time::Duration::days(7))
+            .unwrap()
     }
 
     /// The database of the app, for the arrange and assert steps of a test.

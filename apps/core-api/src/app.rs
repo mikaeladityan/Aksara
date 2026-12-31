@@ -80,6 +80,8 @@ pub fn router() -> (Router<AppState>, utoipa::openapi::OpenApi) {
         // Internal Admin routes live under `/admin` (S20), one `.nest` per module.
         .nest("/admin", modules::admin::accounts::router())
         .nest("/admin", modules::admin::auth::router())
+        // Portal routes live under `/portal` (S20).
+        .nest("/portal", modules::portal::auth::router())
         .split_for_parts()
 }
 
@@ -176,6 +178,10 @@ pub fn app(state: AppState) -> Router {
         .layer(middleware::from_fn_with_state(
             state.admin_auth.clone(),
             modules::admin::auth::authenticate_admin,
+        ))
+        .layer(middleware::from_fn_with_state(
+            state.portal_auth.clone(),
+            modules::portal::auth::authenticate_portal,
         ))
         .layer(middleware::from_fn(timeout))
         .layer(DefaultBodyLimit::max(BODY_LIMIT_BYTES))

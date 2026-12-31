@@ -38,6 +38,7 @@ const PUBLIC: &[&str] = &[
     "/admin/auth/mfa",
     "/health",
     "/health/ready",
+    "/portal/auth/login",
 ];
 
 #[test]
